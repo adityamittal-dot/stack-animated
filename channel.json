@@ -1,0 +1,71 @@
+{
+  "name": "Stack Animated",
+  "channel_id": "UClxNCy5mLkUTwAt2IOZEtmw",
+  "niche": "animated explainers: how software really works",
+  "playlists": [
+    "System Design",
+    "Networking",
+    "Databases",
+    "Algorithms",
+    "Operating Systems",
+    "Developer Tools"
+  ],
+  "cadence": "1 long (6-10 min) a week + 3-4 Shorts cut from it (docs/PIPELINE_PLAN.md)",
+  "narrator_voice": "am_michael",
+  "speed": {
+    "short": 1.28,
+    "long": 1.1
+  },
+  "publish": {
+    "mode": "schedule",
+    "short_slots_utc": [
+      "13:30"
+    ],
+    "long_slots_utc": [
+      "14:30"
+    ],
+    "min_lead_hours": 3
+  },
+  "limits": {
+    "short": {
+      "min_words": 90,
+      "max_words": 185,
+      "min_lines": 6,
+      "max_lines": 24
+    },
+    "long": {
+      "min_words": 900,
+      "max_words": 1700,
+      "min_lines": 40,
+      "max_lines": 200
+    }
+  },
+  "banned_phrases": [
+    "let's dive in",
+    "buckle up",
+    "in this video",
+    "without further ado",
+    "smash that like",
+    "don't forget to subscribe",
+    "delve",
+    "in today's digital landscape",
+    "game-changer",
+    "it's important to note",
+    "in conclusion"
+  ],
+  "search_terms": [
+    "system design explained",
+    "how dns works",
+    "database index explained",
+    "tcp vs udp",
+    "how https works",
+    "big o notation explained",
+    "load balancer explained",
+    "how git works"
+  ],
+  "pause_scale": {
+    "short": 0.5,
+    "long": 0.8
+  },
+  "pacing_note": "Measured 2026-12-09: top Shorts in the niche run 194-225 wpm (b001, 3Blue1Brown, Fireship), long explainers 150-185 (Core Dumped 166, Reducible 167-182). Ours: Shorts ~200 wpm (speed 1.28, Whisper WER 4.4%), longs ~170."
+}

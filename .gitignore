@@ -5,3 +5,5 @@ client_secret*.json
 __pycache__/
 out/
 media/
+output/
+music/library/

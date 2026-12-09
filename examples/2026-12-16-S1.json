@@ -1,0 +1,258 @@
+{
+ "id": "2026-12-16-S1",
+ "format": "short",
+ "title": "What Happens When You Type a URL?",
+ "topic": "The steps between pressing Enter and seeing a page: DNS, TCP, TLS, HTTP, rendering",
+ "playlist": "Networking",
+ "music_mood": "focus",
+ "hook_text": "You hit Enter. Then what?",
+ "end_text": "Next: inside DNS caching",
+ "description": "Everything that happens between hitting Enter and seeing the page: recursive DNS (root, TLD, authoritative), the TCP three-way handshake, TLS 1.3 (1 RTT), the HTTP GET, streaming HTML parsing, subresource requests and rendering, animated step by step.",
+ "tags": [
+  "what happens when you type a url",
+  "how the internet works",
+  "dns explained",
+  "tcp handshake",
+  "tls handshake",
+  "http request",
+  "networking basics",
+  "system design",
+  "web development",
+  "computer science"
+ ],
+ "hashtags": [
+  "#networking",
+  "#programming",
+  "#computerscience"
+ ],
+ "comment": "Which step surprised you most? Next Short zooms inside DNS caching.",
+ "related_long": null,
+ "sources": [
+  "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work",
+  "https://www.rfc-editor.org/rfc/rfc1034",
+  "https://www.rfc-editor.org/rfc/rfc9293",
+  "https://www.rfc-editor.org/rfc/rfc8446",
+  "https://www.rfc-editor.org/rfc/rfc9110"
+ ],
+ "scenes": {
+  "browser": {
+   "kind": "browser",
+   "url": "example.com"
+  },
+  "dns": {
+   "kind": "network",
+   "nodes": [
+    "browser",
+    "resolver",
+    "root",
+    "com",
+    "ns"
+   ]
+  },
+  "handshake": {
+   "kind": "sequence",
+   "actors": [
+    "browser",
+    "server"
+   ]
+  },
+  "render": {
+   "kind": "browser",
+   "url": "example.com"
+  }
+ },
+ "lines": [
+  {
+   "text": "You hit Enter, and a page appears. Here's everything that happens in between.",
+   "scene": "browser",
+   "do": [
+    "type: example.com",
+    "press: enter",
+    "badge: Enter ↵"
+   ],
+   "delivery": "punch",
+   "sfx": [
+    "tick@0.4",
+    "pop@2.0"
+   ]
+  },
+  {
+   "text": "Except your browser doesn't even know where that site lives.",
+   "scene": "browser",
+   "do": [
+    "highlight: url",
+    "row: example.com -> ???",
+    "label: no IP yet"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Networks route numbers, not names, so DNS steps in.",
+   "scene": "dns",
+   "do": [
+    "clear: stage",
+    "step: 1. DNS Lookup",
+    "packet: browser -> resolver label=example.com?"
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "If nobody cached it, a resolver climbs the DNS tree.",
+   "scene": "dns",
+   "do": [
+    "badge: cache miss",
+    "highlight: resolver",
+    "label: iterative queries"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "It asks root, then dot-com's TLD, then the authoritative name server.",
+   "scene": "dns",
+   "do": [
+    "packet: resolver -> root label=root",
+    "packet: resolver -> com label=.com TLD",
+    "packet: resolver -> ns label=authoritative"
+   ],
+   "delivery": "normal",
+   "sfx": [
+    "tick@0.4",
+    "tick@1.4",
+    "tick@2.4"
+   ]
+  },
+  {
+   "text": "That server returns an IP address your network can route.",
+   "scene": "dns",
+   "do": [
+    "packet: ns -> resolver label=203.0.113.10",
+    "packet: resolver -> browser label=IP cached",
+    "row: example.com -> 203.0.113.10"
+   ],
+   "delivery": "normal",
+   "sfx": "ding"
+  },
+  {
+   "text": "Still no page yet. First comes a three-way TCP handshake.",
+   "scene": "handshake",
+   "do": [
+    "clear: stage",
+    "step: 2. TCP Handshake",
+    "badge: 0 bytes loaded"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Your browser sends SYN, gets SYN-ACK, and answers ACK.",
+   "scene": "handshake",
+   "do": [
+    "arrow: browser -> server label=SYN",
+    "arrow: server -> browser label=SYN-ACK",
+    "arrow: browser -> server label=ACK"
+   ],
+   "delivery": "normal",
+   "sfx": [
+    "tick@0.4",
+    "tick@1.3",
+    "tick@2.1"
+   ]
+  },
+  {
+   "text": "Next, TLS locks the tunnel so nobody snooping can read it.",
+   "scene": "handshake",
+   "do": [
+    "step: 3. TLS 1.3",
+    "arrow: browser -> server label=ClientHello + key",
+    "lock: connection"
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "With TLS 1.3, agreeing on keys takes just one round trip.",
+   "scene": "handshake",
+   "do": [
+    "arrow: server -> browser label=ServerHello + key",
+    "badge: 1 RTT",
+    "label: encrypted"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "Only now can your browser send the real request: HTTP GET.",
+   "scene": "handshake",
+   "do": [
+    "step: 4. HTTP GET",
+    "arrow: browser -> server label=GET /",
+    "highlight: server"
+   ],
+   "delivery": "punch",
+   "sfx": "whoosh"
+  },
+  {
+   "text": "The server streams HTML back, and your browser parses it immediately.",
+   "scene": "render",
+   "do": [
+    "clear: stage",
+    "arrow: server -> browser label=200 OK HTML",
+    "code: html"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Every stylesheet, script, and image tag spawns another request.",
+   "scene": "render",
+   "do": [
+    "highlight: code",
+    "fanout: css js img",
+    "badge: +subresources"
+   ],
+   "delivery": "normal",
+   "sfx": [
+    "pop@0.4",
+    "pop@1.2",
+    "pop@2.0"
+   ]
+  },
+  {
+   "text": "Your browser builds the layout and calculates where every box sits.",
+   "scene": "render",
+   "do": [
+    "step: 5. Render",
+    "row: DOM + CSSOM -> Layout",
+    "label: geometry computed"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Then it paints the pixels, and the website snaps into view.",
+   "scene": "render",
+   "do": [
+    "paint: page",
+    "highlight: browser",
+    "badge: First Paint"
+   ],
+   "delivery": "reveal",
+   "sfx": "ding"
+  },
+  {
+   "text": "Four protocols, several servers, and you never see any of it.",
+   "scene": "browser",
+   "do": [
+    "row: DNS -> TCP -> TLS -> HTTP -> Render",
+    "badge: DNS · TCP · TLS · HTTP"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "And that whole invisible relay fires again every time...",
+   "scene": "browser",
+   "do": [
+    "highlight: url",
+    "clear: stage"
+   ],
+   "delivery": "normal"
+  }
+ ]
+}

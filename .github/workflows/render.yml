@@ -1,0 +1,129 @@
+name: render-and-publish
+# Ported from lorevid's render.yml, trimmed: no claude/* branch merging, no reserve fill (add when the queue is
+# written ahead by a weekly writer). Backlog scripts (scripts/backlog/<YYYY-MM-DD-...>.json) move to the queue on
+# their date, render with whatever code is on main that day, upload as scheduled videos, then go to scripts/done/.
+on:
+  schedule:
+    - cron: "45 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      upload: {description: "Upload to YouTube", type: boolean, default: false}
+
+permissions:
+  contents: write
+
+concurrency: {group: render, cancel-in-progress: false}
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: main, fetch-depth: 0}
+
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12", cache: pip}
+
+      - name: Validate, then release backlog that is due
+        id: release
+        run: |
+          git config user.name "stack-animated-bot"; git config user.email "stack-animated-bot@users.noreply.github.com"
+          ntfy() { [ -n "$NTFY_TOPIC" ] && curl -s -d "$1" "ntfy.sh/$NTFY_TOPIC" > /dev/null || true; }
+          pip install -q numpy
+          mkdir -p scripts/queue scripts/rejected
+          for f in scripts/queue/*.json scripts/backlog/*.json; do
+            [ -f "$f" ] || continue
+            if ! out=$(python validate_script.py "$f" 2>&1); then
+              id=$(basename "$f" .json)
+              git mv "$f" "scripts/rejected/$id.json"; printf '%s\n' "$out" > "scripts/rejected/$id.log"
+              git add "scripts/rejected/$id.log"; git commit -qm "rejected $id"; ntfy "Stack Animated rejected $id"
+            fi
+          done
+          cutoff=$(date -u -d "+1 day" +%F); released=""
+          for f in scripts/backlog/*.json; do
+            [ -e "$f" ] || continue
+            id=$(basename "$f" .json)
+            if [[ "${id:0:10}" < "$cutoff" || "${id:0:10}" == "$cutoff" ]]; then git mv "$f" "scripts/queue/$id.json"; released="$released $id"; fi
+          done
+          [ -n "$released" ] && git commit -qm "release$released"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin main && break; sleep 5; done
+          echo "n=$(ls scripts/queue/*.json 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"
+
+      - name: YouTube credentials
+        env:
+          S: ${{ secrets.YT_CLIENT_SECRET }}
+          T: ${{ secrets.YT_TOKEN }}
+          RS: ${{ secrets.YT_RESERVE_CLIENT_SECRET }}
+          RT: ${{ secrets.YT_RESERVE_TOKEN }}
+        run: |
+          [ -n "$S" ] && printf '%s' "$S" > yt_client_secret.json
+          [ -n "$T" ] && printf '%s' "$T" > yt_token.json
+          [ -n "$RS" ] && printf '%s' "$RS" > yt_reserve_client_secret.json
+          [ -n "$RT" ] && printf '%s' "$RT" > yt_reserve_token.json
+          true
+
+      - name: Post queued first comments
+        run: |
+          pip install -q google-api-python-client google-auth-oauthlib
+          python upload.py comments || echo "::warning::comment step failed"
+          git add scripts/done 2>/dev/null
+          git diff --staged --quiet || { git commit -qm "first comments"; git pull --rebase -q origin main && git push -q origin main; }
+
+      - name: Install
+        if: steps.release.outputs.n != '0'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng fonts-jetbrains-mono
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -r requirements.txt
+          if [ -f render/package.json ]; then cd render && npm ci; fi
+
+      - uses: actions/cache@v6
+        if: steps.release.outputs.n != '0'
+        with: {path: ~/.cache/huggingface, key: kokoro-v1}
+
+      - uses: actions/cache@v6
+        if: steps.release.outputs.n != '0'
+        with: {path: music/library, key: music-library-v1}
+
+      - name: Render and publish
+        if: steps.release.outputs.n != '0'
+        env:
+          PUBLISH_MODE: ${{ vars.PUBLISH_MODE }}
+          KOKORO_VOICE: ${{ vars.KOKORO_VOICE }}
+        run: |
+          python music.py fetch || echo "::warning::music download failed; no music bed"
+          UP="--upload"
+          [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.upload }}" != "true" ] && UP=""
+          failed=0
+          for f in $(ls scripts/queue/*.json | sort); do
+            id=$(basename "$f" .json); ok=0
+            for attempt in 1 2; do
+              export FINAL_ATTEMPT=$([ "$attempt" = 2 ] && echo 1 || echo 0)
+              python pipeline.py "$f" $UP && { ok=1; break; }
+              [ "$attempt" = 1 ] && sleep 120
+            done
+            if [ "$ok" = 1 ]; then
+              git add -A scripts data; git diff --staged --quiet || git commit -qm "published $id"
+            else
+              failed=1
+              mkdir -p scripts/queue/.fails; n=$(( $(cat "scripts/queue/.fails/$id" 2>/dev/null || echo 0) + 1 ))
+              echo "$n" > "scripts/queue/.fails/$id"
+              if [ "$n" -ge 3 ]; then mkdir -p scripts/failed; git mv "$f" "scripts/failed/$id.json"; rm -f "scripts/queue/.fails/$id"; fi
+              git add -A scripts data; git diff --staged --quiet || git commit -qm "render failed $id ($n)"
+            fi
+            for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin main && break; sleep 5; done
+          done
+          exit $failed
+
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.release.outputs.n != '0'
+        with:
+          name: renders
+          path: |
+            output/*/final.mp4
+            output/*/thumbnail.jpg
+          retention-days: 3
+          if-no-files-found: ignore
