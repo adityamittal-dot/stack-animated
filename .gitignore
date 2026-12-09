@@ -1,0 +1,7 @@
+yt_*.json
+client_secret*.json
+*token*.json
+.env
+__pycache__/
+out/
+media/
