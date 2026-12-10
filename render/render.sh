@@ -32,6 +32,7 @@ npx remotion render src/index.ts Main "$OUT_MP4" \
   --codec=h264 \
   --crf=18 \
   --muted \
+  --timeout=120000 \
   --concurrency="$CORES"
 
 if [ "$FORMAT" = "long" ]; then
@@ -39,5 +40,6 @@ if [ "$FORMAT" = "long" ]; then
   npx remotion still src/index.ts Thumbnail "$OUT_DIR/thumbnail.jpg" \
     --props="$TIMELINE_JSON" \
     --image-format=jpeg \
-    --jpeg-quality=92
+    --jpeg-quality=92 \
+    --timeout=120000
 fi
