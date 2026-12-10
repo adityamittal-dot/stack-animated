@@ -13,3 +13,24 @@ Animated explainers on system design, networking, databases, algorithms and deve
 - `examples/` and `notes/`: the first Short and its sources and fact check.
 - Planning, writer guide and market research are private. On the maintainer's machine they live in
   `~/stack-animated-research/notes/` (start with `docs/HANDOFF.md`); `docs/` and `research/` link to them locally.
+
+## How a video gets made (no manual steps)
+1. **Local producer**, a systemd user timer (`stack-animated.timer`, hourly) on the maintainer's machine, keeps a buffer of
+   scripts ready. Each script is written, fact-checked against its sources, rendered locally, checked (black frames, silence,
+   loudness, length) and reviewed visually. Whatever fails is fixed or held back; whatever passes is pushed to
+   `scripts/backlog/` with its notes in `notes/`.
+2. **GitHub Actions** (`.github/workflows/render.yml`, every 6 hours) moves scripts that are due to `scripts/queue/`, renders them,
+   uploads them to YouTube and moves them to `scripts/done/` with the video link.
+3. The repo variable `PUBLISH_MODE` decides visibility: `private` (now), `schedule` (goes public at the slots in
+   `channel.json`) or `public`.
+
+The producer's code, settings, log and held scripts are outside this repo, in `~/stack-animated-research/auto/` on that machine:
+`produce.py`, `produce.log`, `STATUS.txt`, `topics.json`, `held/`.
+
+| I want to | Run |
+|---|---|
+| See what is ready, in progress or held | `python3 ~/stack-animated-research/auto/produce.py status` |
+| Follow the producer | `tail -f ~/stack-animated-research/auto/produce.log` |
+| Pause / resume it | `systemctl --user disable --now stack-animated.timer` / `enable --now` |
+| Let videos go public on schedule | `gh variable set PUBLISH_MODE --body schedule` |
+| Sign in to YouTube again | `~/lorevid-audio-lab/.venv/bin/python auth.py`, then `gh secret set YT_TOKEN < yt_token.json` |
