@@ -1,0 +1,294 @@
+{
+ "id": "2026-12-14-S1",
+ "format": "short",
+ "title": "Why Does One Lost Packet Freeze Every Stream on HTTP/2?",
+ "topic": "HTTP/2 multiplexes streams over one TCP connection, so TCP's ordered byte stream stalls every stream on loss; QUIC keeps per-stream order and avoids cross-stream head-of-line blocking",
+ "playlist": "Networking",
+ "music_mood": "drive",
+ "hook_text": "Three files. One lost packet.",
+ "description": "Three files load at once, then one packet disappears and all three stall. HTTP/2 gives each request its own stream, but those streams still share one ordered TCP connection. This Short shows the transport-level head-of-line block and how QUIC changes the ordering rule.",
+ "tags": [
+  "http2 head of line blocking",
+  "quic vs http2",
+  "tcp head of line blocking",
+  "http2 multiplexing",
+  "quic udp",
+  "stream multiplexing",
+  "networking explained",
+  "rfc 9113",
+  "rfc 9000",
+  "system design"
+ ],
+ "hashtags": [
+  "#networking",
+  "#http2",
+  "#quic"
+ ],
+ "comment": "HTTP/2 fixed the request queue. QUIC changed the transport. What would you migrate first?",
+ "related_long": null,
+ "sources": [
+  "https://www.rfc-editor.org/rfc/rfc9113.html",
+  "https://www.rfc-editor.org/rfc/rfc9000.html",
+  "https://www.rfc-editor.org/rfc/rfc9293.html"
+ ],
+ "claims": [
+  {
+   "line": 1,
+   "claim": "HTTP/2 streams share one TCP connection, so a lost TCP segment can stall every stream until retransmission.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9113.html",
+   "quote": "Note, however, that TCP head-of-line blocking is not addressed by this protocol."
+  },
+  {
+   "line": 1,
+   "claim": "TCP delivers an ordered byte stream, so bytes behind a lost segment cannot be delivered first.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9293.html",
+   "quote": "TCP provides a reliable, in-order, byte-stream service to applications."
+  },
+  {
+   "line": 2,
+   "claim": "HTTP/2 multiplexes requests by giving each request/response exchange its own stream.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9113.html",
+   "quote": "Multiplexing of requests is achieved by having each HTTP request/response exchange associated with its own stream"
+  },
+  {
+   "line": 2,
+   "claim": "HTTP/2 prefers a single TCP connection.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9113.html",
+   "quote": "HTTP/2's preference for using a single TCP connection allows correlation of a user's activity on a site."
+  },
+  {
+   "line": 3,
+   "claim": "HTTP/2 streams can be interleaved on the same connection while TCP still imposes one ordered byte stream.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9113.html",
+   "quote": "Specifically, it allows interleaving of messages on the same connection"
+  },
+  {
+   "line": 4,
+   "claim": "TCP is a reliable, in-order, byte-stream service.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9293.html",
+   "quote": "TCP provides a reliable, in-order, byte-stream service to applications."
+  },
+  {
+   "line": 5,
+   "claim": "A lost TCP segment blocks delivery of later bytes on that connection until retransmitted, stalling the HTTP/2 streams sharing it.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9113.html",
+   "quote": "Note, however, that TCP head-of-line blocking is not addressed by this protocol."
+  },
+  {
+   "line": 6,
+   "claim": "RFC 9113 says TCP head-of-line blocking is not addressed by HTTP/2.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9113.html",
+   "quote": "Note, however, that TCP head-of-line blocking is not addressed by this protocol."
+  },
+  {
+   "line": 7,
+   "claim": "QUIC builds a multiplexed transport whose packets are carried in UDP datagrams.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9000.html",
+   "quote": "QUIC packets are carried in UDP datagrams"
+  },
+  {
+   "line": 8,
+   "claim": "One QUIC connection can carry multiple simultaneous streams.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9000.html",
+   "quote": "A QUIC connection can carry multiple simultaneous streams."
+  },
+  {
+   "line": 9,
+   "claim": "QUIC does not define ordering between bytes on different streams.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9000.html",
+   "quote": "QUIC does not provide any means of ensuring ordering between bytes on different streams."
+  },
+  {
+   "line": 10,
+   "claim": "On QUIC packet loss, only streams with data in that packet are blocked; other streams can keep making progress.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9000.html",
+   "quote": "When a packet loss occurs, only streams with data in that packet are blocked waiting for a retransmission to be received, while other streams can continue making progress."
+  },
+  {
+   "line": 10,
+   "claim": "If one QUIC packet carries data from multiple streams, losing it blocks all of those streams.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9000.html",
+   "quote": "Note that when data from multiple streams is included in a single QUIC packet, loss of that packet blocks all those streams from making progress."
+  },
+  {
+   "line": 11,
+   "claim": "QUIC keeps multiplexed streams like HTTP/2 while removing cross-stream byte ordering.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9000.html",
+   "quote": "QUIC does not provide any means of ensuring ordering between bytes on different streams."
+  },
+  {
+   "line": 12,
+   "claim": "HTTP/2 keeps one transport order for the connection, while QUIC orders bytes within each stream separately.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9000.html",
+   "quote": "Streams are an ordered byte-stream abstraction with no other structure visible to QUIC."
+  }
+ ],
+ "scenes": {
+  "page": {
+   "kind": "browser",
+   "url": "news.example.com"
+  },
+  "shared": {
+   "kind": "sequence",
+   "actors": [
+    "browser",
+    "tcp",
+    "server"
+   ]
+  },
+  "quic": {
+   "kind": "network",
+   "nodes": [
+    "browser",
+    "quic",
+    "server"
+   ],
+   "labels": {
+    "browser": "Browser",
+    "quic": "QUIC / UDP",
+    "server": "Server"
+   },
+   "show_all": true
+  }
+ },
+ "lines": [
+  {
+   "text": "Three files load at once. Then one packet goes missing, and all three freeze.",
+   "scene": "page",
+   "do": [
+    "title: Three *Files* @word=Three",
+    "fanout: css js img @word=load",
+    "badge: 3 requests @word=packet",
+    "label: all three stall @word=freeze."
+   ],
+   "delivery": "punch",
+   "sfx": "tick@0.4"
+  },
+  {
+   "text": "This is HTTP/2. It gives each request its own stream on one TCP connection.",
+   "scene": "page",
+   "do": [
+    "badge: HTTP/2 @word=HTTP/2",
+    "focus: viewport @word=stream",
+    "label: one TCP connection @word=connection."
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "Multiplexing sounds like independence, but every stream shares one ordered transport.",
+   "scene": "shared",
+   "do": [
+    "title: One *Pipe* @word=Multiplexing",
+    "arrow: browser -> server label=stream 1 @word=every",
+    "arrow: browser -> server label=stream 2 @word=stream",
+    "arrow: browser -> server label=stream 3 @word=ordered",
+    "badge: shared TCP @word=transport."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "TCP delivers one ordered byte stream for the whole connection.",
+   "scene": "shared",
+   "do": [
+    "focus: tcp @word=TCP",
+    "zoom: tcp x1.2 @word=ordered",
+    "label: one order for all @word=whole",
+    "badge: in-order bytes @word=connection."
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.3"
+  },
+  {
+   "text": "So a lost segment holds back later bytes until resent, stalling every stream.",
+   "scene": "shared",
+   "do": [
+    "zoom: out @word=So",
+    "arrow: server -> tcp label=segment lost @word=lost",
+    "focus: tcp @word=holds",
+    "badge: everything waits @word=until",
+    "label: all streams stall @word=stream."
+   ],
+   "delivery": "punch",
+   "sfx": "error@0.4"
+  },
+  {
+   "text": "RFC 9113 is explicit: TCP head-of-line blocking is not addressed.",
+   "scene": "shared",
+   "do": [
+    "title: *Head-of-Line* Blocking @word=RFC",
+    "badge: RFC 9113 @word=explicit:",
+    "card: Shared pipe, shared stall sub=RFC 9113 color=amber @word=blocking",
+    "badge: not fixed here @word=addressed."
+   ],
+   "delivery": "reveal",
+   "sfx": "ding"
+  },
+  {
+   "text": "QUIC builds its own transport on top of UDP datagrams.",
+   "scene": "quic",
+   "do": [
+    "title: *Per-Stream* Order @word=QUIC",
+    "packet: browser -> quic label=QUIC packets @word=transport",
+    "packet: quic -> server label=UDP datagrams @word=datagrams."
+   ],
+   "delivery": "punch",
+   "sfx": "whoosh"
+  },
+  {
+   "text": "One QUIC connection still carries many simultaneous streams.",
+   "scene": "quic",
+   "do": [
+    "packet: browser -> quic label=stream 1 @word=One",
+    "packet: browser -> quic label=stream 2 @word=carries",
+    "packet: browser -> quic label=stream 3 @word=simultaneous",
+    "badge: 1 QUIC connection @word=streams."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "But QUIC does not order bytes between streams.",
+   "scene": "quic",
+   "do": [
+    "focus: quic @word=QUIC",
+    "badge: no shared order @word=between",
+    "label: order is per stream @word=streams."
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.4"
+  },
+  {
+   "text": "A lost packet blocks only the streams it carried. The rest keep moving.",
+   "scene": "quic",
+   "do": [
+    "focus: server @word=lost",
+    "badge: only those streams @word=only",
+    "label: the rest keep moving @word=rest."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Same multiplexing idea. A different rule for ordering.",
+   "scene": "quic",
+   "do": [
+    "card: Order per stream sub=QUIC color=cyan @word=multiplexing",
+    "label: HTTP/2: 1 order | QUIC: per stream @word=different",
+    "badge: same streams @word=ordering."
+   ],
+   "delivery": "reveal",
+   "sfx": "pop"
+  },
+  {
+   "text": "HTTP/2 shared one order across every stream. QUIC gave each stream its own.",
+   "scene": "quic",
+   "do": [
+    "title: *Transport* Fix @word=HTTP/2",
+    "card: One order vs per-stream sub=HTTP/2 vs QUIC color=amber @word=each",
+    "label: one layer deeper @word=stream",
+    "badge: TCP vs UDP @word=own."
+   ],
+   "delivery": "reveal",
+   "sfx": "ding"
+  }
+ ]
+}
