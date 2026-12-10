@@ -1,0 +1,1555 @@
+{
+ "id": "2026-12-17-L",
+ "format": "long",
+ "title": "What Happens Inside docker run",
+ "topic": "What actually happens when you type docker run: CLI, API, dockerd, containerd, shim, runc, image manifest and layers, OverlayFS vs containerd snapshotters, namespaces, cgroups v2, pivot_root and PID 1, bridge veth and port publishing, exit, --rm, and containers vs VMs",
+ "playlist": "Developer Tools",
+ "music_mood": "focus",
+ "thumbnail": {
+  "text": "Inside docker run"
+ },
+ "description": "What actually happens when you run docker run --rm -p 8080:80 nginx, traced step by step from the CLI and Docker Engine API to dockerd, containerd, containerd-shim-runc-v2, and runc. Covers OCI manifests and layers, OverlayFS copy-on-write vs the Docker Engine 29.0 containerd image store default, Linux namespaces, cgroups v2 (20.10 systemd default on v2 and 29.0 cgroup v1 deprecation), pivot_root and PID 1, the docker0 bridge and veth pair, -p port publishing, container exit and --rm cleanup, and containers vs virtual machines including Docker Desktop.",
+ "tags": [
+  "what happens when you run docker run",
+  "how docker works",
+  "docker architecture explained",
+  "dockerd containerd runc",
+  "linux namespaces cgroups",
+  "overlayfs docker",
+  "container vs virtual machine",
+  "docker networking veth bridge",
+  "containers explained",
+  "operating systems",
+  "system design",
+  "devops"
+ ],
+ "hashtags": [
+  "#docker",
+  "#linux",
+  "#containers"
+ ],
+ "chapters": [
+  {
+   "line": 0,
+   "title": "A Process, Not a Mini VM"
+  },
+  {
+   "line": 10,
+   "title": "From CLI to runc"
+  },
+  {
+   "line": 22,
+   "title": "Image Pull, Layers & OverlayFS"
+  },
+  {
+   "line": 37,
+   "title": "Namespaces, cgroups v2 & PID 1"
+  },
+  {
+   "line": 56,
+   "title": "Bridge Network, veth & Port 8080"
+  },
+  {
+   "line": 71,
+   "title": "Exit, --rm Cleanup & Full Stack"
+  }
+ ],
+ "sources": [
+  "https://docs.docker.com/engine/",
+  "https://docs.docker.com/engine/daemon/",
+  "https://docs.docker.com/engine/daemon/alternative-runtimes/",
+  "https://docs.docker.com/engine/daemon/live-restore/",
+  "https://docs.docker.com/engine/release-notes/29/",
+  "https://docs.docker.com/engine/release-notes/20.10/",
+  "https://docs.docker.com/engine/storage/",
+  "https://docs.docker.com/engine/storage/containerd/",
+  "https://docs.docker.com/engine/storage/drivers/",
+  "https://docs.docker.com/engine/storage/drivers/overlayfs-driver/",
+  "https://docs.docker.com/engine/containers/run/",
+  "https://docs.docker.com/reference/cli/docker/container/run/",
+  "https://docs.docker.com/reference/cli/docker/container/rm/",
+  "https://docs.docker.com/engine/containers/resource_constraints/",
+  "https://docs.docker.com/engine/containers/runmetrics/",
+  "https://docs.docker.com/engine/security/",
+  "https://docs.docker.com/engine/network/",
+  "https://docs.docker.com/engine/network/drivers/bridge/",
+  "https://docs.docker.com/engine/network/port-publishing/",
+  "https://docs.docker.com/engine/network/packet-filtering-firewalls/",
+  "https://docs.docker.com/engine/network/firewall-nftables/",
+  "https://docs.docker.com/learn/content/what-is-a-container/",
+  "https://docs.docker.com/desktop/setup/install/linux/",
+  "https://containerd.io/docs/main/runtime-v2/",
+  "https://containerd.io/docs/main/snapshotters/readme/",
+  "https://raw.githubusercontent.com/containerd/containerd/main/README.md",
+  "https://raw.githubusercontent.com/opencontainers/image-spec/main/manifest.md",
+  "https://raw.githubusercontent.com/opencontainers/runtime-spec/main/runtime.md",
+  "https://raw.githubusercontent.com/opencontainers/runc/main/man/runc-create.8.md",
+  "https://man7.org/linux/man-pages/man7/namespaces.7.html",
+  "https://man7.org/linux/man-pages/man7/pid_namespaces.7.html",
+  "https://man7.org/linux/man-pages/man7/cgroups.7.html",
+  "https://man7.org/linux/man-pages/man2/pivot_root.2.html",
+  "https://man7.org/linux/man-pages/man4/veth.4.html",
+  "https://man7.org/linux/man-pages/man7/network_namespaces.7.html",
+  "https://raw.githubusercontent.com/nginxinc/docker-nginx/master/mainline/debian/Dockerfile",
+  "https://raw.githubusercontent.com/nginxinc/docker-nginx/master/mainline/debian/docker-entrypoint.sh",
+  "https://docs.docker.com/engine/network/firewall-iptables/",
+  "https://docs.docker.com/engine/security/rootless/",
+  "https://docs.docker.com/engine/security/userns-remap/",
+  "https://raw.githubusercontent.com/opencontainers/image-spec/main/config.md",
+  "https://man7.org/linux/man-pages/man7/ipc_namespaces.7.html",
+  "https://raw.githubusercontent.com/moby/moby/master/api/openapi.yaml",
+  "https://raw.githubusercontent.com/nginx/nginx/master/src/os/unix/ngx_process_cycle.c",
+  "https://raw.githubusercontent.com/docker/cli/master/cli/command/formatter/container.go"
+ ],
+ "claims": [
+  {
+   "line": 3,
+   "claim": "A container is an ordinary Linux process wrapped in namespaces, cgroups, and a layered copy-on-write filesystem.",
+   "source": "https://docs.docker.com/learn/content/what-is-a-container/",
+   "quote": "A container is an ordinary process on your computer, such as a Node.js server, that runs in isolation."
+  },
+  {
+   "line": 3,
+   "claim": "nginx logs start worker processes as PID 1 on startup.",
+   "source": "https://raw.githubusercontent.com/nginx/nginx/master/src/os/unix/ngx_process_cycle.c",
+   "quote": "ngx_log_error(NGX_LOG_NOTICE, cycle->log, 0, \"start worker processes\")"
+  },
+  {
+   "line": 5,
+   "claim": "A virtual machine boots its own complete OS and kernel, whereas containers share the host kernel.",
+   "source": "https://docs.docker.com/learn/content/what-is-a-container/",
+   "quote": "Every VM boots its own complete operating system, including its own kernel, the core of the operating system that talks to the hardware."
+  },
+  {
+   "line": 7,
+   "claim": "Containers start in about a second because there is no operating system to boot.",
+   "source": "https://docs.docker.com/learn/content/what-is-a-container/",
+   "quote": "There is no operating system to boot, which is why a container starts in about a second and why one machine can run many of them."
+  },
+  {
+   "line": 8,
+   "claim": "VMs are isolated at the hypervisor boundary while containers share the kernel.",
+   "source": "https://docs.docker.com/learn/content/what-is-a-container/",
+   "quote": "The trade-off is that a VM’s isolation is stronger: containers that share a kernel are separated by that kernel, while VMs are separated by the hardware boundary the hypervisor creates."
+  },
+  {
+   "line": 9,
+   "claim": "On macOS and Windows, Docker Desktop runs Linux containers inside a lightweight Linux VM (and Docker Desktop on Linux also runs a VM).",
+   "source": "https://docs.docker.com/learn/content/what-is-a-container/",
+   "quote": "And on macOS and Windows, Docker Desktop runs your Linux containers inside a small Linux VM that it manages for you, because Linux containers need a Linux kernel to share."
+  },
+  {
+   "line": 11,
+   "claim": "The docker CLI talks to dockerd over a REST API through a local Unix socket (/var/run/docker.sock).",
+   "source": "https://docs.docker.com/engine/security/",
+   "quote": "For this reason, the REST API endpoint (used by the Docker CLI to communicate with the Docker daemon) changed in Docker 0.5.2, and now uses a Unix socket instead of a TCP socket bound on 127.0.0.1 (the latter being prone to cross-site request forgery attacks if you happen to run Docker directly on your local machine, outside of a VM)."
+  },
+  {
+   "line": 11,
+   "claim": "Docker Engine REST API exposes POST /containers/create to create containers.",
+   "source": "https://raw.githubusercontent.com/moby/moby/master/api/openapi.yaml",
+   "quote": "/containers/create:\n    post:\n      summary: \"Create a container\""
+  },
+  {
+   "line": 12,
+   "claim": "dockerd is a long-running daemon managing images, containers, networks, and volumes.",
+   "source": "https://docs.docker.com/engine/",
+   "quote": "The daemon creates and manages Docker objects, such as images, containers, networks, and volumes."
+  },
+  {
+   "line": 13,
+   "claim": "Docker Engine delegates container lifecycle management to containerd, which uses runc by default.",
+   "source": "https://docs.docker.com/engine/daemon/alternative-runtimes/",
+   "quote": "Docker Engine uses containerd for managing the container lifecycle, which includes creating, starting, and stopping containers."
+  },
+  {
+   "line": 13,
+   "claim": "containerd runs a main gRPC socket used for daemon communication.",
+   "source": "https://containerd.io/docs/main/runtime-v2/",
+   "quote": "the address of the containerd’s main grpc socket"
+  },
+  {
+   "line": 14,
+   "claim": "containerd manages image transfer and storage, execution, and supervision.",
+   "source": "https://raw.githubusercontent.com/containerd/containerd/main/README.md",
+   "quote": "It is available as a daemon for Linux and Windows, which can manage the complete container lifecycle of its host system: image transfer and storage, container execution and supervision, low-level storage and network attachments, etc."
+  },
+  {
+   "line": 15,
+   "claim": "containerd spawns containerd-shim-runc-v2 for io.containerd.runc.v2.",
+   "source": "https://containerd.io/docs/main/runtime-v2/",
+   "quote": "For example, containerd will retrieve container image config and its content as layers, use the snapshotter to lay it out on disk, set up the container’s rootfs and config, and then launch a runtime that will create/start/stop the container"
+  },
+  {
+   "line": 15,
+   "claim": "On start, the containerd v2 shim outputs its ttRPC/API socket address for containerd task commands.",
+   "source": "https://containerd.io/docs/main/runtime-v2/",
+   "quote": "The start command MUST write to stdout either the ttrpc address that the shim is serving its API on, or a JSON structure in the following format"
+  },
+  {
+   "line": 16,
+   "claim": "The shim listens over ttRPC and invokes runc to create, start, and stop the container.",
+   "source": "https://containerd.io/docs/main/runtime-v2/",
+   "quote": "The shim then invokes the actual runc binary, passing it the container configuration, and the runc binary creates/starts/stops the container typically via libcontainer->system apis."
+  },
+  {
+   "line": 18,
+   "claim": "runc sets up and starts the container and exits, leaving the shim as sub-reaper.",
+   "source": "https://containerd.io/docs/main/runtime-v2/",
+   "quote": "The shim process takes responsibility as a sub-reaper to cleanup exited containers or setns(2) processes."
+  },
+  {
+   "line": 20,
+   "claim": "By default dockerd stops containers on exit, while live-restore keeps them running across daemon crashes, planned outages, or upgrades.",
+   "source": "https://docs.docker.com/engine/daemon/live-restore/",
+   "quote": "By default, when the Docker daemon terminates, it shuts down running containers. You can configure the daemon so that containers remain running if the daemon becomes unavailable. This functionality is called live restore."
+  },
+  {
+   "line": 20,
+   "claim": "live-restore reduces container downtime across daemon crashes, planned outages, or patch upgrades.",
+   "source": "https://docs.docker.com/engine/daemon/live-restore/",
+   "quote": "The live restore option helps reduce container downtime due to daemon crashes, planned outages, or upgrades."
+  },
+  {
+   "line": 21,
+   "claim": "containerd retrieves the image config and contents before setting up runtime mounts.",
+   "source": "https://containerd.io/docs/main/runtime-v2/",
+   "quote": "For example, containerd will retrieve container image config and its content as layers, use the snapshotter to lay it out on disk, set up the container’s rootfs and config, and then launch a runtime that will create/start/stop the container"
+  },
+  {
+   "line": 22,
+   "claim": "Docker Hub (docker.io) is Docker's default public registry.",
+   "source": "https://docs.docker.com/learn/content/what-is-a-container/",
+   "quote": "Docker Hub (docker.io) is Docker’s public registry and the default one."
+  },
+  {
+   "line": 22,
+   "claim": "Docker Official Images belong to the library namespace by default.",
+   "source": "https://docs.docker.com/learn/content/what-is-a-container/",
+   "quote": "Docker Official Images live in the special library namespace, which you can leave out too. That’s why node:22-slim and docker.io/library/node:22-slim are the same image."
+  },
+  {
+   "line": 23,
+   "claim": "An OCI image manifest provides configuration and layers for a specific OS and architecture.",
+   "source": "https://raw.githubusercontent.com/opencontainers/image-spec/main/manifest.md",
+   "quote": "Unlike the [image index](image-index.md), which contains information about a set of images that can span a variety of architectures and operating systems, an image manifest provides a configuration and set of layers for a single container image for a specific architecture and operating system."
+  },
+  {
+   "line": 25,
+   "claim": "The OCI image config holds execution settings including entrypoint, default arguments, and environment.",
+   "source": "https://raw.githubusercontent.com/opencontainers/image-spec/main/config.md",
+   "quote": "execution/runtime configuration like its entrypoint, default arguments, networking, and volumes"
+  },
+  {
+   "line": 26,
+   "claim": "OCI images and layers are content-addressable via cryptographic hashes.",
+   "source": "https://raw.githubusercontent.com/opencontainers/image-spec/main/manifest.md",
+   "quote": "The first goal is content-addressable images, by supporting an image model where the image's configuration can be hashed to generate a unique ID for the image and its components."
+  },
+  {
+   "line": 27,
+   "claim": "Images sharing a Debian base store, download, and cache that base layer once.",
+   "source": "https://docs.docker.com/learn/content/what-is-a-container/",
+   "quote": "Every image built on the same Debian base stores that base layer once, and downloads it once."
+  },
+  {
+   "line": 29,
+   "claim": "Container files live on a writable container layer above read-only immutable image layers.",
+   "source": "https://docs.docker.com/engine/storage/",
+   "quote": "By default all files created inside a container are stored on a writable container layer that sits on top of the read-only, immutable image layers."
+  },
+  {
+   "line": 30,
+   "claim": "OverlayFS stacks lowerdir image directories under upperdir and exposes merged.",
+   "source": "https://docs.docker.com/engine/storage/drivers/overlayfs-driver/",
+   "quote": "OverlayFS refers to the lower directory as lowerdir and the upper directory as upperdir. The unified view is exposed through its own directory called merged."
+  },
+  {
+   "line": 32,
+   "claim": "Modifying an existing image file triggers copy_up into upperdir once.",
+   "source": "https://docs.docker.com/engine/storage/drivers/overlayfs-driver/",
+   "quote": "The overlay2 driver performs a copy_up operation to copy the file from the image (lowerdir) to the container (upperdir)."
+  },
+  {
+   "line": 33,
+   "claim": "Deleting an image file inside a container creates a whiteout file in upperdir.",
+   "source": "https://docs.docker.com/engine/storage/drivers/overlayfs-driver/",
+   "quote": "When a file is deleted within a container, a whiteout file is created in the container (upperdir)."
+  },
+  {
+   "line": 34,
+   "claim": "The classic overlay2 driver stores files under /var/lib/docker and natively supports up to 128 lower OverlayFS layers.",
+   "source": "https://docs.docker.com/engine/storage/drivers/overlayfs-driver/",
+   "quote": "The overlay2 driver natively supports up to 128 lower OverlayFS layers"
+  },
+  {
+   "line": 35,
+   "claim": "Docker Engine 29.0 switched fresh installs (without userns-remap) from legacy overlay2 to the containerd image store.",
+   "source": "https://docs.docker.com/engine/storage/containerd/",
+   "quote": "The containerd image store is the default storage backend for Docker Engine 29.0 and later on fresh installations. If you upgraded from an earlier version, your daemon continues using the legacy graph drivers (overlay2) until you enable the containerd image store."
+  },
+  {
+   "line": 35,
+   "claim": "containerd uses a separate storage path (/var/lib/containerd) from Docker's data directory.",
+   "source": "https://docs.docker.com/engine/storage/containerd/",
+   "quote": "containerd uses a separate storage path from the Docker data directory."
+  },
+  {
+   "line": 36,
+   "claim": "The containerd image store uses the overlayfs snapshotter by default.",
+   "source": "https://docs.docker.com/engine/storage/containerd/",
+   "quote": "Docker Engine uses the overlayfs containerd snapshotter by default."
+  },
+  {
+   "line": 37,
+   "claim": "Linux namespaces isolate global system resources per namespace.",
+   "source": "https://man7.org/linux/man-pages/man7/namespaces.7.html",
+   "quote": "A namespace wraps a global system resource in an abstraction that makes it appear to the processes within the namespace that they have their own isolated instance of the global resource."
+  },
+  {
+   "line": 40,
+   "claim": "IPC namespaces isolate System V IPC objects and POSIX message queues.",
+   "source": "https://man7.org/linux/man-pages/man7/ipc_namespaces.7.html",
+   "quote": "IPC namespaces isolate certain IPC resources, namely, System V IPC objects (see sysvipc(7)) and (since Linux 2.6.30) POSIX message queues (see mq_overview(7))."
+  },
+  {
+   "line": 41,
+   "claim": "On cgroup v2 hosts, containers default to a private cgroup namespace since Docker 20.10.",
+   "source": "https://docs.docker.com/engine/containers/runmetrics/",
+   "quote": "The default cgroup namespace mode (docker run --cgroupns) is private on v2, host on v1."
+  },
+  {
+   "line": 42,
+   "claim": "Rootless mode runs the Docker daemon and containers inside a user namespace.",
+   "source": "https://docs.docker.com/engine/security/rootless/",
+   "quote": "Rootless mode executes the Docker daemon and containers inside a user namespace."
+  },
+  {
+   "line": 42,
+   "claim": "User namespace remapping maps container root (UID 0) to an unprivileged host UID.",
+   "source": "https://docs.docker.com/engine/security/userns-remap/",
+   "quote": "UID 231072 is mapped within the namespace (within the container, in this case) as UID 0 (root)."
+  },
+  {
+   "line": 45,
+   "claim": "Containers have no CPU or memory resource limits by default.",
+   "source": "https://docs.docker.com/engine/containers/resource_constraints/",
+   "quote": "By default, a container has no resource constraints and can use as much of a given resource as the host's kernel scheduler allows."
+  },
+  {
+   "line": 46,
+   "claim": "On cgroup v2 with the systemd driver, container cgroups live at /sys/fs/cgroup/system.slice/docker-<longid>.scope/.",
+   "source": "https://docs.docker.com/engine/containers/runmetrics/",
+   "quote": "/sys/fs/cgroup/system.slice/docker-<longid>.scope/ on cgroup v2, systemd driver"
+  },
+  {
+   "line": 47,
+   "claim": "cgroups v2 puts all controllers in a single unified hierarchy.",
+   "source": "https://man7.org/linux/man-pages/man7/cgroups.7.html",
+   "quote": "In cgroups v2, all mounted controllers reside in a single unified hierarchy."
+  },
+  {
+   "line": 48,
+   "claim": "Docker Engine 20.10 added cgroup v2 support.",
+   "source": "https://docs.docker.com/engine/containers/runmetrics/",
+   "quote": "Docker supports cgroup v2 since Docker 20.10."
+  },
+  {
+   "line": 48,
+   "claim": "Docker Engine 20.10 moved cgroup v2 out of experimental and defaulted to the systemd driver when available on v2.",
+   "source": "https://docs.docker.com/engine/containers/runmetrics/",
+   "quote": "The default cgroup driver (dockerd --exec-opt native.cgroupdriver) is systemd on v2, cgroupfs on v1."
+  },
+  {
+   "line": 48,
+   "claim": "Docker 20.10.6 moved cgroup v2 support out of experimental.",
+   "source": "https://docs.docker.com/engine/release-notes/20.10/",
+   "quote": "cgroup2: Move cgroup v2 out of experimental"
+  },
+  {
+   "line": 49,
+   "claim": "Docker Engine 29.0 officially deprecated cgroup v1.",
+   "source": "https://docs.docker.com/engine/release-notes/29/",
+   "quote": "cgroup v1 is deprecated. Support continues until at least May 2029, but migrate to cgroup v2 as soon as possible."
+  },
+  {
+   "line": 50,
+   "claim": "pivot_root switches the mount namespace root and puts the old root where it can be unmounted.",
+   "source": "https://man7.org/linux/man-pages/man2/pivot_root.2.html",
+   "quote": "pivot_root() allows the caller to switch to a new root filesystem while at the same time placing the old root mount at a location under new_root from where it can subsequently be unmounted."
+  },
+  {
+   "line": 51,
+   "claim": "Skipping pivot_root is unsafe from a security standpoint.",
+   "source": "https://raw.githubusercontent.com/opencontainers/runc/main/man/runc-create.8.md",
+   "quote": "Do not use pivot root to jail process inside rootfs. This should not be used except in exceptional circumstances, and may be unsafe from the security standpoint."
+  },
+  {
+   "line": 52,
+   "claim": "Docker drops Linux capabilities by default using an allowlist.",
+   "source": "https://docs.docker.com/engine/security/",
+   "quote": "By default Docker drops all capabilities except those needed, an allowlist instead of a denylist approach."
+  },
+  {
+   "line": 53,
+   "claim": "Official nginx image sets ENTRYPOINT [\"/docker-entrypoint.sh\"].",
+   "source": "https://raw.githubusercontent.com/nginxinc/docker-nginx/master/mainline/debian/Dockerfile",
+   "quote": "ENTRYPOINT [\"/docker-entrypoint.sh\"]"
+  },
+  {
+   "line": 53,
+   "claim": "Official nginx image sets CMD [\"nginx\", \"-g\", \"daemon off;\"].",
+   "source": "https://raw.githubusercontent.com/nginxinc/docker-nginx/master/mainline/debian/Dockerfile",
+   "quote": "CMD [\"nginx\", \"-g\", \"daemon off;\"]"
+  },
+  {
+   "line": 54,
+   "claim": "docker-entrypoint.sh replaces itself using exec \"$@\" so nginx runs as PID 1.",
+   "source": "https://raw.githubusercontent.com/nginxinc/docker-nginx/master/mainline/debian/docker-entrypoint.sh",
+   "quote": "exec \"$@\""
+  },
+  {
+   "line": 55,
+   "claim": "Linux treats PID 1 specially: it ignores signals with default actions unless handled.",
+   "source": "https://docs.docker.com/reference/cli/docker/container/run/",
+   "quote": "A process running as PID 1 inside a container is treated specially by Linux: it ignores any signal with the default action."
+  },
+  {
+   "line": 55,
+   "claim": "When the PID 1 init process terminates, the kernel kills all processes in the namespace with SIGKILL.",
+   "source": "https://man7.org/linux/man-pages/man7/pid_namespaces.7.html",
+   "quote": "If the \"init\" process of a PID namespace terminates, the kernel terminates all of the processes in the namespace via a SIGKILL signal."
+  },
+  {
+   "line": 57,
+   "claim": "Containers without --network attach to the default bridge network (docker0).",
+   "source": "https://docs.docker.com/engine/network/drivers/bridge/",
+   "quote": "When you start Docker, a default bridge network (also called bridge) is created automatically, and newly-started containers connect to it unless otherwise specified."
+  },
+  {
+   "line": 57,
+   "claim": "Docker's built-in default address pool starts with 172.17.0.0/16.",
+   "source": "https://docs.docker.com/engine/network/",
+   "quote": "\"base\": \"172.17.0.0/16\""
+  },
+  {
+   "line": 58,
+   "claim": "Containers on the default bridge receive an IP from 172.17.0.0/16 such as 172.17.0.2.",
+   "source": "https://docs.docker.com/engine/network/drivers/bridge/",
+   "quote": "The output shows both containers connected, with their assigned IP addresses (172.17.0.2 for alpine1 and 172.17.0.3 for alpine2)."
+  },
+  {
+   "line": 59,
+   "claim": "veth devices are interconnected virtual Ethernet pairs bridging network namespaces.",
+   "source": "https://man7.org/linux/man-pages/man4/veth.4.html",
+   "quote": "The veth devices are virtual Ethernet devices. They can act as tunnels between network namespaces to create a bridge to a physical network device in another namespace, but can also be used as standalone network devices."
+  },
+  {
+   "line": 61,
+   "claim": "Peer containers on the bridge network can reach each other while outbound bridge traffic masquerades behind the host IP.",
+   "source": "https://docs.docker.com/engine/network/drivers/bridge/",
+   "quote": "Uses masquerading to give containers external network access. Devices on the host's external networks only see the IP address of the Docker host."
+  },
+  {
+   "line": 62,
+   "claim": "Without -p, container ports on a bridge are inaccessible from outside the Docker host.",
+   "source": "https://docs.docker.com/engine/network/port-publishing/",
+   "quote": "Ports are not accessible from outside the host or, with the default configuration, from containers in other networks."
+  },
+  {
+   "line": 64,
+   "claim": "Docker Engine creates firewall rules using iptables by default.",
+   "source": "https://docs.docker.com/engine/network/packet-filtering-firewalls/",
+   "quote": "By default, Docker Engine creates its firewall rules using iptables, see Docker with iptables."
+  },
+  {
+   "line": 64,
+   "claim": "Docker Engine 29.0.0 introduced experimental nftables firewall support.",
+   "source": "https://docs.docker.com/engine/network/firewall-nftables/",
+   "quote": "Support for nftables introduced in Docker 29.0.0 is experimental, configuration options, behavior and implementation may all change in future releases."
+  },
+  {
+   "line": 65,
+   "claim": "-p 8080:80 maps host port 8080 to container port 80 via NAT.",
+   "source": "https://docs.docker.com/engine/network/port-publishing/",
+   "quote": "For example, docker run -p 8080:80 [...] creates a mapping between port 8080 on any address on the Docker host, and the container's port 80."
+  },
+  {
+   "line": 65,
+   "claim": "In iptables nat table, Docker uses chain DOCKER to perform masquerading and port-mapping (DNAT).",
+   "source": "https://docs.docker.com/engine/network/firewall-iptables/",
+   "quote": "In the nat table, Docker creates chain DOCKER and adds rules to implement masquerading and port-mapping."
+  },
+  {
+   "line": 66,
+   "claim": "Omitting a host IP in -p binds to all host addresses (0.0.0.0 and [::]) by default.",
+   "source": "https://docs.docker.com/engine/network/port-publishing/",
+   "quote": "By default, when a container's ports are mapped without any specific host address, the Docker daemon publishes ports to all host addresses (0.0.0.0 and [::])."
+  },
+  {
+   "line": 71,
+   "claim": "Stopping foreground nginx with Ctrl+C sends SIGINT (signal 2), logged by PID 1.",
+   "source": "https://docs.docker.com/engine/containers/run/",
+   "quote": "2023/11/06 15:58:40 [notice] 1#1: signal 2 (SIGINT) received, exiting"
+  },
+  {
+   "line": 72,
+   "claim": "When a network namespace is freed, its veth devices are destroyed.",
+   "source": "https://man7.org/linux/man-pages/man7/network_namespaces.7.html",
+   "quote": "When a namespace is freed, the veth(4) devices that it contains are destroyed."
+  },
+  {
+   "line": 72,
+   "claim": "Namespaces are automatically torn down by the kernel when the last process exits or leaves.",
+   "source": "https://man7.org/linux/man-pages/man7/namespaces.7.html",
+   "quote": "Absent any other factors, a namespace is automatically torn down when the last process in the namespace terminates or leaves the namespace."
+  },
+  {
+   "line": 74,
+   "claim": "Without --rm, the container and its writable layer stay on disk until docker rm.",
+   "source": "https://docs.docker.com/engine/storage/drivers/",
+   "quote": "When the container is deleted, the writable layer is also deleted. The underlying image remains unchanged."
+  },
+  {
+   "line": 74,
+   "claim": "Container filesystems persist after exit by default, and docker ps -a prints status such as Exited (0) ....",
+   "source": "https://docs.docker.com/reference/cli/docker/container/run/",
+   "quote": "By default, a container's file system persists even after the container exits."
+  },
+  {
+   "line": 74,
+   "claim": "docker ps status strings format exited containers like \"Exited (0) ...\".",
+   "source": "https://raw.githubusercontent.com/docker/cli/master/cli/command/formatter/container.go",
+   "quote": "\"Up 24 hours\" or \"Exited (0) 8 days ago\""
+  },
+  {
+   "line": 76,
+   "claim": "--rm automatically removes the container and its anonymous volumes on exit, while preserving named volumes.",
+   "source": "https://docs.docker.com/reference/cli/docker/container/rm/",
+   "quote": "Note that if a volume was specified with a name, it will not be removed."
+  },
+  {
+   "line": 76,
+   "claim": "Passing --rm removes the container and its anonymous volumes automatically on exit.",
+   "source": "https://docs.docker.com/reference/cli/docker/container/run/",
+   "quote": "--rm: Automatically remove the container and its associated anonymous volumes when it exits"
+  }
+ ],
+ "scenes": {
+  "term_hook": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "vm_vs_container": {
+   "kind": "table",
+   "title": "Virtual Machine vs Linux Container",
+   "columns": [
+    "Layer",
+    "Virtual Machine",
+    "Container"
+   ]
+  },
+  "launch_chain": {
+   "kind": "network",
+   "nodes": [
+    "cli",
+    "dockerd",
+    "containerd",
+    "shim",
+    "runc"
+   ],
+   "labels": {
+    "cli": "docker CLI",
+    "dockerd": "dockerd",
+    "containerd": "containerd",
+    "shim": "shim-runc-v2",
+    "runc": "runc"
+   }
+  },
+  "shim_sequence": {
+   "kind": "sequence",
+   "actors": [
+    "containerd",
+    "shim",
+    "runc",
+    "nginx"
+   ],
+   "labels": {
+    "containerd": "containerd",
+    "shim": "shim-runc-v2",
+    "runc": "runc",
+    "nginx": "nginx"
+   }
+  },
+  "pull_manifest": {
+   "kind": "code",
+   "lang": "json",
+   "title": "nginx:latest OCI manifest",
+   "source": "{\n  \"schemaVersion\": 2,\n  \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n  \"config\": { \"digest\": \"sha256:<config>\" },\n  \"layers\": [\n    { \"digest\": \"sha256:<base-os>\" },\n    { \"digest\": \"sha256:<nginx-pkg>\" },\n    { \"digest\": \"sha256:<entrypoint>\" }\n  ]\n}"
+  },
+  "overlay_stack": {
+   "kind": "steps",
+   "title": "Layered Filesystem & Storage Backend"
+  },
+  "ns_table": {
+   "kind": "table",
+   "title": "Linux Kernel Namespaces",
+   "columns": [
+    "Namespace",
+    "Clone Flag",
+    "Isolates"
+   ]
+  },
+  "cgroup_limits": {
+   "kind": "steps",
+   "title": "Control Groups (cgroups)"
+  },
+  "pivot_exec": {
+   "kind": "code",
+   "lang": "bash",
+   "title": "runc rootfs swap -> nginx PID 1",
+   "source": "# Inside new mount & PID namespaces\nchroot /merged  # unsafe: old root stays mounted\npivot_root(\".\", \".\"); umount2(\".\", MNT_DETACH)\n# Dockerfile metadata from image config:\nENTRYPOINT [\"/docker-entrypoint.sh\"]\nCMD [\"nginx\", \"-g\", \"daemon off;\"]\nexec \"$@\"  # replaces shell -> PID 1"
+  },
+  "bridge_veth": {
+   "kind": "network",
+   "nodes": [
+    "host",
+    "docker0",
+    "veth",
+    "nginx"
+   ],
+   "labels": {
+    "host": "Host Stack",
+    "docker0": "docker0 bridge",
+    "veth": "veth pair",
+    "nginx": "nginx :80"
+   }
+  },
+  "port_nat": {
+   "kind": "sequence",
+   "actors": [
+    "browser",
+    "firewall",
+    "nginx"
+   ],
+   "labels": {
+    "browser": "Client",
+    "firewall": "Host NAT :8080",
+    "nginx": "nginx :80"
+   }
+  },
+  "nginx_live": {
+   "kind": "browser",
+   "url": "localhost:8080",
+   "code": {
+    "nginx": "<!DOCTYPE html>\n<html>\n  <head><title>Welcome to nginx!</title></head>\n  <body>\n    <h1>Welcome to nginx!</h1>\n    <p>Served from inside isolated namespaces</p>\n  </body>\n</html>"
+   }
+  },
+  "term_exit": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "title_recap": {
+   "kind": "title",
+   "text": "One Container. Three Kernel Tools.",
+   "sub": "Namespaces (view) · cgroups (limits) · OverlayFS (layers)"
+  },
+  "summary_chain": {
+   "kind": "network",
+   "nodes": [
+    "cli",
+    "dockerd",
+    "containerd",
+    "runc",
+    "nginx"
+   ],
+   "labels": {
+    "cli": "docker CLI",
+    "dockerd": "dockerd",
+    "containerd": "containerd",
+    "runc": "shim + runc",
+    "nginx": "nginx PID 1"
+   }
+  }
+ },
+ "lines": [
+  {
+   "text": "You run nginx on port 8080, and a web server answers before a virtual machine could even boot.",
+   "scene": "term_hook",
+   "do": [
+    "title: *docker* run @word=You",
+    "type: docker run --rm -p 8080:80 nginx @word=You",
+    "press: enter @word=answers",
+    "badge: port 8080 -> 80 @word=machine"
+   ],
+   "delivery": "punch",
+   "sfx": [
+    "tick@0.4",
+    "pop@2.0"
+   ]
+  },
+  {
+   "text": "To most developers, that speed feels like Docker just launched a tiny virtual machine inside your laptop.",
+   "scene": "term_hook",
+   "do": [
+    "label: out Unable to find image 'nginx:latest' locally @word=feels",
+    "badge: Not a mini VM @word=laptop."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Except no hypervisor starts, no virtual firmware runs, and no second kernel ever loads.",
+   "scene": "term_hook",
+   "do": [
+    "label: out /docker-entrypoint.sh: Configuration complete; ready for start up @word=starts,",
+    "mark: ready for start up @word=loads."
+   ],
+   "delivery": "punch",
+   "sfx": "pop@0.4"
+  },
+  {
+   "text": "Under the hood, Docker starts an ordinary Linux process inside three kernel boundaries: namespaces, cgroups, and a layered filesystem.",
+   "scene": "term_hook",
+   "do": [
+    "count: 0 -> 3 kernel tools @word=three",
+    "badge: namespaces + cgroups + layers @word=cgroups,",
+    "label: out [notice] 1#1: start worker processes @word=layered"
+   ],
+   "delivery": "reveal",
+   "sfx": "ding"
+  },
+  {
+   "text": "Here is what actually happens between hitting Enter and serving your first request on port 8080.",
+   "scene": "term_hook",
+   "do": [
+    "highlight: 1#1 @word=happens",
+    "mark: 1#1 @word=serving"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A virtual machine emulates an entire hardware stack, booting a full guest OS with its own kernel.",
+   "scene": "vm_vs_container",
+   "do": [
+    "title: Container vs *VM* @word=virtual",
+    "row: Kernel | Guest OS kernel | Shared host Linux kernel @word=booting",
+    "highlight: row1 @word=kernel."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Containers skip that extra operating system and talk to your host Linux kernel directly.",
+   "scene": "vm_vs_container",
+   "do": [
+    "row: Isolation | Hypervisor boundary | Kernel namespaces + cgroups @word=extra",
+    "highlight: row2 @word=directly."
+   ],
+   "delivery": "normal",
+   "sfx": "whoosh"
+  },
+  {
+   "text": "With no second OS to boot, a container starts in about a second instead of waiting on virtual hardware.",
+   "scene": "vm_vs_container",
+   "do": [
+    "row: Startup | Boots full OS | About 1 second @word=starts",
+    "highlight: row3 @word=waiting"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "You trade virtual-hardware isolation for speed when containers share the host kernel directly.",
+   "scene": "vm_vs_container",
+   "do": [
+    "focus: all @word=trade",
+    "mark: Shared host Linux kernel @word=share"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "On macOS or Windows, Docker Desktop boots one lightweight Linux VM to provide that Linux kernel.",
+   "scene": "vm_vs_container",
+   "do": [
+    "row: Mac / Win | Boots guest OS | Desktop Linux VM @word=boots",
+    "card: Shared Kernel sub=Docker Desktop runs 1 Linux VM on Mac/Win color=cyan @word=Linux"
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "When you press Enter, the docker command does not launch any container itself.",
+   "scene": "launch_chain",
+   "do": [
+    "title: The *Launch* Chain @word=When",
+    "focus: cli @word=docker",
+    "badge: CLI is just a client @word=itself."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "It works as a client, turning your flags into a REST API request over a local Unix socket.",
+   "scene": "launch_chain",
+   "do": [
+    "focus: cli dockerd @word=client,",
+    "packet: cli -> dockerd label=POST /containers/create @word=turning",
+    "label: dockerd /var/run/docker.sock @word=socket."
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.6"
+  },
+  {
+   "text": "That request lands at dockerd, the long-running daemon managing images, networks, and container state.",
+   "scene": "launch_chain",
+   "do": [
+    "focus: dockerd @word=lands",
+    "zoom: dockerd x1.45 @word=daemon",
+    "row: CLI -> REST API -> dockerd @word=state."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Yet dockerd doesn't isolate Linux processes directly; it passes the lifecycle task down to containerd.",
+   "scene": "launch_chain",
+   "do": [
+    "zoom: out @word=isolate",
+    "focus: dockerd containerd @word=passes",
+    "packet: dockerd -> containerd label=gRPC Task @word=task"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.8"
+  },
+  {
+   "text": "containerd handles image transfers, layer storage, and container supervision across the host.",
+   "scene": "launch_chain",
+   "do": [
+    "focus: containerd @word=handles",
+    "label: containerd core runtime daemon @word=supervision"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "Instead of spawning nginx itself, containerd starts a lightweight helper process called the containerd shim.",
+   "scene": "launch_chain",
+   "do": [
+    "focus: containerd shim @word=starts",
+    "packet: containerd -> shim label=start + ttRPC @word=helper",
+    "label: shim containerd-shim-runc-v2 @word=shim."
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.7"
+  },
+  {
+   "text": "That shim then invokes runc, the low-level runtime tool that actually configures the Linux kernel.",
+   "scene": "launch_chain",
+   "do": [
+    "focus: shim runc @word=invokes",
+    "packet: shim -> runc label=OCI bundle @word=actually",
+    "row: docker -> dockerd -> containerd -> shim -> runc @word=runtime"
+   ],
+   "delivery": "punch",
+   "sfx": "pop@0.5"
+  },
+  {
+   "text": "Why put a shim in the middle instead of letting containerd supervise nginx directly?",
+   "scene": "shim_sequence",
+   "do": [
+    "title: Why the *Shim* Exists @word=Why",
+    "focus: shim @word=shim",
+    "badge: Daemonless runtime model @word=directly?"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Because runc only builds the sandbox: it prepares isolation, launches the entrypoint, and immediately exits.",
+   "scene": "shim_sequence",
+   "do": [
+    "focus: runc @word=builds",
+    "arrow: shim -> runc label=create + start @word=prepares",
+    "arrow: runc -> nginx label=starts entrypoint @word=launches",
+    "strike: runc @word=exits."
+   ],
+   "delivery": "normal",
+   "sfx": [
+    "tick@0.4",
+    "tick@1.6"
+   ]
+  },
+  {
+   "text": "Once runc is gone, the shim stays behind holding standard output streams and waiting for the exit code.",
+   "scene": "shim_sequence",
+   "do": [
+    "focus: shim nginx @word=shim",
+    "arrow: nginx -> shim label=stdout / stderr @word=output",
+    "label: The shim stays as sub-reaper + holds stdio @word=exit"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Normally daemon shutdown stops containers, yet this shim lets live-restore restart dockerd without killing nginx.",
+   "scene": "shim_sequence",
+   "do": [
+    "focus: shim @word=shim",
+    "label: Live-restore restarts dockerd; shim keeps nginx alive @word=restart",
+    "card: Shim Holds Lifecycle sub=runc exits; live-restore survives restarts color=violet @word=restart"
+   ],
+   "delivery": "reveal",
+   "sfx": "ding"
+  },
+  {
+   "text": "Before runc can launch anything, though, containerd has to pull and extract the image on disk.",
+   "scene": "shim_sequence",
+   "do": [
+    "focus: containerd @word=Before",
+    "label: Image layers are pulled + unpacked first @word=launch"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "With no registry prefix, Docker assumes Docker Hub and looks inside the official library namespace.",
+   "scene": "pull_manifest",
+   "do": [
+    "title: *Image* Pull & Manifest @word=With",
+    "row: nginx -> docker.io/library/nginx:latest @word=assumes",
+    "badge: Local cache check first @word=looks"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "If the image isn't cached locally, Docker downloads its manifest for your OS and CPU architecture.",
+   "scene": "pull_manifest",
+   "do": [
+    "highlight: L1-L3 @word=cached",
+    "mark: L3:manifest @word=manifest"
+   ],
+   "delivery": "normal",
+   "sfx": "pop@0.5"
+  },
+  {
+   "text": "An image manifest points to two parts: a JSON config and an ordered stack of layer digests.",
+   "scene": "pull_manifest",
+   "do": [
+    "count: 0 -> 2 parts @word=two",
+    "highlight: L4-L9 @word=config",
+    "mark: L4:config @word=config"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That config holds the default entrypoint, startup command, and environment variables for the container.",
+   "scene": "pull_manifest",
+   "do": [
+    "highlight: L4 @word=config",
+    "zoom: L4 x1.2 @word=entrypoint,",
+    "label: holds ENTRYPOINT & CMD @word=command,"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "Each layer below it is an immutable tarball of filesystem diffs, addressed by a cryptographic hash.",
+   "scene": "pull_manifest",
+   "do": [
+    "zoom: out @word=Each",
+    "highlight: L6-L8 @word=immutable",
+    "mark: L6:sha256 @word=hash.",
+    "label: immutable tarballs keyed by sha256 @word=immutable"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Because hashes identify exact bytes, any base Debian layer already stored on disk gets reused automatically.",
+   "scene": "pull_manifest",
+   "do": [
+    "highlight: L6 @word=base",
+    "badge: Shared layers skipped @word=reused",
+    "label: matching sha256 base layer reused from cache @word=base"
+   ],
+   "delivery": "punch",
+   "sfx": "ding"
+  },
+  {
+   "text": "Once missing layers finish extracting, Docker still needs to merge them into one live root directory.",
+   "scene": "pull_manifest",
+   "do": [
+    "highlight: L5-L9 @word=merge",
+    "label: layers ready to union-mount @word=live"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Image layers stay strictly read-only, so ten nginx containers share the same base files on disk.",
+   "scene": "overlay_stack",
+   "do": [
+    "title: *OverlayFS* & Snapshotters @word=Image",
+    "count: 1 -> 10 containers @word=ten",
+    "step: lowerdir: read-only image layers shared by containers @word=share",
+    "highlight: step1 @word=disk."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "At startup, Linux OverlayFS stacks those lower directories beneath one private writable directory called upperdir.",
+   "scene": "overlay_stack",
+   "do": [
+    "step: upperdir: thin private writable layer per container @word=stacks",
+    "highlight: step2 @word=upperdir."
+   ],
+   "delivery": "normal",
+   "sfx": "pop@0.6"
+  },
+  {
+   "text": "Both combine into a union mount called merged, which becomes the root directory nginx sees.",
+   "scene": "overlay_stack",
+   "do": [
+    "step: merged: unified union mount seen as / @word=union",
+    "highlight: step3 @word=sees."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Untouched files read straight from lowerdir, while editing an image file triggers copy-on-write into upperdir once.",
+   "scene": "overlay_stack",
+   "do": [
+    "highlight: step1 @word=read",
+    "step: copy-on-write: file copied to upperdir on first edit @word=triggers",
+    "card: Copy on Write sub=Untouched reads lowerdir; copy_up on edit color=amber @word=upperdir"
+   ],
+   "delivery": "reveal",
+   "sfx": "pop"
+  },
+  {
+   "text": "Deleting a packaged file writes a whiteout marker in upperdir without altering the immutable image.",
+   "scene": "overlay_stack",
+   "do": [
+    "highlight: step2 @word=writes",
+    "badge: Whiteout hides deleted files @word=whiteout",
+    "mark: upperdir @word=upperdir"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "For years, Docker managed those layers through its classic overlay2 driver, supporting up to 128 lower layers.",
+   "scene": "overlay_stack",
+   "do": [
+    "clear: stage @word=For",
+    "step: Classic overlay2: /var/lib/docker (up to 128 layers) @word=years,",
+    "count: 0 -> 128 layers @word=128",
+    "highlight: step1 @word=lower"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Starting in Docker Engine 29.0, fresh installs default to the containerd image store and its overlayfs snapshotter.",
+   "scene": "overlay_stack",
+   "do": [
+    "badge: Engine 29.0+ default @word=Engine",
+    "step: Engine 29.0+: containerd store (/var/lib/containerd) @word=default",
+    "highlight: step2 @word=snapshotter."
+   ],
+   "delivery": "punch",
+   "sfx": "ding@0.4"
+  },
+  {
+   "text": "Upgraded engines keep overlay2 until migrated, though both store images as stacked read-only layers.",
+   "scene": "overlay_stack",
+   "do": [
+    "highlight: step1 @word=overlay2",
+    "label: Both backends mount OverlayFS for the container @word=both",
+    "mark: OverlayFS @word=stacked"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "With the filesystem ready, runc asks the Linux kernel to wrap our process in isolated namespaces.",
+   "scene": "ns_table",
+   "do": [
+    "title: Linux *Namespaces* @word=With",
+    "row: PID | CLONE_NEWPID | Process IDs (starts at 1) @word=asks",
+    "badge: Controls what nginx can see @word=kernel"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A PID namespace restarts numbering at 1, hiding every host process from nginx.",
+   "scene": "ns_table",
+   "do": [
+    "highlight: row1 @word=restarts",
+    "count: 0 -> 1 container PID @word=at",
+    "mark: starts at 1 @word=hiding"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.4"
+  },
+  {
+   "text": "Its mount namespace keeps that OverlayFS view private, while a network namespace gives nginx dedicated interfaces.",
+   "scene": "ns_table",
+   "do": [
+    "row: Mount | CLONE_NEWNS | Filesystem mount points @word=mount",
+    "row: Network | CLONE_NEWNET | Interfaces, IPs & ports @word=network",
+    "highlight: row2 @word=private,"
+   ],
+   "delivery": "normal",
+   "sfx": [
+    "tick@0.3",
+    "tick@1.5"
+   ]
+  },
+  {
+   "text": "Two more namespaces isolate System V IPC resources and give the container its own hostname.",
+   "scene": "ns_table",
+   "do": [
+    "row: IPC / UTS | NEWIPC / NEWUTS | SysV IPC & hostname @word=isolate",
+    "highlight: row4 @word=hostname."
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.5"
+  },
+  {
+   "text": "Since Docker 20.10, containers on cgroup version 2 hosts also get a private cgroup namespace by default.",
+   "scene": "ns_table",
+   "do": [
+    "row: Cgroup | CLONE_NEWCGROUP | Cgroup root view @word=cgroup",
+    "highlight: row5 @word=private",
+    "badge: Private cgroupns (20.10+) @word=default."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Enabling rootless mode or user remapping adds a user namespace, mapping container root to an unprivileged host user.",
+   "scene": "ns_table",
+   "do": [
+    "row: User (opt) | CLONE_NEWUSER | UID / GID map (optional) @word=adds",
+    "highlight: row6 @word=unprivileged"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "Even combined, namespaces only hide what nginx can see, but they never cap how much hardware it consumes.",
+   "scene": "ns_table",
+   "do": [
+    "focus: all @word=combined,",
+    "card: View Not Limits sub=Namespaces hide resources; cgroups cap them color=amber @word=never"
+   ],
+   "delivery": "punch",
+   "sfx": "pop"
+  },
+  {
+   "text": "Resource caps come from control groups, or cgroups, which meter and limit CPU, memory, and disk I/O.",
+   "scene": "cgroup_limits",
+   "do": [
+    "title: *cgroups* v2 Limits @word=Resource",
+    "step: cgroups meter & cap CPU, memory, and I/O @word=meter",
+    "badge: Controls what nginx can use @word=limit"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "By default, Docker sets zero CPU or RAM caps, leaving scheduling completely up to the Linux kernel.",
+   "scene": "cgroup_limits",
+   "do": [
+    "step: Default: unlimited CPU and memory @word=default,",
+    "mark: unlimited @word=caps,",
+    "highlight: step2 @word=kernel."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Pass memory or CPU flags, and limits get written into the container's host cgroup directory.",
+   "scene": "cgroup_limits",
+   "do": [
+    "step: --memory & --cpus write kernel limits @word=flags,",
+    "highlight: step3 @word=limits",
+    "label: /sys/fs/cgroup/system.slice/docker-<id>.scope @word=directory."
+   ],
+   "delivery": "normal",
+   "sfx": "pop@0.8"
+  },
+  {
+   "text": "Modern Linux organizes those controllers under cgroup version 2, merging them into one unified hierarchy.",
+   "scene": "cgroup_limits",
+   "do": [
+    "step: cgroup v2: one unified hierarchy @word=version",
+    "count: 0 -> 1 unified tree @word=one",
+    "highlight: step4 @word=hierarchy."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Docker Engine 20.10 moved cgroup version 2 out of experimental and defaulted v2 hosts to the systemd driver.",
+   "scene": "cgroup_limits",
+   "do": [
+    "clear: stage @word=Docker",
+    "step: Engine 20.10: cgroup v2 + systemd on v2 @word=Engine",
+    "highlight: step1 @word=defaulted"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "Then Docker Engine 29.0 officially deprecated cgroup version 1, migrating workloads onto cgroup version 2.",
+   "scene": "cgroup_limits",
+   "do": [
+    "step: Engine 29.0: cgroup v1 deprecated @word=deprecated",
+    "highlight: step2 @word=deprecated",
+    "badge: cgroup v1 deprecated (29.0) @word=migrating"
+   ],
+   "delivery": "punch",
+   "sfx": "ding@0.4"
+  },
+  {
+   "text": "Before nginx can start, runc swaps the mount namespace's root directory using pivot_root.",
+   "scene": "pivot_exec",
+   "do": [
+    "title: *pivot_root* & PID 1 @word=Before",
+    "highlight: L3 @word=swaps",
+    "mark: L3:pivot_root @word=swaps"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.6"
+  },
+  {
+   "text": "Unlike chroot, pivot_root moves the old host root aside and unmounts it, shutting off escape paths.",
+   "scene": "pivot_exec",
+   "do": [
+    "highlight: L2-L3 @word=Unlike",
+    "zoom: L2-L3 x1.2 @word=moves",
+    "mark: L3:MNT_DETACH @word=unmounts",
+    "label: pivot_root unmounts old host root; chroot cannot @word=escape"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "runc also drops Linux capabilities to Docker's allowlist, stripping host privileges even if the process appears as root.",
+   "scene": "pivot_exec",
+   "do": [
+    "zoom: out @word=drops",
+    "badge: Allowlist capabilities @word=allowlist,",
+    "label: root inside container != host root @word=appears"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Finally, runc launches the image's entrypoint script and its startup hooks.",
+   "scene": "pivot_exec",
+   "do": [
+    "highlight: L5-L6 @word=launches",
+    "mark: L5:docker-entrypoint.sh @word=entrypoint"
+   ],
+   "delivery": "normal",
+   "sfx": "pop@0.7"
+  },
+  {
+   "text": "That entrypoint finishes with exec, replacing itself with nginx running in the foreground as PID 1.",
+   "scene": "pivot_exec",
+   "do": [
+    "highlight: L6-L7 @word=foreground",
+    "mark: L7:exec @word=replacing",
+    "badge: PID 1 = nginx master @word=PID"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "Linux shields PID 1 from unhandled termination signals, and exiting PID 1 force-kills every process left inside.",
+   "scene": "pivot_exec",
+   "do": [
+    "highlight: L7 @word=shields",
+    "label: PID 1 exit -> SIGKILL to namespace @word=exiting"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Our nginx process is now running inside an isolated network namespace with its own port 80.",
+   "scene": "bridge_veth",
+   "do": [
+    "title: *Bridge* & veth Pair @word=Our",
+    "focus: nginx @word=running",
+    "badge: Isolated network namespace @word=port"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "With no custom network specified, Docker attaches it to the default bridge backed by docker0.",
+   "scene": "bridge_veth",
+   "do": [
+    "focus: docker0 nginx @word=attaches",
+    "packet: docker0 -> nginx label=172.17.0.0/16 @word=bridge",
+    "label: docker0 172.17.0.1 gateway @word=docker0."
+   ],
+   "delivery": "normal",
+   "sfx": "pop@0.6"
+  },
+  {
+   "text": "Docker assigns an address from that subnet, such as 172 dot 17 dot 0 dot 2.",
+   "scene": "bridge_veth",
+   "do": [
+    "focus: nginx @word=assigns",
+    "label: nginx eth0: 172.17.0.2 @word=subnet,",
+    "mark: nginx @word=address"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "To cross the namespace boundary, the kernel creates a veth pair, two virtual interfaces linked like a cable.",
+   "scene": "bridge_veth",
+   "do": [
+    "focus: docker0 veth nginx @word=cross",
+    "zoom: veth x1.5 @word=boundary,",
+    "count: 0 -> 2 virtual ends @word=two"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.8"
+  },
+  {
+   "text": "One end plugs into docker0 on the host, while the other enters the container's namespace as eth0.",
+   "scene": "bridge_veth",
+   "do": [
+    "zoom: out @word=plugs",
+    "packet: docker0 -> veth label=veth host end @word=host,",
+    "packet: veth -> nginx label=eth0 inside netns @word=enters"
+   ],
+   "delivery": "normal",
+   "sfx": [
+    "tick@0.3",
+    "tick@1.6"
+   ]
+  },
+  {
+   "text": "Peer containers on that bridge can reach that IP, while outbound traffic masquerades behind the host.",
+   "scene": "bridge_veth",
+   "do": [
+    "badge: Peers share docker0 bridge @word=bridge",
+    "packet: docker0 -> host label=SNAT masquerade @word=outbound",
+    "focus: host docker0 @word=host."
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "Inbound traffic from outside the host stays blocked unless you publish a port explicitly.",
+   "scene": "bridge_veth",
+   "do": [
+    "focus: host nginx @word=outside",
+    "badge: Inbound blocked by default @word=publish"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "Publishing container port 80 on host port 8080 maps incoming traffic straight into nginx.",
+   "scene": "port_nat",
+   "do": [
+    "title: Port *Publishing* (-p) @word=Publishing",
+    "badge: -p 8080:80 @word=maps",
+    "count: 80 -> 8080 host port @word=8080"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Docker writes host NAT rules using iptables by default, or its experimental nftables backend from Engine 29.0.",
+   "scene": "port_nat",
+   "do": [
+    "focus: firewall @word=NAT",
+    "label: Host NAT uses iptables default / nftables (29.0+) @word=nftables"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "When remote traffic hits port 8080, host NAT rewrites the destination to the container's private address on port 80.",
+   "scene": "port_nat",
+   "do": [
+    "arrow: browser -> firewall label=GET :8080 @word=hits",
+    "arrow: firewall -> nginx label=DNAT 172.17.0.2:80 @word=rewrites",
+    "mark: DNAT @word=address"
+   ],
+   "delivery": "normal",
+   "sfx": [
+    "tick@0.4",
+    "tick@1.6"
+   ]
+  },
+  {
+   "text": "Without a loopback address like 127 dot 0 dot 0 dot 1, Docker binds all host interfaces by default, exposing that port externally.",
+   "scene": "port_nat",
+   "do": [
+    "focus: firewall @word=loopback",
+    "badge: Binds all host interfaces @word=all",
+    "label: Default binds 0.0.0.0 unless 127.0.0.1 is set @word=exposing"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "Packets cross the veth tunnel into nginx, which writes the HTTP response back along the same path.",
+   "scene": "port_nat",
+   "do": [
+    "focus: all @word=cross",
+    "arrow: nginx -> firewall label=200 OK HTML @word=writes",
+    "arrow: firewall -> browser label=HTTP/1.1 200 OK @word=same"
+   ],
+   "delivery": "reveal",
+   "sfx": "ding@1.2"
+  },
+  {
+   "text": "Open localhost port 8080 in your browser, and the Welcome to nginx page appears.",
+   "scene": "nginx_live",
+   "do": [
+    "title: Live *nginx* Response @word=Open",
+    "type: localhost:8080 @word=Open",
+    "press: enter @word=browser,",
+    "arrow: nginx -> browser label=200 OK @word=Welcome",
+    "code: nginx @word=appears."
+   ],
+   "delivery": "normal",
+   "sfx": [
+    "tick@0.3",
+    "pop@1.5"
+   ]
+  },
+  {
+   "text": "Every request crosses the host bridge and a virtual Ethernet pair straight into nginx inside its isolated namespaces.",
+   "scene": "nginx_live",
+   "do": [
+    "focus: viewport @word=request",
+    "mark: isolated namespaces @word=bridge",
+    "paint: page @word=isolated"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Now watch what happens the instant you press Control-C and stop that process.",
+   "scene": "nginx_live",
+   "do": [
+    "focus: browser @word=instant",
+    "card: Ctrl+C -> Exit sub=What does --rm actually delete? color=amber @word=stop"
+   ],
+   "delivery": "punch",
+   "sfx": "whoosh"
+  },
+  {
+   "text": "Pressing Control-C forwards an interrupt signal to PID 1, so nginx stops its workers and exits cleanly.",
+   "scene": "term_exit",
+   "do": [
+    "title: Exit & *--rm* Cleanup @word=Pressing",
+    "type: ^C @word=forwards",
+    "label: out [notice] 1#1: signal 2 (SIGINT) received, exiting @word=workers"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.4"
+  },
+  {
+   "text": "Nginx logs exit and stops, so the kernel frees its namespaces and destroys the veth pair while cleanup clears the cgroup.",
+   "scene": "term_exit",
+   "do": [
+    "label: out [notice] 1#1: exit @word=frees",
+    "row: namespaces freed -> veth destroyed -> cgroup cleared @word=clears"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Next, the shim catches the exit code, reports it upstream to containerd and dockerd, and exits too.",
+   "scene": "term_exit",
+   "do": [
+    "label: out exit status 0 -> shim -> containerd -> dockerd @word=reports",
+    "badge: Process stopped @word=exits"
+   ],
+   "delivery": "normal",
+   "sfx": "pop@0.8"
+  },
+  {
+   "text": "Without the remove flag, Docker leaves that stopped container and its writable upperdir layer on disk.",
+   "scene": "term_exit",
+   "do": [
+    "type: docker ps -a @word=leaves",
+    "label: out CONTAINER ID  IMAGE  STATUS    NAMES\n0246aa4d1448  nginx  Exited (0) 5s ago  pedantic_liskov @word=disk."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Every file written during the run stays behind until you remove the container manually.",
+   "scene": "term_exit",
+   "do": [
+    "highlight: Exited @word=stays",
+    "mark: Exited @word=stays",
+    "badge: Writable layer still on disk @word=manually."
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "Adding the auto-remove flag tells dockerd to delete the container, its writable layer, and anonymous volumes on exit.",
+   "scene": "term_exit",
+   "do": [
+    "focus: all @word=Adding",
+    "type: docker run --rm -p 8080:80 nginx @word=Adding",
+    "label: out --rm: container + upperdir + anonymous volumes deleted @word=delete",
+    "highlight: --rm: @word=delete",
+    "badge: --rm auto-cleanup @word=exit."
+   ],
+   "delivery": "punch",
+   "sfx": "ding@0.9"
+  },
+  {
+   "text": "Meanwhile, the cached nginx image layers and any explicit named volumes stay untouched on your machine.",
+   "scene": "term_exit",
+   "do": [
+    "focus: all @word=Meanwhile,",
+    "row: image layers kept | named volumes kept | upperdir removed @word=named",
+    "mark: kept @word=untouched",
+    "badge: Image & named volumes kept @word=layers"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So a container is never a miniature virtual machine booting its own operating system.",
+   "scene": "title_recap",
+   "do": [
+    "title: Container *Reality* @word=So",
+    "badge: No guest kernel @word=never"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "It begins as one Linux process with a restricted view, cgroup limits, and copy-on-write layers.",
+   "scene": "title_recap",
+   "do": [
+    "count: 0 -> 1 Linux process @word=one",
+    "mark: Three Kernel Tools @word=process"
+   ],
+   "delivery": "reveal",
+   "sfx": "ding"
+  },
+  {
+   "text": "The CLI calls dockerd, containerd extracts layers, and the shim plus runc ask the kernel to isolate one process.",
+   "scene": "summary_chain",
+   "do": [
+    "title: Recap: *docker run* @word=The",
+    "packet: cli -> dockerd label=REST API @word=calls",
+    "packet: dockerd -> containerd label=image + layers @word=extracts",
+    "packet: containerd -> runc label=shim + OCI @word=isolate",
+    "packet: runc -> nginx label=PID 1 @word=process."
+   ],
+   "delivery": "normal",
+   "sfx": [
+    "tick@0.4",
+    "tick@1.4",
+    "tick@2.4",
+    "tick@3.4"
+   ]
+  },
+  {
+   "text": "Wire a bridge and veth pair for networking and the remove flag for cleanup, and port 8080 runs on one shared kernel.",
+   "scene": "summary_chain",
+   "do": [
+    "label: nginx veth :80 + --rm @word=networking",
+    "row: namespaces + cgroups + overlayfs + veth @word=cleanup,",
+    "focus: nginx @word=runs",
+    "badge: 0 guest kernels booted @word=kernel."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Next time nginx answers on localhost, you aren't looking at a tiny VM, you're watching Linux itself.",
+   "scene": "summary_chain",
+   "do": [
+    "focus: nginx @word=answers",
+    "zoom: nginx x1.4 @word=tiny",
+    "card: Isolated Linux Processes sub=docker run nginx on :8080 color=cyan @word=Linux"
+   ],
+   "delivery": "punch",
+   "sfx": "ding@1.2"
+  }
+ ]
+}
