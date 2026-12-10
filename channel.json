@@ -10,10 +10,9 @@
     "Operating Systems",
     "Developer Tools"
   ],
-  "cadence": "1 long (6-10 min) a week + 3-4 Shorts cut from it (docs/PIPELINE_PLAN.md)",
   "narrator_voice": "am_michael",
   "speed": {
-    "short": 1.28,
+    "short": 1.15,
     "long": 1.1
   },
   "publish": {
@@ -67,5 +66,5 @@
     "short": 0.5,
     "long": 0.8
   },
-  "pacing_note": "Measured 2026-12-09: top Shorts in the niche run 194-225 wpm (b001, 3Blue1Brown, Fireship), long explainers 150-185 (Core Dumped 166, Reducible 167-182). Ours: Shorts ~200 wpm (speed 1.28, Whisper WER 4.4%), longs ~170."
+  "pacing_note": "Shorts ~167 wpm (speed 1.15, slowed from 1.28 on 2026-12-10 after a listening check), longs ~170 (speed 1.1)."
 }

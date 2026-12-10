@@ -6,11 +6,13 @@ import {
   FONT_SANS,
   RADII,
   cyanGlow,
+  focusGlow,
   hexToRgba,
 } from '../theme';
 import { clamp01 } from '../timeline';
 import { CodeCard, prepareDisplayCode } from './CodeCard';
 import { LockIcon, NodeIcon } from './Icons';
+import { MarkState, MarkedText } from './StageOverlays';
 
 export interface FanoutItemState {
   label: string;
@@ -27,9 +29,16 @@ export interface BrowserProps {
   enterFlash?: number; // 0..1
   urlFocused?: boolean;
   viewportFocused?: boolean;
+  browserFocused?: boolean;
+  urlFocusProgress?: number;
+  viewportFocusProgress?: number;
+  browserFocusProgress?: number;
+  urlOpacity?: number;
+  viewportOpacity?: number;
   dimUrl?: boolean;
   dimViewport?: boolean;
   locked?: boolean;
+  marks?: MarkState[];
   incomingTransfer?: {
     from: string;
     label?: string;
@@ -63,9 +72,16 @@ export const BrowserWindow: React.FC<BrowserProps> = ({
   enterFlash = 0,
   urlFocused = false,
   viewportFocused = false,
+  browserFocused = false,
+  urlFocusProgress,
+  viewportFocusProgress,
+  browserFocusProgress,
+  urlOpacity,
+  viewportOpacity,
   dimUrl = false,
   dimViewport = false,
   locked = false,
+  marks = [],
   incomingTransfer,
   codeCard,
   fanoutItems = [],
@@ -79,17 +95,29 @@ export const BrowserWindow: React.FC<BrowserProps> = ({
 
   const transferVisible = incomingTransfer && incomingTransfer.progress > 0;
   const stripH = isShort ? 82 : isLong ? 68 : 54;
-  const stripMarginBottom = isShort ? 16 : 12;
+  const stripMarginBottom = isShort ? 14 : 12;
   const topOffset = transferVisible ? stripH + stripMarginBottom : 0;
   const windowHeight = height - topOffset;
-  const tabHeight = isShort ? 72 : isLong ? 60 : 44;
-  const barHeight = isShort ? 96 : isLong ? 82 : 64;
+  const tabHeight = isShort ? 74 : isLong ? 62 : 44;
+  const barHeight = isShort ? 98 : isLong ? 84 : 64;
   const viewportHeight = Math.max(180, windowHeight - tabHeight - barHeight);
 
   const hasPaint = paintProgress > 0.01;
-  const codeExitAlpha = hasPaint ? clamp01(1 - paintProgress * 2.5) : 1;
-  const showCode = Boolean(codeCard && codeCard.progress > 0.01 && codeExitAlpha > 0.01);
+  const hasCodeContent = Boolean(codeCard && codeCard.progress > 0.01);
+  const hadPrePaintContent = hasCodeContent || fanoutItems.length > 0;
+  const fadeOutEnd = 0.2;
+  const codeExitAlpha =
+    hasPaint && hadPrePaintContent
+      ? clamp01(1 - paintProgress / fadeOutEnd)
+      : 1;
+  const showCode = hasCodeContent && codeExitAlpha > 0.01;
   const hasFanout = fanoutItems.length > 0 && codeExitAlpha > 0.01;
+  const wipeStart = hadPrePaintContent ? 0.18 : 0;
+  const wipeProgress = hasPaint
+    ? clamp01((paintProgress - wipeStart) / Math.max(0.01, 1 - wipeStart))
+    : 0;
+  const paintedPageVisible = hasPaint && wipeProgress > 0.005;
+  const paintedPageAlpha = clamp01((wipeProgress - 0.01) / 0.15);
 
   const codeMaxLines = hasFanout ? 8 : isShort ? 9 : 11;
   const preparedCode = codeCard
@@ -99,17 +127,23 @@ export const BrowserWindow: React.FC<BrowserProps> = ({
     ? Math.max(1, ...preparedCode.code.split('\n').map((l) => l.length))
     : 0;
   const shortCodeSize =
-    maxCodeLineLen > 44 ? 30 : maxCodeLineLen > 41 ? 31 : maxCodeLineLen > 38 ? 32 : 34;
+    maxCodeLineLen > 44 ? 32 : maxCodeLineLen > 39 ? 34 : 36;
 
   const codeFontSize = isShort
-    ? (hasFanout ? Math.min(31, shortCodeSize) : shortCodeSize)
+    ? (hasFanout ? Math.min(34, shortCodeSize) : shortCodeSize)
     : isLong
-      ? (hasFanout ? 26 : 28)
+      ? (hasFanout ? 28 : 30)
       : (hasFanout ? 14 : 16);
   const codeHeaderSize = isShort ? 34 : isLong ? 26 : 14;
   const chromeTextSize = isShort ? 34 : isLong ? 26 : 14;
-  const urlFontSize = isShort ? 36 : isLong ? 30 : 18;
+  const urlFontSize = isShort ? 38 : isLong ? 30 : 18;
   const fanoutFontSize = isShort ? 36 : isLong ? 26 : 18;
+
+  const urlAlpha = urlOpacity ?? (dimUrl && !urlFocused ? 0.35 : 1);
+  const vpAlpha = viewportOpacity ?? (dimViewport && !viewportFocused ? 0.35 : 1);
+  const urlRingP = urlFocusProgress ?? (urlFocused ? 1 : 0);
+  const vpRingP = viewportFocusProgress ?? (viewportFocused ? 1 : 0);
+  const frameRingP = browserFocusProgress ?? (browserFocused ? 1 : 0);
 
   return (
     <div
@@ -156,14 +190,21 @@ export const BrowserWindow: React.FC<BrowserProps> = ({
           <div
             style={{
               position: 'relative',
-              width: isShort ? 260 : isLong ? 320 : 190,
+              minWidth: isShort ? 310 : isLong ? 360 : 200,
+              padding: isShort ? '0 18px' : '0 14px',
               height: isShort ? 56 : 44,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <svg width="100%" height="24" viewBox="0 0 260 24" preserveAspectRatio="none">
+            <svg
+              width="100%"
+              height="24"
+              viewBox="0 0 260 24"
+              preserveAspectRatio="none"
+              style={{ position: 'absolute', inset: 0, margin: 'auto 0' }}
+            >
               <line
                 x1="4"
                 y1="12"
@@ -183,8 +224,8 @@ export const BrowserWindow: React.FC<BrowserProps> = ({
             {incomingTransfer.label && (
               <div
                 style={{
-                  position: 'absolute',
-                  padding: isShort ? '6px 18px' : '4px 16px',
+                  position: 'relative',
+                  padding: isShort ? '6px 20px' : '4px 16px',
                   borderRadius: 999,
                   backgroundColor: brand.surface,
                   border: `2.5px solid ${brand.cyan}`,
@@ -193,6 +234,7 @@ export const BrowserWindow: React.FC<BrowserProps> = ({
                   fontWeight: 700,
                   fontSize: chromeTextSize,
                   color: brand.cyan,
+                  whiteSpace: 'nowrap',
                 }}
               >
                 {incomingTransfer.label}
@@ -228,7 +270,8 @@ export const BrowserWindow: React.FC<BrowserProps> = ({
           height: windowHeight,
           borderRadius: RADII.card,
           backgroundColor: brand.surface,
-          border: `2.5px solid ${brand.border}`,
+          border: `2.5px solid ${frameRingP > 0.05 ? brand.cyan : brand.border}`,
+          boxShadow: frameRingP > 0.05 ? focusGlow(frameRingP) : undefined,
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
@@ -244,7 +287,7 @@ export const BrowserWindow: React.FC<BrowserProps> = ({
             alignItems: 'center',
             padding: '0 18px',
             gap: 16,
-            opacity: dimUrl && !urlFocused ? 0.5 : 1,
+            opacity: urlAlpha < 0.99 ? Math.max(0.5, urlAlpha) : 1,
           }}
         >
           <div style={{ display: 'flex', gap: isShort ? 10 : 8 }}>
@@ -299,7 +342,7 @@ export const BrowserWindow: React.FC<BrowserProps> = ({
             alignItems: 'center',
             gap: isShort ? 14 : 14,
             boxSizing: 'border-box',
-            opacity: dimUrl && !urlFocused ? 0.45 : 1,
+            opacity: urlAlpha,
           }}
         >
           {/* Nav dots */}
@@ -317,10 +360,10 @@ export const BrowserWindow: React.FC<BrowserProps> = ({
               borderRadius: RADII.inner,
               backgroundColor: '#080D1E',
               border: `2.5px solid ${
-                urlFocused || enterFlash > 0.05 ? brand.cyan : '#2B3A66'
+                urlRingP > 0.05 || enterFlash > 0.05 ? brand.cyan : '#2B3A66'
               }`,
-              boxShadow: urlFocused
-                ? cyanGlow(1)
+              boxShadow: urlRingP > 0.05
+                ? focusGlow(urlRingP)
                 : enterFlash > 0.05
                   ? cyanGlow(enterFlash)
                   : undefined,
@@ -357,7 +400,12 @@ export const BrowserWindow: React.FC<BrowserProps> = ({
                   overflow: 'hidden',
                 }}
               >
-                {urlText}
+                <MarkedText
+                  text={urlText}
+                  marks={marks}
+                  brand={brand}
+                  defaultColor={brand.ink}
+                />
                 {showCaret && (
                   <span
                     style={{
@@ -402,11 +450,11 @@ export const BrowserWindow: React.FC<BrowserProps> = ({
             position: 'relative',
             flex: 1,
             backgroundColor: '#080D1D',
-            padding: 24,
+            padding: isShort ? 16 : 24,
             overflow: 'hidden',
-            opacity: dimViewport && !viewportFocused ? 0.45 : 1,
-            border: viewportFocused ? `2px solid ${brand.cyan}` : 'none',
-            boxShadow: viewportFocused ? `inset 0 0 28px ${hexToRgba(brand.cyan, 0.2)}` : undefined,
+            opacity: vpAlpha,
+            border: vpRingP > 0.05 ? `2px solid ${brand.cyan}` : 'none',
+            boxShadow: vpRingP > 0.05 ? `inset 0 0 28px ${hexToRgba(brand.cyan, 0.2 * vpRingP)}` : undefined,
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
@@ -422,7 +470,7 @@ export const BrowserWindow: React.FC<BrowserProps> = ({
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 26,
-                opacity: 0.28,
+                opacity: 0.4,
                 padding: '12px 24px',
               }}
             >
@@ -503,6 +551,10 @@ export const BrowserWindow: React.FC<BrowserProps> = ({
                 justifyContent: hasFanout ? 'space-between' : 'center',
                 gap: 14,
                 opacity: codeExitAlpha,
+                transform: hasPaint
+                  ? `scale(${(0.97 + 0.03 * codeExitAlpha).toFixed(4)})`
+                  : undefined,
+                transformOrigin: 'center center',
               }}
             >
               {showCode && codeCard && (
@@ -512,6 +564,7 @@ export const BrowserWindow: React.FC<BrowserProps> = ({
                     lang={codeCard.lang}
                     brand={brand}
                     title="index.html"
+                    marks={marks}
                     fontSize={codeFontSize}
                     headerFontSize={codeHeaderSize}
                     lineNumbers={false}
@@ -608,7 +661,7 @@ export const BrowserWindow: React.FC<BrowserProps> = ({
           )}
 
           {/* Stylized Rendered Page (paint: page) top-down reveal */}
-          {hasPaint && (
+          {paintedPageVisible && (
             <div
               style={{
                 position: 'absolute',
@@ -617,7 +670,8 @@ export const BrowserWindow: React.FC<BrowserProps> = ({
                 backgroundColor: '#0D152E',
                 border: `2px solid ${hexToRgba(brand.cyan, 0.5)}`,
                 overflow: 'hidden',
-                clipPath: `inset(0 0 ${((1 - clamp01(paintProgress)) * 100).toFixed(1)}% 0 round 14px)`,
+                opacity: paintedPageAlpha,
+                clipPath: `inset(0 0 ${((1 - wipeProgress) * 100).toFixed(1)}% 0 round 14px)`,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: isShort ? 16 : 18,
@@ -800,17 +854,20 @@ export const BrowserWindow: React.FC<BrowserProps> = ({
           )}
 
           {/* Paint scan-line glow */}
-          {hasPaint && paintProgress < 0.99 && (
+          {paintedPageVisible && wipeProgress < 0.99 && (
             <div
               style={{
                 position: 'absolute',
                 left: 20,
                 right: 20,
-                top: 20 + (viewportHeight - 40) * clamp01(paintProgress),
+                top: 18 + (viewportHeight - 36) * wipeProgress,
                 height: 4,
                 backgroundColor: brand.cyan,
                 boxShadow: cyanGlow(1.2),
                 borderRadius: 4,
+                opacity:
+                  clamp01(wipeProgress / 0.08) *
+                  clamp01((1 - wipeProgress) / 0.06),
               }}
             />
           )}

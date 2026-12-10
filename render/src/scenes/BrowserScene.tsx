@@ -4,16 +4,18 @@ import {
   FanoutItemState,
   resolveSnippetForKey,
 } from '../components/Browser';
+import { getActiveMarks, getStruckOpacity } from '../components/StageOverlays';
 import {
   clamp01,
   enterSpring,
+  enterSpringFast,
   typedSubstring,
 } from '../timeline';
 import {
-  SceneBadges,
   SceneRenderProps,
-  getLatestHighlight,
+  evaluateFocusState,
 } from './SceneTypes';
+import { computeStageClearance } from './sceneLayout';
 
 export const BrowserScene: React.FC<SceneRenderProps> = ({
   segment,
@@ -27,13 +29,14 @@ export const BrowserScene: React.FC<SceneRenderProps> = ({
   brand,
   isVertical,
   heroMode = false,
+  zoomFocusTarget = null,
 }) => {
   const sceneUrl = typeof scene?.url === 'string' ? scene.url : '';
-  const hasAnyTypeInSegment = segment.directives.some(
-    (d) => d.payload.type === 'type',
+  const hasFutureTypeInUnstarted = segment.directives.some(
+    (d) => d.payload.type === 'type' && d.startS <= segment.startS + 0.5,
   );
 
-  // Latest active type directive
+  // Latest active type directive (strictly from activeDirectives so `clear:` resets it)
   let activeType: { text: string; startS: number } | null = null;
   for (const d of activeDirectives) {
     if (d.payload.type === 'type') {
@@ -46,16 +49,15 @@ export const BrowserScene: React.FC<SceneRenderProps> = ({
   if (activeType) {
     const typed = typedSubstring(activeType.text, timeS, activeType.startS, 18);
     urlText = typed.visible;
-    showCaret = !typed.done || timeS - activeType.startS < activeType.text.length / 18 + 1.2;
-  } else if (hasAnyTypeInSegment) {
-    // Wait with blinking caret until first type: begins
+    showCaret =
+      !typed.done || timeS - activeType.startS < activeType.text.length / 18 + 1.2;
+  } else if (hasFutureTypeInUnstarted && activeDirectives.length === 0) {
     urlText = '';
     showCaret = true;
   }
 
   const caretBlinkOn = Math.floor(frame / 10) % 2 === 0;
 
-  // Latest press directive (brief 0.55s flash)
   let enterFlash = 0;
   for (let i = activeDirectives.length - 1; i >= 0; i--) {
     const d = activeDirectives[i]!;
@@ -68,15 +70,58 @@ export const BrowserScene: React.FC<SceneRenderProps> = ({
     }
   }
 
-  const hl = getLatestHighlight(activeDirectives)?.toLowerCase() ?? null;
-  const urlFocused = hl === 'url' || hl === 'address' || hl === 'bar';
-  const viewportFocused = hl === 'viewport' || hl === 'page';
-  const dimUrl = Boolean(hl && !urlFocused);
-  const dimViewport = Boolean(hl && !viewportFocused);
+  const focusEval = evaluateFocusState(
+    activeDirectives,
+    frame,
+    fps,
+    zoomFocusTarget,
+  );
+  const urlFocused =
+    focusEval.isFocused('url') ||
+    focusEval.isFocused('address') ||
+    focusEval.isFocused('bar');
+  const viewportFocused =
+    focusEval.isFocused('viewport') ||
+    focusEval.isFocused('page') ||
+    focusEval.isFocused('code');
+  const browserFocused =
+    focusEval.isFocused('browser') || focusEval.isFocused('window');
+
+  const urlRing = Math.max(
+    focusEval.ringFor('url'),
+    focusEval.ringFor('address'),
+    focusEval.ringFor('bar'),
+  );
+  const vpRing = Math.max(
+    focusEval.ringFor('viewport'),
+    focusEval.ringFor('page'),
+    focusEval.ringFor('code'),
+  );
+  const browserRing = Math.max(
+    focusEval.ringFor('browser'),
+    focusEval.ringFor('window'),
+  );
+
+  // When focusing whole browser frame, neither url nor viewport should dim
+  const urlOpacity = browserFocused
+    ? 1
+    : urlFocused
+      ? 1
+      : focusEval.hasActiveFocus
+        ? focusEval.opacityFor('url')
+        : 1;
+  const viewportOpacity = browserFocused
+    ? 1
+    : viewportFocused
+      ? 1
+      : focusEval.hasActiveFocus
+        ? focusEval.opacityFor('viewport')
+        : 1;
 
   const locked = activeDirectives.some((d) => d.payload.type === 'lock');
+  const marks = getActiveMarks(activeDirectives, frame, fps, brand);
+  const struckOp = getStruckOpacity(activeDirectives, 'browser', frame, fps);
 
-  // Latest incoming arrow/packet (e.g., arrow: server -> browser label=HTML)
   let incomingTransfer:
     | { from: string; label?: string; progress: number }
     | undefined;
@@ -92,7 +137,6 @@ export const BrowserScene: React.FC<SceneRenderProps> = ({
     }
   }
 
-  // Latest code directive
   let codeCard: { code: string; lang: string; progress: number } | undefined;
   for (let i = activeDirectives.length - 1; i >= 0; i--) {
     const d = activeDirectives[i]!;
@@ -107,7 +151,6 @@ export const BrowserScene: React.FC<SceneRenderProps> = ({
     }
   }
 
-  // Fanout items (staggered ~0.45s apart)
   const fanoutItems: FanoutItemState[] = [];
   for (const d of activeDirectives) {
     if (d.payload.type === 'fanout') {
@@ -124,7 +167,6 @@ export const BrowserScene: React.FC<SceneRenderProps> = ({
     }
   }
 
-  // Paint progress (top-down over 1.5s)
   let paintProgress = 0;
   for (let i = activeDirectives.length - 1; i >= 0; i--) {
     const d = activeDirectives[i]!;
@@ -134,20 +176,20 @@ export const BrowserScene: React.FC<SceneRenderProps> = ({
     }
   }
 
-  const hasBadges = activeDirectives.some((d) => d.payload.type === 'badge');
+  const clearance = computeStageClearance(segment, scene, isVertical, heroMode);
   const isShort = isVertical && !heroMode;
   const winW = isShort
-    ? Math.min(976, width)
+    ? Math.min(980, width)
     : heroMode
       ? width - 24
-      : Math.min(1440, width - 60);
+      : Math.min(1480, width - 60);
   const winH = isShort
-    ? Math.min(1010, height - (hasBadges ? 90 : 10))
+    ? Math.max(420, height - clearance.topReserve - clearance.bottomReserve - 16)
     : heroMode
       ? height - 24
-      : Math.min(820, height - (hasBadges ? 84 : 20));
+      : Math.max(420, height - clearance.topReserve - clearance.bottomReserve - 18);
 
-  const enterP = enterSpring(frame, Math.round(segment.startS * fps), fps);
+  const enterP = enterSpringFast(frame, Math.round(segment.startS * fps), fps);
 
   return (
     <div
@@ -158,22 +200,15 @@ export const BrowserScene: React.FC<SceneRenderProps> = ({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        paddingTop: hasBadges ? (isShort ? 78 : 58) : 0,
+        paddingTop: clearance.topReserve,
+        paddingBottom: clearance.bottomReserve,
         boxSizing: 'border-box',
       }}
     >
-      <SceneBadges
-        directives={activeDirectives}
-        frame={frame}
-        fps={fps}
-        brand={brand}
-        isVertical={isVertical}
-        heroMode={heroMode}
-      />
       <div
         style={{
-          transform: `scale(${0.92 + 0.08 * enterP})`,
-          opacity: enterP,
+          transform: `scale(${0.94 + 0.06 * enterP})`,
+          opacity: enterP * struckOp,
         }}
       >
         <BrowserWindow
@@ -186,9 +221,14 @@ export const BrowserScene: React.FC<SceneRenderProps> = ({
           enterFlash={enterFlash}
           urlFocused={urlFocused}
           viewportFocused={viewportFocused}
-          dimUrl={dimUrl}
-          dimViewport={dimViewport}
+          browserFocused={browserFocused}
+          urlFocusProgress={urlRing}
+          viewportFocusProgress={vpRing}
+          browserFocusProgress={browserRing}
+          urlOpacity={urlOpacity}
+          viewportOpacity={viewportOpacity}
           locked={locked}
+          marks={marks}
           incomingTransfer={incomingTransfer}
           codeCard={codeCard}
           fanoutItems={fanoutItems}

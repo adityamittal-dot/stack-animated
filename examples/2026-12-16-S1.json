@@ -66,9 +66,11 @@
    "text": "You hit Enter, and a page appears. Here's everything that happens in between.",
    "scene": "browser",
    "do": [
-    "type: example.com",
-    "press: enter",
-    "badge: Enter ↵"
+    "title: URL *Lifecycle* @word=You",
+    "type: example.com @word=You",
+    "press: enter @word=Enter,",
+    "badge: Enter ↵ @word=Enter,",
+    "focus: browser @word=everything"
    ],
    "delivery": "punch",
    "sfx": [
@@ -80,9 +82,9 @@
    "text": "Except your browser doesn't even know where that site lives.",
    "scene": "browser",
    "do": [
-    "highlight: url",
-    "row: example.com -> ???",
-    "label: no IP yet"
+    "focus: url @word=browser",
+    "row: example.com -> ??? @word=where",
+    "label: no IP yet @word=lives."
    ],
    "delivery": "normal"
   },
@@ -91,8 +93,9 @@
    "scene": "dns",
    "do": [
     "clear: stage",
-    "step: 1. DNS Lookup",
-    "packet: browser -> resolver label=example.com?"
+    "step: 1. DNS Lookup @word=Networks",
+    "focus: browser resolver @word=numbers,",
+    "packet: browser -> resolver label=example.com? @word=DNS"
    ],
    "delivery": "normal",
    "sfx": "pop"
@@ -101,9 +104,10 @@
    "text": "If nobody cached it, a resolver climbs the DNS tree.",
    "scene": "dns",
    "do": [
-    "badge: cache miss",
-    "highlight: resolver",
-    "label: iterative queries"
+    "badge: cache miss @word=cached",
+    "focus: resolver @word=cached",
+    "zoom: resolver x1.55 @word=resolver",
+    "label: iterative queries @word=climbs"
    ],
    "delivery": "normal"
   },
@@ -111,9 +115,11 @@
    "text": "It asks root, then dot-com's TLD, then the authoritative name server.",
    "scene": "dns",
    "do": [
-    "packet: resolver -> root label=root",
-    "packet: resolver -> com label=.com TLD",
-    "packet: resolver -> ns label=authoritative"
+    "zoom: out @word=It",
+    "focus: all @word=It",
+    "packet: resolver -> root label=root @word=root,",
+    "packet: resolver -> com label=.com TLD @word=TLD,",
+    "packet: resolver -> ns label=authoritative @word=authoritative"
    ],
    "delivery": "normal",
    "sfx": [
@@ -126,9 +132,10 @@
    "text": "That server returns an IP address your network can route.",
    "scene": "dns",
    "do": [
-    "packet: ns -> resolver label=203.0.113.10",
-    "packet: resolver -> browser label=IP cached",
-    "row: example.com -> 203.0.113.10"
+    "packet: ns -> resolver label=203.0.113.10 @word=returns",
+    "packet: resolver -> browser label=IP cached @word=IP",
+    "row: example.com -> 203.0.113.10 @word=address",
+    "mark: 203.0.113.10 @word=route."
    ],
    "delivery": "normal",
    "sfx": "ding"
@@ -138,8 +145,9 @@
    "scene": "handshake",
    "do": [
     "clear: stage",
-    "step: 2. TCP Handshake",
-    "badge: 0 bytes loaded"
+    "step: 2. TCP Handshake @word=Still",
+    "badge: 0 bytes loaded @word=no",
+    "count: 0 -> 3 steps @word=three-way"
    ],
    "delivery": "normal"
   },
@@ -147,9 +155,9 @@
    "text": "Your browser sends SYN, gets SYN-ACK, and answers ACK.",
    "scene": "handshake",
    "do": [
-    "arrow: browser -> server label=SYN",
-    "arrow: server -> browser label=SYN-ACK",
-    "arrow: browser -> server label=ACK"
+    "arrow: browser -> server label=SYN @word=SYN,",
+    "arrow: server -> browser label=SYN-ACK @word=SYN-ACK,",
+    "arrow: browser -> server label=ACK @word=ACK."
    ],
    "delivery": "normal",
    "sfx": [
@@ -162,9 +170,9 @@
    "text": "Next, TLS locks the tunnel so nobody snooping can read it.",
    "scene": "handshake",
    "do": [
-    "step: 3. TLS 1.3",
-    "arrow: browser -> server label=ClientHello + key",
-    "lock: connection"
+    "step: 3. TLS 1.3 @word=Next,",
+    "arrow: browser -> server label=ClientHello + key @word=TLS",
+    "lock: connection @word=locks"
    ],
    "delivery": "normal",
    "sfx": "pop"
@@ -173,9 +181,11 @@
    "text": "With TLS 1.3, agreeing on keys takes just one round trip.",
    "scene": "handshake",
    "do": [
-    "arrow: server -> browser label=ServerHello + key",
-    "badge: 1 RTT",
-    "label: encrypted"
+    "focus: browser server @word=TLS",
+    "arrow: server -> browser label=ServerHello + key @word=keys",
+    "badge: 1 RTT @word=one",
+    "count: 0 -> 1 RTT @word=one",
+    "label: encrypted @word=trip."
    ],
    "delivery": "aside"
   },
@@ -183,9 +193,10 @@
    "text": "Only now can your browser send the real request: HTTP GET.",
    "scene": "handshake",
    "do": [
-    "step: 4. HTTP GET",
-    "arrow: browser -> server label=GET /",
-    "highlight: server"
+    "step: 4. HTTP GET @word=Only",
+    "focus: server @word=browser",
+    "arrow: browser -> server label=GET / @word=request:",
+    "card: HTTP GET color=cyan @word=HTTP"
    ],
    "delivery": "punch",
    "sfx": "whoosh"
@@ -195,8 +206,10 @@
    "scene": "render",
    "do": [
     "clear: stage",
-    "arrow: server -> browser label=200 OK HTML",
-    "code: html"
+    "title: 5. *Browser* Render @word=The",
+    "arrow: server -> browser label=200 OK HTML @word=streams",
+    "code: html @word=HTML",
+    "focus: viewport @word=parses"
    ],
    "delivery": "normal"
   },
@@ -204,9 +217,10 @@
    "text": "Every stylesheet, script, and image tag spawns another request.",
    "scene": "render",
    "do": [
-    "highlight: code",
-    "fanout: css js img",
-    "badge: +subresources"
+    "focus: code @word=stylesheet,",
+    "mark: L4:stylesheet @word=stylesheet,",
+    "fanout: css js img @word=script,",
+    "badge: +subresources @word=request."
    ],
    "delivery": "normal",
    "sfx": [
@@ -219,9 +233,9 @@
    "text": "Your browser builds the layout and calculates where every box sits.",
    "scene": "render",
    "do": [
-    "step: 5. Render",
-    "row: DOM + CSSOM -> Layout",
-    "label: geometry computed"
+    "step: 5. Render @word=Your",
+    "row: DOM + CSSOM -> Layout @word=layout",
+    "label: geometry computed @word=box"
    ],
    "delivery": "normal"
   },
@@ -229,9 +243,9 @@
    "text": "Then it paints the pixels, and the website snaps into view.",
    "scene": "render",
    "do": [
-    "paint: page",
-    "highlight: browser",
-    "badge: First Paint"
+    "paint: page @word=paints",
+    "badge: First Paint @word=paints",
+    "focus: browser @word=website"
    ],
    "delivery": "reveal",
    "sfx": "ding"
@@ -240,8 +254,10 @@
    "text": "Four protocols, several servers, and you never see any of it.",
    "scene": "browser",
    "do": [
-    "row: DNS -> TCP -> TLS -> HTTP -> Render",
-    "badge: DNS · TCP · TLS · HTTP"
+    "title: Full *Stack* Relay @word=Four",
+    "count: 0 -> 4 protocols @word=Four",
+    "row: DNS -> TCP -> TLS -> HTTP -> Render @word=protocols,",
+    "badge: DNS · TCP · TLS · HTTP @word=servers,"
    ],
    "delivery": "punch"
   },
@@ -249,8 +265,9 @@
    "text": "And that whole invisible relay fires again every time...",
    "scene": "browser",
    "do": [
-    "highlight: url",
-    "clear: stage"
+    "focus: url @word=And",
+    "clear: stage @word=fires",
+    "card: Every Request sub=DNS · TCP · TLS · HTTP color=cyan @word=again"
    ],
    "delivery": "normal"
   }

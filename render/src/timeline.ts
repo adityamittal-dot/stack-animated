@@ -1,4 +1,5 @@
 import { interpolate, spring } from 'remotion';
+import { EASE } from './theme';
 
 export interface BrandInput {
   bg0?: string;
@@ -23,10 +24,12 @@ export interface SceneDef {
   code?: Record<string, string>;
   columns?: string[];
   rows?: string[][];
+  steps?: string[];
   prompt?: string;
   title?: string;
   text?: string;
   sub?: string;
+  transition?: string;
   [key: string]: unknown;
 }
 
@@ -65,10 +68,41 @@ export interface Timeline {
   lines: TimelineLine[];
 }
 
+export type CardColor = 'cyan' | 'amber' | 'violet';
+
 export type DirectivePayload =
   | { type: 'type'; text: string }
   | { type: 'press'; key: string }
-  | { type: 'highlight'; target: string }
+  | { type: 'focus'; targets: string[]; isAll: boolean }
+  | { type: 'zoom'; target: string; scale?: number; isOut: boolean }
+  | { type: 'pan'; target: string }
+  | { type: 'title'; text: string; isOff: boolean }
+  | {
+      type: 'card';
+      text: string;
+      sub?: string;
+      color: CardColor;
+      style?: 'beat';
+    }
+  | {
+      type: 'count';
+      from: number;
+      to: number;
+      unit: string;
+      at?: string;
+      fmt?: 'odometer';
+      decimals: number;
+      separator: ',' | ' ' | '';
+    }
+  | { type: 'strike'; target: string; replacement?: string }
+  | {
+      type: 'mark';
+      target: string;
+      lineNum?: number;
+      token?: string;
+      color: CardColor;
+      hold: boolean;
+    }
   | { type: 'packet'; from: string; to: string; label?: string }
   | { type: 'arrow'; from: string; to: string; label?: string }
   | { type: 'lock'; target: string }
@@ -76,10 +110,10 @@ export type DirectivePayload =
   | { type: 'code'; keyOrLang: string }
   | { type: 'fanout'; items: string[] }
   | { type: 'paint'; target: string }
-  | { type: 'row'; cells: string[] }
+  | { type: 'row'; cells: string[]; raw: string }
   | { type: 'step'; text: string }
   | { type: 'label'; target: string; text: string; rawText: string }
-  | { type: 'clear' };
+  | { type: 'clear'; target?: string };
 
 export interface ParsedDirective {
   id: string;
@@ -100,7 +134,14 @@ export interface SceneSegment {
   directives: ParsedDirective[];
 }
 
-const warnedUnknown = new Set<string>();
+const warnedMessages = new Set<string>();
+
+function warnOnce(key: string, message: string): void {
+  if (!warnedMessages.has(key)) {
+    warnedMessages.add(key);
+    console.warn(message);
+  }
+}
 
 function stripQuotes(s: string): string {
   const t = s.trim();
@@ -111,6 +152,36 @@ function stripQuotes(s: string): string {
     return t.slice(1, -1);
   }
   return t;
+}
+
+export function normalizeWordToken(s: string): string {
+  return stripQuotes(s)
+    .toLowerCase()
+    .replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, '');
+}
+
+function findWordOnset(words: WordTiming[] | undefined, token: string): number | null {
+  if (!words || words.length === 0) {
+    return null;
+  }
+  const want = normalizeWordToken(token);
+  if (!want) {
+    return null;
+  }
+
+  for (const [start, , rawWord] of words) {
+    if (normalizeWordToken(rawWord) === want) {
+      return start;
+    }
+  }
+  // Secondary match: strip possessive "'s" / "’s" (e.g. "dot-com's" -> "dot-com")
+  for (const [start, , rawWord] of words) {
+    const cleaned = normalizeWordToken(rawWord.replace(/['’]s\b/gi, ''));
+    if (cleaned === want) {
+      return start;
+    }
+  }
+  return null;
 }
 
 function parseLinkArgs(body: string): { from: string; to: string; label?: string } | null {
@@ -125,11 +196,137 @@ function parseLinkArgs(body: string): { from: string; to: string; label?: string
   };
 }
 
+/**
+ * Extracts trailing/embedded key=value options (quoted or unquoted up to the next key= or flag)
+ * and bare flags, returning the remaining positional text.
+ */
+function extractKeyValues(
+  input: string,
+  knownKeys: string[],
+  knownFlags: string[] = [],
+): { clean: string; values: Record<string, string>; flags: Set<string> } {
+  const values: Record<string, string> = {};
+  const flags = new Set<string>();
+  let remaining = input.trim();
+
+  // Extract trailing bare flags first (e.g. `hold`)
+  for (const fl of knownFlags) {
+    const flagRe = new RegExp(`(?:^|\\s)${fl}(?:\\s|$)`, 'i');
+    if (flagRe.test(remaining)) {
+      flags.add(fl.toLowerCase());
+      remaining = remaining.replace(new RegExp(`\\s*\\b${fl}\\b\\s*`, 'gi'), ' ').trim();
+    }
+  }
+
+  if (knownKeys.length === 0) {
+    return { clean: stripQuotes(remaining), values, flags };
+  }
+
+  const keysAlt = knownKeys.join('|');
+  // Match key="...", key='...', or unquoted key=... stopping before the next ` key=`
+  const kvRegex = new RegExp(
+    `(?:^|\\s)(${keysAlt})=(?:"([^"]*)"|'([^']*)'|([\\s\\S]*?))(?=\\s+(?:${keysAlt})=|$)`,
+    'gi',
+  );
+
+  const cleanParts: string[] = [];
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+  while ((match = kvRegex.exec(remaining)) !== null) {
+    if (match.index > lastIdx) {
+      cleanParts.push(remaining.slice(lastIdx, match.index));
+    }
+    const key = (match[1] ?? '').toLowerCase();
+    const val = match[2] ?? match[3] ?? match[4] ?? '';
+    values[key] = val.trim();
+    lastIdx = kvRegex.lastIndex;
+  }
+  if (lastIdx < remaining.length) {
+    cleanParts.push(remaining.slice(lastIdx));
+  }
+
+  const clean = stripQuotes(cleanParts.join(' ').replace(/\s+/g, ' ').trim());
+  return { clean, values, flags };
+}
+
+function parseColor(raw: string | undefined, fallback: CardColor = 'cyan'): CardColor {
+  const low = (raw ?? '').trim().toLowerCase();
+  if (low === 'amber' || low === 'yellow') return 'amber';
+  if (low === 'violet' || low === 'purple') return 'violet';
+  if (low === 'cyan') return 'cyan';
+  return fallback;
+}
+
+function countDecimals(numStr: string): number {
+  const m = numStr.trim().match(/\.(\d+)/);
+  return m?.[1] ? m[1].length : 0;
+}
+
+function parseNumberValue(numStr: string): number {
+  const cleaned = numStr.replace(/[\s,]+/g, '');
+  return Number(cleaned);
+}
+
+function parseCountArgs(arg: string): Extract<DirectivePayload, { type: 'count' }> | null {
+  const { clean, values } = extractKeyValues(arg, ['at', 'fmt']);
+  // Allow space thousands separators (`1 000 000`) by only consuming space+3-digits inside the number
+  const numPat = '([+-]?\\d+(?:[.,]\\d+|(?:\\s\\d{3})+)*(?:\\.\\d+)?)';
+  const m = clean.match(new RegExp(`^${numPat}\\s*(?:->|-->|→)\\s*${numPat}(?:\\s+(.+))?$`));
+  if (!m || !m[1] || !m[2]) {
+    return null;
+  }
+  const fromRaw = m[1].trim();
+  const toRaw = m[2].trim();
+  const unit = (m[3] ?? '').trim();
+
+  const from = parseNumberValue(fromRaw);
+  const to = parseNumberValue(toRaw);
+  if (!Number.isFinite(from) || !Number.isFinite(to)) {
+    return null;
+  }
+
+  const fmt = values.fmt?.toLowerCase() === 'odometer' ? 'odometer' : undefined;
+  const decimals = fmt === 'odometer'
+    ? 0
+    : Math.max(countDecimals(fromRaw), countDecimals(toRaw));
+
+  let separator: ',' | ' ' | '' = '';
+  if (/\d\s\d{3}/.test(toRaw)) {
+    separator = ' ';
+  } else if (/\d,\d{3}/.test(toRaw)) {
+    separator = ',';
+  }
+
+  return {
+    type: 'count',
+    from,
+    to,
+    unit,
+    at: values.at || undefined,
+    fmt,
+    decimals,
+    separator,
+  };
+}
+
+export function parseRowChainItems(raw: string, cells: string[]): string[] {
+  const source = raw.trim();
+  if (/(?:->|-->|→)/.test(source)) {
+    return source
+      .split(/\s*(?:->|-->|→)\s*/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return cells.map((c) => c.trim()).filter(Boolean);
+}
+
 export function parseDirectiveString(
   raw: string,
   line: TimelineLine,
   k: number,
   n: number,
+  fps = 30,
+  isSegmentStartLine = false,
 ): ParsedDirective | null {
   const trimmed = raw.trim();
   if (!trimmed) {
@@ -139,12 +336,29 @@ export function parseDirectiveString(
   let body = trimmed;
   let startS = line.start + (k * (line.end - line.start)) / Math.max(n, 1);
 
-  const offsetMatch = trimmed.match(/\s*@(\d+(?:\.\d+)?)\s*$/);
-  if (offsetMatch && offsetMatch[1] !== undefined) {
-    const offset = Number(offsetMatch[1]);
-    if (Number.isFinite(offset) && offset >= 0) {
-      startS = line.start + offset;
-      body = trimmed.slice(0, offsetMatch.index).trim();
+  const wordMatch = trimmed.match(/\s*@word=("[^"]+"|'[^']+'|\S+)\s*$/i);
+  if (wordMatch && wordMatch[1] !== undefined) {
+    body = trimmed.slice(0, wordMatch.index).trim();
+    const onset = findWordOnset(line.words, wordMatch[1]);
+    if (onset !== null) {
+      const leadS = onset - 3 / fps;
+      startS = isSegmentStartLine && onset <= line.start + 0.02
+        ? Math.max(line.start, leadS)
+        : Math.max(0, leadS);
+    } else {
+      warnOnce(
+        `word:${line.i}:${wordMatch[1]}`,
+        `[timeline] @word=${wordMatch[1]} not matched in line ${line.i}; using even split`,
+      );
+    }
+  } else {
+    const offsetMatch = trimmed.match(/\s*@(\d+(?:\.\d+)?)\s*$/);
+    if (offsetMatch && offsetMatch[1] !== undefined) {
+      const offset = Number(offsetMatch[1]);
+      if (Number.isFinite(offset) && offset >= 0) {
+        startS = line.start + offset;
+        body = trimmed.slice(0, offsetMatch.index).trim();
+      }
     }
   }
 
@@ -152,14 +366,12 @@ export function parseDirectiveString(
   let payload: DirectivePayload | null = null;
 
   if (lower === 'clear' || lower.startsWith('clear:')) {
-    payload = { type: 'clear' };
+    const target = body.includes(':') ? body.slice(body.indexOf(':') + 1).trim() : undefined;
+    payload = { type: 'clear', target: target || undefined };
   } else {
     const colonIdx = body.indexOf(':');
     if (colonIdx === -1) {
-      if (!warnedUnknown.has(raw)) {
-        warnedUnknown.add(raw);
-        console.warn(`[timeline] Unknown directive ignored: "${raw}"`);
-      }
+      warnOnce(`unknown:${raw}`, `[timeline] Unknown directive ignored: "${raw}"`);
       return null;
     }
     const cmd = body.slice(0, colonIdx).trim().toLowerCase();
@@ -172,11 +384,114 @@ export function parseDirectiveString(
       case 'press':
         payload = { type: 'press', key: (arg || 'enter').toLowerCase() };
         break;
-      case 'highlight':
-        if (arg) {
-          payload = { type: 'highlight', target: arg };
+      case 'focus':
+      case 'highlight': {
+        const tokens = arg
+          .split(/[\s,]+/)
+          .map((t) => t.trim())
+          .filter(Boolean);
+        if (tokens.length > 0) {
+          const isAll =
+            tokens.length === 1 &&
+            /^(all|none|clear|off)$/i.test(tokens[0]!);
+          payload = { type: 'focus', targets: isAll ? [] : tokens, isAll };
         }
         break;
+      }
+      case 'zoom': {
+        if (/^out$/i.test(arg)) {
+          payload = { type: 'zoom', target: 'out', isOut: true };
+        } else {
+          const scaleMatch = arg.match(/^(.*?)\s+x(\d+(?:\.\d+)?)\s*$/i);
+          if (scaleMatch && scaleMatch[1]) {
+            payload = {
+              type: 'zoom',
+              target: scaleMatch[1].trim(),
+              scale: Number(scaleMatch[2]),
+              isOut: false,
+            };
+          } else if (arg) {
+            payload = { type: 'zoom', target: arg, isOut: false };
+          }
+        }
+        break;
+      }
+      case 'pan':
+        if (arg) {
+          payload = { type: 'pan', target: arg };
+        }
+        break;
+      case 'title': {
+        const isOff = /^(off|none|clear)$/i.test(arg);
+        if (arg) {
+          payload = { type: 'title', text: isOff ? '' : stripQuotes(arg), isOff };
+        }
+        break;
+      }
+      case 'card': {
+        const { clean, values } = extractKeyValues(arg, ['sub', 'color', 'style']);
+        if (clean) {
+          const words = clean.split(/\s+/).filter(Boolean);
+          if (words.length > 4) {
+            warnOnce(
+              `card-words:${clean}`,
+              `[timeline] card text has ${words.length} words (max 4 recommended): "${clean}"`,
+            );
+          }
+          payload = {
+            type: 'card',
+            text: clean,
+            sub: values.sub || undefined,
+            color: parseColor(values.color, 'cyan'),
+            style: values.style?.toLowerCase() === 'beat' ? 'beat' : undefined,
+          };
+        }
+        break;
+      }
+      case 'count': {
+        const parsed = parseCountArgs(arg);
+        if (parsed) {
+          payload = parsed;
+        }
+        break;
+      }
+      case 'strike': {
+        const swap = arg.match(/^(.+?)\s*(?:->|-->|→)\s*(.+)$/);
+        if (swap && swap[1] && swap[2]) {
+          payload = {
+            type: 'strike',
+            target: stripQuotes(swap[1]),
+            replacement: stripQuotes(swap[2]),
+          };
+        } else if (arg) {
+          payload = { type: 'strike', target: stripQuotes(arg) };
+        }
+        break;
+      }
+      case 'mark': {
+        const { clean, values, flags } = extractKeyValues(arg, ['color'], ['hold']);
+        if (clean) {
+          const codeTok = clean.match(/^L(\d+):([\s\S]+)$/i);
+          if (codeTok && codeTok[1] && codeTok[2]) {
+            payload = {
+              type: 'mark',
+              target: clean,
+              lineNum: Number(codeTok[1]),
+              token: codeTok[2].trim(),
+              color: parseColor(values.color, 'amber'),
+              hold: flags.has('hold'),
+            };
+          } else {
+            payload = {
+              type: 'mark',
+              target: clean,
+              color: parseColor(values.color, 'amber'),
+              hold: flags.has('hold'),
+            };
+          }
+        }
+        break;
+      }
       case 'packet': {
         const link = parseLinkArgs(arg);
         if (link) {
@@ -219,14 +534,14 @@ export function parseDirectiveString(
         break;
       case 'row': {
         const cells = arg.split('|').map((c) => c.trim());
-        if (cells.length > 0) {
-          payload = { type: 'row', cells };
+        if (cells.length > 0 && arg) {
+          payload = { type: 'row', cells, raw: arg };
         }
         break;
       }
       case 'step':
         if (arg) {
-          payload = { type: 'step', text: arg };
+          payload = { type: 'step', text: stripQuotes(arg) };
         }
         break;
       case 'label': {
@@ -247,10 +562,10 @@ export function parseDirectiveString(
   }
 
   if (!payload) {
-    if (!warnedUnknown.has(raw)) {
-      warnedUnknown.add(raw);
-      console.warn(`[timeline] Unknown or malformed directive ignored: "${raw}"`);
-    }
+    warnOnce(
+      `malformed:${raw}`,
+      `[timeline] Unknown or malformed directive ignored: "${raw}"`,
+    );
     return null;
   }
 
@@ -269,6 +584,7 @@ export function buildSceneSegments(timeline: Timeline): SceneSegment[] {
   if (lines.length === 0) {
     return [];
   }
+  const fps = typeof timeline.fps === 'number' && timeline.fps > 0 ? timeline.fps : 30;
 
   const segments: SceneSegment[] = [];
   for (const line of lines) {
@@ -298,11 +614,12 @@ export function buildSceneSegments(timeline: Timeline): SceneSegment[] {
 
   for (const seg of segments) {
     const parsed: ParsedDirective[] = [];
-    for (const line of seg.lines) {
+    for (let li = 0; li < seg.lines.length; li++) {
+      const line = seg.lines[li]!;
       const list = Array.isArray(line.do) ? line.do : [];
       const n = list.length;
       for (let k = 0; k < n; k++) {
-        const d = parseDirectiveString(list[k] ?? '', line, k, n);
+        const d = parseDirectiveString(list[k] ?? '', line, k, n, fps, li === 0);
         if (d) {
           parsed.push(d);
         }
@@ -314,10 +631,31 @@ export function buildSceneSegments(timeline: Timeline): SceneSegment[] {
   return segments;
 }
 
+function isSceneRebuildDirective(p: DirectivePayload, sceneKind?: string): boolean {
+  switch (p.type) {
+    case 'type':
+    case 'packet':
+    case 'arrow':
+    case 'code':
+    case 'paint':
+    case 'fanout':
+    case 'lock':
+      return true;
+    case 'row':
+      return sceneKind?.toLowerCase() === 'table';
+    case 'step':
+      return sceneKind?.toLowerCase() === 'steps';
+    default:
+      return false;
+  }
+}
+
 export interface DirectiveWindow {
   active: ParsedDirective[];
   clearedOpacity: number;
   clearedItems: ParsedDirective[];
+  stageCleared: boolean;
+  clearedFadeAlpha: number;
 }
 
 export function evaluateDirectivesAt(
@@ -335,17 +673,81 @@ export function evaluateDirectivesAt(
   }
 
   if (lastClearIdx === -1) {
-    return { active: past, clearedOpacity: 0, clearedItems: [] };
+    return {
+      active: past,
+      clearedOpacity: 0,
+      clearedItems: [],
+      stageCleared: false,
+      clearedFadeAlpha: 1,
+    };
   }
 
   const clearDirective = past[lastClearIdx]!;
+  const isMidSegmentClear = clearDirective.startS > segment.startS + 0.05;
   const elapsedFrames = (timeS - clearDirective.startS) * fps;
-  const clearedOpacity = clamp01(1 - elapsedFrames / 8);
+  const clearedOpacity = isMidSegmentClear ? clamp01(1 - elapsedFrames / 8) : 0;
+  const active = past.slice(lastClearIdx + 1);
+  const hasRebuilt = active.some((d) =>
+    isSceneRebuildDirective(d.payload, segment.scene?.kind),
+  );
+  const stageCleared = isMidSegmentClear && !hasRebuilt;
+  const clearedFadeAlpha = stageCleared ? clearedOpacity : 1;
+
   return {
-    active: past.slice(lastClearIdx + 1),
+    active,
     clearedOpacity,
-    clearedItems: clearedOpacity > 0 ? past.slice(0, lastClearIdx) : [],
+    clearedItems: isMidSegmentClear && clearedOpacity > 0 ? past.slice(0, lastClearIdx) : [],
+    stageCleared,
+    clearedFadeAlpha,
   };
+}
+
+export function checkTimelinePacing(timeline: Timeline): void {
+  const segments = buildSceneSegments(timeline);
+  const isShort = timeline.format === 'short';
+  const hardMax = isShort ? 3.5 : 6.0;
+  const targetAvg = isShort ? 2.0 : 4.0;
+  const changeTimes: number[] = [];
+
+  for (const seg of segments) {
+    if (seg.index > 0) {
+      changeTimes.push(seg.startS);
+    }
+    for (const d of seg.directives) {
+      changeTimes.push(d.startS);
+    }
+  }
+
+  const sorted = [...changeTimes].sort((a, b) => a - b);
+  const firstDirective = segments[0]?.directives[0]?.startS;
+  if (firstDirective === undefined || firstDirective > 1.0) {
+    warnOnce(
+      `pace-first:${timeline.id}`,
+      `[pacing] ${timeline.id}: first change at ${(firstDirective ?? timeline.duration).toFixed(2)}s (> 1.0s target)`,
+    );
+  }
+
+  const points = [0, ...sorted, timeline.duration];
+  let maxGap = 0;
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i]!;
+    const b = points[i + 1]!;
+    const gap = b - a;
+    if (gap > maxGap) maxGap = gap;
+    if (gap > hardMax && (isShort || a < 60)) {
+      warnOnce(
+        `pace-gap:${timeline.id}:${a.toFixed(1)}`,
+        `[pacing] ${timeline.id}: gap ${gap.toFixed(2)}s at ${a.toFixed(1)}s exceeds hard max ${hardMax}s`,
+      );
+    }
+  }
+  const avg = timeline.duration / Math.max(1, sorted.length);
+  if (avg > targetAvg) {
+    warnOnce(
+      `pace-avg:${timeline.id}`,
+      `[pacing] ${timeline.id}: average change interval ${avg.toFixed(2)}s > ${targetAvg}s`,
+    );
+  }
 }
 
 export function clamp01(v: number): number {
@@ -353,8 +755,7 @@ export function clamp01(v: number): number {
 }
 
 export function easeInOutCubic(t: number): number {
-  const x = clamp01(t);
-  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  return EASE.inOut(clamp01(t));
 }
 
 export function enterSpring(frame: number, startFrame: number, fps: number): number {
@@ -366,6 +767,18 @@ export function enterSpring(frame: number, startFrame: number, fps: number): num
     fps,
     config: { damping: 200, stiffness: 220, mass: 0.9 },
     durationInFrames: 14,
+  });
+}
+
+export function enterSpringFast(frame: number, startFrame: number, fps: number): number {
+  if (frame < startFrame) {
+    return 0;
+  }
+  return spring({
+    frame: frame - startFrame,
+    fps,
+    config: { damping: 200, stiffness: 320, mass: 0.6 },
+    durationInFrames: 6,
   });
 }
 

@@ -122,10 +122,26 @@ interface NetworkArrowProps {
   brand: BrandPalette;
   active?: boolean;
   dimmed?: boolean;
+  dimOpacity?: number;
   label?: string;
   labelOpacity?: number;
+  labelPos?: Point2D;
+  labelAnchorT?: number;
   fontSize?: number;
   strokeWidth?: number;
+  markHit?: { color: string; wipeProgress: number; opacity: number } | null;
+}
+
+export function estimateEdgePillSize(
+  label: string,
+  fontSize: number,
+): { width: number; height: number } {
+  const height = Math.round(fontSize * 1.62);
+  const width = Math.max(
+    Math.round(fontSize * 3.0),
+    Math.round(label.length * fontSize * 0.63 + fontSize * 1.3),
+  );
+  return { width, height };
 }
 
 export const NetworkArrow: React.FC<NetworkArrowProps> = ({
@@ -135,10 +151,14 @@ export const NetworkArrow: React.FC<NetworkArrowProps> = ({
   brand,
   active = false,
   dimmed = false,
+  dimOpacity,
   label,
   labelOpacity = 1,
+  labelPos,
+  labelAnchorT = 0.5,
   fontSize = 26,
   strokeWidth,
+  markHit = null,
 }) => {
   const p = clamp01(drawProgress);
   if (p <= 0.01) {
@@ -151,20 +171,19 @@ export const NetworkArrow: React.FC<NetworkArrowProps> = ({
   const tip = evalQuadBezier(curve, p);
   const tang = evalQuadTangent(curve, p);
   const angleDeg = (Math.atan2(tang.y, tang.x) * 180) / Math.PI;
-  const mid = evalQuadBezier(curve, 0.5);
+  const anchor = evalQuadBezier(curve, labelAnchorT);
+  const lx = labelPos?.x ?? anchor.x;
+  const ly = labelPos?.y ?? anchor.y;
 
-  const baseOpacity = dimmed ? 0.35 : active ? 0.95 : 0.65;
+  const baseOpacity = dimOpacity ?? (dimmed ? 0.35 : active ? 0.95 : 0.65);
   const strokeColor = active ? brand.cyan : color;
   const lineW = strokeWidth ?? (fontSize >= 32 ? (active ? 4.5 : 3.5) : (active ? 3.5 : 2.8));
   const headScale = fontSize >= 32 ? 1.45 : fontSize >= 24 ? 1.25 : 1;
 
-  const pillH = Math.round(fontSize * 1.65);
-  const pillW = label
-    ? Math.max(
-        Math.round(fontSize * 3.1),
-        Math.round(label.length * fontSize * 0.64 + fontSize * 1.4),
-      )
-    : 0;
+  const pill = label ? estimateEdgePillSize(label, fontSize) : { width: 0, height: 0 };
+  const pillW = pill.width;
+  const pillH = pill.height;
+  const distFromAnchor = Math.hypot(lx - anchor.x, ly - anchor.y);
 
   return (
     <g opacity={baseOpacity}>
@@ -189,9 +208,20 @@ export const NetworkArrow: React.FC<NetworkArrowProps> = ({
       )}
       {label && labelOpacity > 0.02 && (
         <g opacity={labelOpacity}>
+          {distFromAnchor > 18 && (
+            <line
+              x1={anchor.x}
+              y1={anchor.y}
+              x2={lx}
+              y2={ly}
+              stroke={hexToRgba(strokeColor, 0.45)}
+              strokeWidth={1.8}
+              strokeDasharray="4 4"
+            />
+          )}
           <rect
-            x={mid.x - pillW / 2}
-            y={mid.y - pillH / 2}
+            x={lx - pillW / 2}
+            y={ly - pillH / 2}
             width={pillW}
             height={pillH}
             rx={pillH / 2}
@@ -199,15 +229,29 @@ export const NetworkArrow: React.FC<NetworkArrowProps> = ({
             stroke={hexToRgba(strokeColor, 0.9)}
             strokeWidth={fontSize >= 32 ? 3 : 2.2}
           />
+          {markHit && markHit.wipeProgress > 0.01 && (
+            <rect
+              x={lx - pillW / 2 + 6}
+              y={ly - pillH / 2 + 5}
+              width={(pillW - 12) * clamp01(markHit.wipeProgress)}
+              height={pillH - 10}
+              rx={Math.max(4, (pillH - 10) / 2)}
+              fill={hexToRgba(markHit.color, 0.85 * markHit.opacity)}
+            />
+          )}
           <text
-            x={mid.x}
-            y={mid.y}
+            x={lx}
+            y={ly}
             dominantBaseline="central"
             textAnchor="middle"
             fontFamily={FONT_MONO}
             fontWeight={700}
             fontSize={fontSize}
-            fill={brand.ink}
+            fill={
+              markHit && markHit.wipeProgress > 0.35 && markHit.opacity > 0.45
+                ? brand.bg0
+                : brand.ink
+            }
           >
             {label}
           </text>

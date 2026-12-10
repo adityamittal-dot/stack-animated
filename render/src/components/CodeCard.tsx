@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   BrandPalette,
+  DIM,
   FONT_MONO,
   RADII,
   cyanGlow,
@@ -8,6 +9,7 @@ import {
   highlightCodeLines,
 } from '../theme';
 import { clamp01 } from '../timeline';
+import { MarkState } from './StageOverlays';
 
 interface CodeCardProps {
   code: string;
@@ -15,10 +17,13 @@ interface CodeCardProps {
   brand: BrandPalette;
   title?: string;
   highlightedLines?: Set<number>; // 1-indexed
+  dimLineOpacity?: number;
+  marks?: MarkState[];
   typingCaretLine?: number;
   showCaret?: boolean;
   caretBlinkOn?: boolean;
   focused?: boolean;
+  focusRingProgress?: number;
   fontSize?: number;
   headerFontSize?: number;
   lineNumberFontSize?: number;
@@ -35,30 +40,156 @@ export function prepareDisplayCode(
   source: string,
   maxLines?: number,
   condenseWrapper?: boolean,
-): { code: string; startLineNumber: number } {
-  let rawLines = source.split('\n');
+): { code: string; startLineNumber: number; origLineNumbers: number[] } {
+  const split = source.split('\n');
+  let pairs = split.map((text, i) => ({ text, origLine: i + 1 }));
   let startLineNumber = 1;
 
-  if (condenseWrapper && maxLines && rawLines.length > maxLines) {
-    const trimmed = rawLines.filter((ln) => {
-      const t = ln.trim().toLowerCase();
+  if (condenseWrapper && maxLines && pairs.length > maxLines) {
+    const trimmed = pairs.filter((ln) => {
+      const t = ln.text.trim().toLowerCase();
       return t !== '<!doctype html>' && t !== '<html>' && t !== '</html>';
     });
-    if (trimmed.length > 0 && trimmed.length < rawLines.length) {
-      // Dedent by minimum common leading spaces across non-empty lines
+    if (trimmed.length > 0 && trimmed.length < pairs.length) {
       const indents = trimmed
-        .filter((l) => l.trim().length > 0)
-        .map((l) => l.match(/^ */)?.[0].length ?? 0);
+        .filter((l) => l.text.trim().length > 0)
+        .map((l) => l.text.match(/^ */)?.[0].length ?? 0);
       const minIndent = indents.length > 0 ? Math.min(...indents) : 0;
-      rawLines = trimmed.map((l) => l.slice(minIndent));
+      pairs = trimmed.map((l) => ({
+        text: l.text.slice(minIndent),
+        origLine: l.origLine,
+      }));
     }
   }
 
-  if (maxLines && rawLines.length > maxLines) {
-    rawLines = [...rawLines.slice(0, maxLines - 1), '  ...'];
+  if (maxLines && pairs.length > maxLines) {
+    pairs = [...pairs.slice(0, maxLines - 1), { text: '  ...', origLine: -1 }];
   }
 
-  return { code: rawLines.join('\n'), startLineNumber };
+  return {
+    code: pairs.map((p) => p.text).join('\n'),
+    startLineNumber,
+    origLineNumbers: pairs.map((p) => p.origLine),
+  };
+}
+
+function renderMarkedLineTokens(
+  tokens: Array<{ content: string; color: string }>,
+  lineMarks: MarkState[],
+  brand: BrandPalette,
+): React.ReactNode {
+  if (tokens.length === 0) return ' ';
+  if (lineMarks.length === 0) {
+    return tokens.map((tok, tIdx) => (
+      <span key={tIdx} style={{ color: tok.color }}>
+        {tok.content}
+      </span>
+    ));
+  }
+
+  const fullText = tokens.map((t) => t.content).join('');
+  const lowFull = fullText.toLowerCase();
+  const matched = lineMarks.find((m) => {
+    const tok = (m.token ?? m.target).trim().toLowerCase();
+    return tok.length > 0 && lowFull.includes(tok);
+  });
+
+  if (!matched) {
+    return tokens.map((tok, tIdx) => (
+      <span key={tIdx} style={{ color: tok.color }}>
+        {tok.content}
+      </span>
+    ));
+  }
+
+  const needle = (matched.token ?? matched.target).trim();
+  const hitStart = lowFull.indexOf(needle.toLowerCase());
+  const hitEnd = hitStart + needle.length;
+  const bgAlpha = 0.85 * matched.opacity;
+  const flipped = matched.wipeProgress > 0.35 && matched.opacity > 0.45;
+
+  // Map character ranges across tokens
+  let pos = 0;
+  const beforeNodes: React.ReactNode[] = [];
+  const hitNodes: React.ReactNode[] = [];
+  const afterNodes: React.ReactNode[] = [];
+
+  tokens.forEach((tok, tIdx) => {
+    const tStart = pos;
+    const tEnd = pos + tok.content.length;
+    pos = tEnd;
+
+    if (tEnd <= hitStart) {
+      beforeNodes.push(
+        <span key={`b-${tIdx}`} style={{ color: tok.color }}>
+          {tok.content}
+        </span>,
+      );
+    } else if (tStart >= hitEnd) {
+      afterNodes.push(
+        <span key={`a-${tIdx}`} style={{ color: tok.color }}>
+          {tok.content}
+        </span>,
+      );
+    } else {
+      const localPreEnd = Math.max(0, hitStart - tStart);
+      const localHitEnd = Math.min(tok.content.length, hitEnd - tStart);
+      if (localPreEnd > 0) {
+        beforeNodes.push(
+          <span key={`bp-${tIdx}`} style={{ color: tok.color }}>
+            {tok.content.slice(0, localPreEnd)}
+          </span>,
+        );
+      }
+      if (localHitEnd > localPreEnd) {
+        hitNodes.push(
+          <span
+            key={`h-${tIdx}`}
+            style={{ color: flipped ? brand.bg0 : tok.color, fontWeight: flipped ? 800 : undefined }}
+          >
+            {tok.content.slice(localPreEnd, localHitEnd)}
+          </span>,
+        );
+      }
+      if (localHitEnd < tok.content.length) {
+        afterNodes.push(
+          <span key={`ap-${tIdx}`} style={{ color: tok.color }}>
+            {tok.content.slice(localHitEnd)}
+          </span>,
+        );
+      }
+    }
+  });
+
+  return (
+    <>
+      {beforeNodes}
+      <span
+        style={{
+          position: 'relative',
+          display: 'inline-block',
+          padding: '2px 4px',
+          margin: '0 -2px',
+          borderRadius: 4,
+        }}
+      >
+        <span
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: `${(matched.wipeProgress * 100).toFixed(1)}%`,
+            backgroundColor: hexToRgba(matched.color, bgAlpha),
+            borderRadius: 4,
+            pointerEvents: 'none',
+          }}
+        />
+        <span style={{ position: 'relative' }}>{hitNodes}</span>
+      </span>
+      {afterNodes}
+    </>
+  );
 }
 
 export const CodeCard: React.FC<CodeCardProps> = ({
@@ -67,10 +198,13 @@ export const CodeCard: React.FC<CodeCardProps> = ({
   brand,
   title,
   highlightedLines,
+  dimLineOpacity = DIM.textOpacity,
+  marks = [],
   typingCaretLine,
   showCaret = false,
   caretBlinkOn = true,
   focused = false,
+  focusRingProgress,
   fontSize = 22,
   headerFontSize,
   lineNumberFontSize,
@@ -92,6 +226,8 @@ export const CodeCard: React.FC<CodeCardProps> = ({
   );
   const hasLineHighlight = Boolean(highlightedLines && highlightedLines.size > 0);
   const lineHeight = Math.round(fontSize * (compact ? 1.32 : 1.45));
+  const ringP = focusRingProgress ?? (focused ? 1 : 0);
+  const isFocused = ringP > 0.05;
 
   const resolvedHeaderSize =
     headerFontSize ?? (fontSize >= 32 ? 34 : fontSize >= 24 ? 26 : 15);
@@ -107,8 +243,8 @@ export const CodeCard: React.FC<CodeCardProps> = ({
       style={{
         backgroundColor: '#0B1228',
         borderRadius: RADII.card,
-        border: `2.5px solid ${focused ? brand.cyan : '#24325B'}`,
-        boxShadow: focused ? cyanGlow(0.95) : undefined,
+        border: `2.5px solid ${isFocused ? brand.cyan : '#24325B'}`,
+        boxShadow: isFocused ? cyanGlow(0.95 * ringP) : undefined,
         overflow: 'hidden',
         transform: `scale(${scale})`,
         opacity: clamp01(opacity),
@@ -190,7 +326,7 @@ export const CodeCard: React.FC<CodeCardProps> = ({
       {/* Code lines */}
       <div
         style={{
-          padding: compact ? '12px 18px' : '18px 22px',
+          padding: compact ? '12px 14px' : '16px 18px',
           fontFamily: FONT_MONO,
           fontSize,
           lineHeight: `${lineHeight}px`,
@@ -202,9 +338,16 @@ export const CodeCard: React.FC<CodeCardProps> = ({
       >
         {tokenLines.map((tokens, idx) => {
           const lineNum = prepared.startLineNumber + idx;
+          const origNum = prepared.origLineNumbers[idx] ?? lineNum;
           const isHl = highlightedLines?.has(lineNum) ?? false;
-          const lineOpacity = hasLineHighlight ? (isHl ? 1 : 0.45) : 1;
+          const lineOpacity = hasLineHighlight ? (isHl ? 1 : dimLineOpacity) : 1;
           const isTypingLine = showCaret && typingCaretLine === lineNum;
+          const lineMarks = marks.filter(
+            (m) =>
+              m.lineNum === undefined ||
+              m.lineNum === lineNum ||
+              m.lineNum === origNum,
+          );
 
           return (
             <div
@@ -235,11 +378,7 @@ export const CodeCard: React.FC<CodeCardProps> = ({
                 </span>
               )}
               <span style={{ minWidth: 0, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {tokens.length === 0 ? ' ' : tokens.map((tok, tIdx) => (
-                  <span key={tIdx} style={{ color: tok.color }}>
-                    {tok.content}
-                  </span>
-                ))}
+                {renderMarkedLineTokens(tokens, lineMarks, brand)}
                 {isTypingLine && (
                   <span
                     style={{

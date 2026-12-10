@@ -18,7 +18,7 @@
 - **Tagline:** How software really works, animated.
 - **Promise:** one idea per video, animated step by step until it clicks. Clean animation instead of walls of code.
 - **Topics:** system design, networking, databases, algorithms and data structures, operating systems, backend engineering, developer tools.
-- **Benchmarks:** Fireship, ByteByteGo, Hussein Nasser. The quality bar is high from day one, and technical accuracy is non-negotiable.
+- The quality bar is high from day one, and technical accuracy is non-negotiable.
 - **Why this niche:** visuals are fully original (code-driven animation), so there is no copyright or reused-content risk. Tech audiences usually earn several times more per view than anime. Explainers stay evergreen.
 
 ## Channel description (published)

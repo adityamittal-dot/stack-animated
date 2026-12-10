@@ -1,18 +1,23 @@
 import React from 'react';
 import {
-  BrandPalette,
+  MarkedText,
+  getActiveMarks,
+  getStruckOpacity,
+} from '../components/StageOverlays';
+import {
   FONT_MONO,
   FONT_SANS,
   RADII,
-  cyanGlow,
+  focusGlow,
   hexToRgba,
 } from '../theme';
-import { enterSpring } from '../timeline';
+import { ParsedDirective, enterSpringFast } from '../timeline';
 import {
-  SceneBadges,
   SceneRenderProps,
+  evaluateFocusState,
   getLatestHighlight,
 } from './SceneTypes';
+import { computeStageClearance } from './sceneLayout';
 
 interface TableRowItem {
   id: string;
@@ -22,7 +27,7 @@ interface TableRowItem {
 
 function resolveHighlightedRowIdx(
   target: string | null,
-  allDirectives: Array<{ payload: { type: string; target?: string } }>,
+  allDirectives: ParsedDirective[],
   rows: TableRowItem[],
 ): number | null {
   if (!target) {
@@ -33,8 +38,8 @@ function resolveHighlightedRowIdx(
     const num = Number(m[1]);
     const usesZeroBased = allDirectives.some(
       (d) =>
-        d.payload.type === 'highlight' &&
-        /^row0$/i.test(d.payload.target ?? ''),
+        d.payload.type === 'focus' &&
+        d.payload.targets.some((t) => /^row0$/i.test(t)),
     );
     if (num === 0 || usesZeroBased) {
       return num;
@@ -59,10 +64,12 @@ export const TableScene: React.FC<SceneRenderProps> = ({
   brand,
   isVertical,
   heroMode = false,
+  zoomFocusTarget = null,
 }) => {
-  const columns = Array.isArray(scene?.columns) && scene.columns.length > 0
-    ? scene.columns.map(String)
-    : ['Key', 'Value'];
+  const columns =
+    Array.isArray(scene?.columns) && scene.columns.length > 0
+      ? scene.columns.map(String)
+      : ['Key', 'Value'];
 
   const staticRows: TableRowItem[] = Array.isArray(scene?.rows)
     ? scene.rows.map((cells, idx) => ({
@@ -86,23 +93,33 @@ export const TableScene: React.FC<SceneRenderProps> = ({
   const rows = [...staticRows, ...dynamicRows];
   const hl = getLatestHighlight(activeDirectives);
   const hlRowIdx = resolveHighlightedRowIdx(hl, segment.directives, rows);
-  const hasBadges = activeDirectives.some((d) => d.payload.type === 'badge');
+  const focusEval = evaluateFocusState(
+    activeDirectives,
+    frame,
+    fps,
+    zoomFocusTarget,
+  );
+  const marks = getActiveMarks(activeDirectives, frame, fps, brand);
+
+  const clearance = computeStageClearance(segment, scene, isVertical, heroMode);
   const isShort = isVertical && !heroMode;
-  const enterP = enterSpring(frame, Math.round(segment.startS * fps), fps);
+  const enterP = enterSpringFast(frame, Math.round(segment.startS * fps), fps);
 
   const tableW = isShort
-    ? Math.min(976, width)
+    ? Math.min(980, width)
     : heroMode
       ? width - 24
       : Math.min(1440, width - 80);
   const denseRows = isShort && rows.length >= 7;
-  const titleFontSize = isShort ? 34 : heroMode ? 18 : 26;
-  const headerFontSize = isShort ? 34 : heroMode ? 18 : 26;
+  const titleFontSize = isShort ? 34 : heroMode ? 18 : 28;
+  const headerFontSize = isShort ? 34 : heroMode ? 18 : 28;
   const cellFontSize = isShort
-    ? (columns.length >= 4 || denseRows ? 34 : 36)
+    ? columns.length >= 4 || denseRows
+      ? 34
+      : 38
     : heroMode
       ? 20
-      : 28;
+      : 30;
 
   const colWeights = columns.map((col, cIdx) => {
     const headerNeed = Math.ceil(col.length * 1.15) + 1;
@@ -117,11 +134,13 @@ export const TableScene: React.FC<SceneRenderProps> = ({
   const titlePad = isShort ? '16px 24px' : heroMode ? '10px 16px' : '16px 24px';
   const headerPad = isShort ? '20px 24px' : heroMode ? '12px 16px' : '18px 24px';
   const rowPad = isShort
-    ? (denseRows ? '14px 16px' : '22px 20px')
+    ? denseRows
+      ? '14px 16px'
+      : '24px 20px'
     : heroMode
       ? '10px 12px'
-      : '16px 20px';
-  const rowsGap = isShort ? (denseRows ? 8 : 14) : heroMode ? 6 : 10;
+      : '18px 22px';
+  const rowsGap = isShort ? (denseRows ? 8 : 16) : heroMode ? 6 : 12;
 
   return (
     <div
@@ -133,19 +152,11 @@ export const TableScene: React.FC<SceneRenderProps> = ({
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        paddingTop: hasBadges ? (isShort ? 84 : heroMode ? 48 : 58) : 0,
+        paddingTop: clearance.topReserve,
+        paddingBottom: clearance.bottomReserve,
         boxSizing: 'border-box',
       }}
     >
-      <SceneBadges
-        directives={activeDirectives}
-        frame={frame}
-        fps={fps}
-        brand={brand}
-        isVertical={isVertical}
-        heroMode={heroMode}
-      />
-
       <div
         style={{
           width: tableW,
@@ -153,7 +164,7 @@ export const TableScene: React.FC<SceneRenderProps> = ({
           backgroundColor: brand.surface,
           border: `2.5px solid ${brand.border}`,
           overflow: 'hidden',
-          transform: `scale(${0.92 + 0.08 * enterP})`,
+          transform: `scale(${0.94 + 0.06 * enterP})`,
           opacity: enterP,
         }}
       >
@@ -162,7 +173,7 @@ export const TableScene: React.FC<SceneRenderProps> = ({
             style={{
               padding: titlePad,
               backgroundColor: '#0A1024',
-              borderBottom: `2px solid #1C274A`,
+              borderBottom: '2px solid #1C274A',
               fontFamily: FONT_MONO,
               fontWeight: 700,
               fontSize: titleFontSize,
@@ -208,7 +219,7 @@ export const TableScene: React.FC<SceneRenderProps> = ({
           style={{
             display: 'flex',
             flexDirection: 'column',
-            padding: isShort ? '14px 16px' : '12px 16px',
+            padding: isShort ? '16px 16px' : '14px 16px',
             gap: rowsGap,
           }}
         >
@@ -226,9 +237,17 @@ export const TableScene: React.FC<SceneRenderProps> = ({
             </div>
           ) : (
             rows.map((row, rIdx) => {
-              const rowEnter = enterSpring(frame, Math.round(row.startS * fps), fps);
+              const rowEnter = enterSpringFast(frame, Math.round(row.startS * fps), fps);
               const isHl = hlRowIdx === rIdx;
-              const dimmed = hlRowIdx !== null && !isHl;
+              const rowKey = `row${rIdx + 1}`;
+              const ringP = isHl ? Math.max(focusEval.ringFor(rowKey), focusEval.ringFor(hl ?? '')) : 0;
+              const dimOp =
+                hlRowIdx !== null
+                  ? isHl
+                    ? 1
+                    : focusEval.opacityFor('__other__')
+                  : 1;
+              const struckOp = getStruckOpacity(activeDirectives, rowKey, frame, fps);
               return (
                 <div
                   key={row.id}
@@ -241,27 +260,35 @@ export const TableScene: React.FC<SceneRenderProps> = ({
                     borderRadius: RADII.inner,
                     backgroundColor: isHl ? hexToRgba(brand.cyan, 0.12) : '#0B1228',
                     border: `2px solid ${isHl ? brand.cyan : '#1D294F'}`,
-                    boxShadow: isHl ? cyanGlow(0.75) : undefined,
-                    opacity: rowEnter * (dimmed ? 0.45 : 1),
-                    transform: `translateY(${(1 - rowEnter) * 10}px) scale(${0.96 + 0.04 * rowEnter})`,
+                    boxShadow: isHl ? focusGlow(Math.max(0.5, ringP)) : undefined,
+                    opacity: rowEnter * dimOp * struckOp,
+                    transform: `translateY(${(1 - rowEnter) * 10}px) scale(${(0.96 + 0.04 * rowEnter) * (isHl ? 1.02 : 1)})`,
                   }}
                 >
-                  {columns.map((_, cIdx) => (
-                    <div
-                      key={cIdx}
-                      style={{
-                        fontFamily: cIdx === 0 ? FONT_MONO : FONT_SANS,
-                        fontWeight: cIdx === 0 ? 700 : 500,
-                        fontSize: cellFontSize,
-                        lineHeight: 1.25,
-                        color: isHl && cIdx === 0 ? brand.cyan : brand.ink,
-                        whiteSpace: 'normal',
-                        overflowWrap: 'anywhere',
-                      }}
-                    >
-                      {row.cells[cIdx] ?? ''}
-                    </div>
-                  ))}
+                  {columns.map((_, cIdx) => {
+                    const txtColor = isHl && cIdx === 0 ? brand.cyan : brand.ink;
+                    return (
+                      <div
+                        key={cIdx}
+                        style={{
+                          fontFamily: cIdx === 0 ? FONT_MONO : FONT_SANS,
+                          fontWeight: cIdx === 0 ? 700 : 500,
+                          fontSize: cellFontSize,
+                          lineHeight: 1.25,
+                          color: txtColor,
+                          whiteSpace: 'normal',
+                          overflowWrap: 'anywhere',
+                        }}
+                      >
+                        <MarkedText
+                          text={row.cells[cIdx] ?? ''}
+                          marks={marks}
+                          brand={brand}
+                          defaultColor={txtColor}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               );
             })

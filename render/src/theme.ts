@@ -96,6 +96,80 @@ export const STROKE = {
   thick: 3,
 } as const;
 
+/**
+ * Solve cubic-bezier(x1, y1, x2, y2) at input progress t in [0, 1].
+ */
+function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number {
+  const sampleX = (u: number) => ((1 - 3 * x2 + 3 * x1) * u + (3 * x2 - 6 * x1)) * u * u + 3 * x1 * u;
+  const sampleDX = (u: number) => (3 * (1 - 3 * x2 + 3 * x1) * u + 2 * (3 * x2 - 6 * x1)) * u + 3 * x1;
+  const sampleY = (u: number) => ((1 - 3 * y2 + 3 * y1) * u + (3 * y2 - 6 * y1)) * u * u + 3 * y1 * u;
+
+  return (t: number): number => {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    let u = t;
+    for (let i = 0; i < 6; i++) {
+      const err = sampleX(u) - t;
+      if (Math.abs(err) < 1e-5) break;
+      const d = sampleDX(u);
+      if (Math.abs(d) < 1e-6) break;
+      u -= err / d;
+    }
+    if (u < 0 || u > 1) {
+      let lo = 0;
+      let hi = 1;
+      u = t;
+      for (let i = 0; i < 12; i++) {
+        const x = sampleX(u);
+        if (Math.abs(x - t) < 1e-5) break;
+        if (t > x) lo = u;
+        else hi = u;
+        u = 0.5 * (lo + hi);
+      }
+    }
+    return sampleY(u);
+  };
+}
+
+export const EASE = {
+  out: cubicBezier(0.22, 1, 0.36, 1),
+  inOut: cubicBezier(0.65, 0, 0.35, 1),
+  /** easeOutBack tuned to 1.08 overshoot (c1 = 1.5). */
+  back: (t: number): number => {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    const c1 = 1.5;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  },
+} as const;
+
+export const DIM = {
+  textOpacity: 0.35,
+  decorativeOpacity: 0.2,
+  desaturate: 0.15,
+} as const;
+
+export const FOCUS_RING = {
+  strokeWidth: 2,
+  glowPx: 16,
+  glowOpacity: 0.6,
+  scale: 1.04,
+} as const;
+
+export const MIN_LABEL = {
+  longRatio: 0.03,
+  shortRatio: 0.035,
+  longFloorPx: 28,
+  shortFloorPx: 34,
+} as const;
+
+export function focusGlow(intensity = 1): string {
+  const a1 = (FOCUS_RING.glowOpacity * intensity).toFixed(2);
+  const a2 = (0.3 * intensity).toFixed(2);
+  return `0 0 ${FOCUS_RING.glowPx}px rgba(34, 211, 238, ${a1}), 0 0 6px rgba(34, 211, 238, ${a2})`;
+}
+
 export function cyanGlow(intensity = 1): string {
   const a1 = (0.38 * intensity).toFixed(2);
   const a2 = (0.22 * intensity).toFixed(2);

@@ -42,7 +42,7 @@ A real timeline to test with: /home/aditya/stack-animated/output/2026-12-16-S1/t
   active/focus), blue #3B82F6, violet #8B5CF6, amber #FBBF24 (warnings, cache, callouts). Red only for errors.
 - Flat 2D vector, rounded rectangles (radius 16-20), 2-3 px strokes, no gradients except the background glow, no
   drop shadows except a soft cyan glow on the focused element. Labels in JetBrains Mono.
-- Competitor study (Core Dumped, ByteByteGo): these channels almost never hard-cut. A scene BUILDS UP: elements
+- Good tech explainers almost never hard-cut. A scene BUILDS UP: elements
   enter one by one as the narrator names them, stay on screen, and the focus moves (highlight, dim the rest).
   Copy that.
 
@@ -114,6 +114,38 @@ one word in cyan. Use props.title.
    succeeds; report the render time and output duration (ffprobe).
 3. Render stills at frames 30, 300, 700, 900, 1300, 1700 with `npx remotion still` into the same folder, LOOK at
    each with read_file, and fix anything ugly, overlapping, off-screen or empty. Iterate until they look like a
-   polished ByteByteGo/Core Dumped style frame.
+   polished, professional explainer frame.
 4. Make a 16:9 copy of the timeline (format long, 1920x1080, add a chapters entry at 0 "Intro") in the test folder,
    render 2 stills and the thumbnail, and check the layout.
+
+---
+
+## Kit v3 Extensions (implemented)
+
+### Shared Constants & Timing (`theme.ts`, `timeline.ts`)
+- **Easing**: `EASE.out` (`cubic-bezier(0.22, 1, 0.36, 1)`), `EASE.inOut` (`cubic-bezier(0.65, 0, 0.35, 1)`), `EASE.back` (`easeOutBack`, 1.08 overshoot).
+- **Focus & Dimming**: `DIM` (`0.35` text-bearing opacity, `0.20` decorative opacity, `0.15` desaturation on non-focused vectors); `FOCUS_RING` (`2 px` cyan border, `16 px` glow at 60% opacity, `scale 1.04`).
+- **Minimum Label Floor**: `MIN_LABEL` (`3.0%` frame height in 16:9, `3.5%` target in 9:16 with `34 px` minimum floor for secondary chips/badges).
+- **`@word=<token>` timing suffix**: Anchors directive start to the first matching spoken token in `line.words` (case-insensitive, stripping outer punctuation and `'s`), leading the audio onset by 3 frames (`onset - 3 / fps`). Falls back to even-split timing and warns if no word matches. Existing `@<seconds>` suffix unchanged.
+
+### New & Extended Directives
+- **Universal scene base layout**: Every scene kind renders its declared nodes/actors/shell at idle opacity within 6 frames of scene start.
+- **`zoom: <element> [x<scale>]` / `zoom: out`**: Virtual `<Camera>` stage wrapper interpolates `{cx, cy, scale}` using `EASE.inOut` over 24 frames (36 frames for `scale > 2.0`, 20 frames when re-targeting while zoomed or zooming out). Default target scale fits element to 62% viewport width (16:9) or 78% (9:16), clamped to `[1.25, 2.6]`. Auto-restores 12 frames before scene crossfade; un-focused elements dim to `DIM`.
+- **`pan: <element>`**: Camera translation only (`scale` unchanged) over 20 frames `EASE.inOut`.
+- **`focus: <element...>` / `focus: all` (and `highlight:` alias)**: Multi-target focus. Non-focused items dim to `DIM` over 10 frames `EASE.out`; focused items get `FOCUS_RING` + `scale 1.04` over 12 frames. `focus: all` (or `none`/`clear`/`off`) restores in 10 frames. In `browser` scenes, `focus: browser` focuses the full browser frame without dimming URL/viewport.
+- **`title: <text>` / `title: off` (and `step:` outside `steps` scenes)**: Persistent topic title bar (`TitleBar`). 16:9 top-left (`x=4%`, `y=4.5%`), 9:16 top-center under the wordmark. Supports `*word*` cyan accent and `N. <text>` amber list numbering; draws a 2 px cyan underline over 14 frames and swaps titles with a 10-frame cross-slide overlap. Falls back to active `chapters[].title` if no explicit title is set.
+- **`card: <text> [sub=<text>] [color=cyan|amber|violet] [style=beat]`**: Centered keyword card (`0.85 -> 1.0` `EASE.back` over 10 frames + 6-frame fade; holds until line end or 36 frames min, then 8-frame fade out). `style=beat` drops stage background to 0.15 opacity for 24-36 frames with 4-frame entry and 14% height text.
+- **`count: <from> -> <to> <unit> [at=<element>] [fmt=odometer]`**: Tabular-nums counter tween (30 frames Shorts, 45 frames Longs, `EASE.out`), preserving thousands separators (`,` or space) and decimals, unit at 60% size in mute, ending with a 6-frame `1.0 -> 1.06 -> 1.0` amber lock pulse. `fmt=odometer` rolls integer digits vertically over 20 frames staggered 3 frames right-to-left.
+- **`strike: <element> [-> <text>]`**: Draws a 3 px error-red line left-to-right across the target over 10 frames, dims the target to `0.4` over the next 8 frames, and optionally cross-swaps to replacement `<text>`.
+- **`mark: <token or element> [color=amber|cyan|violet] [hold]`**: Amber (85% opacity) highlighter wipe (`0 -> 100%` width over 9 frames) behind matching text, flipping text color to `bg0` for contrast, and fading out over 8 frames at line end unless `hold` is set. Supports `L<n>:<token>` inside `CodeCard`.
+- **Cross-scene `row:`, `label:`, `badge:`, and `clear: stage`**:
+  - `row: a -> b -> c` outside `table` scenes renders a staggered (4 frames/chip) horizontal pill chain in the lower diagram area, replacing any previous chain.
+  - `label: <text>` renders as a muted caption chip under the diagram (unless `<target>` matches a node/actor ID in `network`/`sequence`, or stdout in `terminal`), replacing any previous label.
+  - `badge:` always displays across all scene kinds; when > 2 badges are active, the oldest fades out over 8 frames.
+  - `clear: stage` works across all scene kinds: at scene start it resets initial state cleanly; mid-scene it fades pre-clear visuals out over 8 frames and clears the base stage until rebuilt.
+- **Network label collision & fade (`NetworkScene`)**: Edge labels offset perpendicular along edge normals; finished packet labels fade out after arrival/replacement; 2D AABB collision pass nudges visible edge/packet labels along edge normals away from node boxes and sibling labels.
+- **Short 9:16 frame budget & caption pop**: Wordmark + `TitleBar` at top (`y < 178`), diagram stage spans `y ≈ 178..1278`, Short captions sit at `72%` (`y ≈ 1382`) with `1.15 -> 1.0` 5-frame chunk entry pop, `EndPill` sits above `y = 1632`, and bottom 15% (`y > 1632`) remains empty.
+
+### Lint & Pacing Validation (`validate_script.py` & `checkTimelinePacing`)
+- `validate_script.py` parses directives and computes visual-change cadence using `output/<id>/timeline.json` when matching, or WPM estimation (~200 wpm Shorts, ~170 wpm Longs) when no timeline exists.
+- Enforces: first visual change `<= 1.0 s`, hard max gap (`3.5 s` Short anywhere; `6.0 s` Long in first 60 s, warn after), target avg gap (`<= 2.0 s` Short, `<= 4.0 s` Long), card spacing (`>= 4 s` Short / `>= 20 s` Long) + `<= 4` words warning, zoom spacing (`>= 3 s` Short / `>= 6 s` Long), and `count:` target matching a spoken digit or number word in `line.text`.

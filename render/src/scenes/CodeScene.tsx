@@ -1,12 +1,14 @@
 import React from 'react';
 import { CodeCard } from '../components/CodeCard';
-import { DEFAULT_SNIPPETS } from '../theme';
-import { enterSpring, typedSubstring } from '../timeline';
+import { getActiveMarks, getStruckOpacity } from '../components/StageOverlays';
+import { DEFAULT_SNIPPETS, DIM } from '../theme';
+import { enterSpringFast, typedSubstring } from '../timeline';
 import {
-  SceneBadges,
   SceneRenderProps,
+  evaluateFocusState,
   getLatestHighlight,
 } from './SceneTypes';
+import { computeStageClearance } from './sceneLayout';
 
 function parseHighlightLines(target: string | null): Set<number> {
   const out = new Set<number>();
@@ -41,6 +43,7 @@ export const CodeScene: React.FC<SceneRenderProps> = ({
   brand,
   isVertical,
   heroMode = false,
+  zoomFocusTarget = null,
 }) => {
   const lang = typeof scene?.lang === 'string' ? scene.lang : 'typescript';
   const baseSource =
@@ -68,34 +71,57 @@ export const CodeScene: React.FC<SceneRenderProps> = ({
 
   const hl = getLatestHighlight(activeDirectives);
   const highlightedLines = parseHighlightLines(hl);
+  const focusEval = evaluateFocusState(
+    activeDirectives,
+    frame,
+    fps,
+    zoomFocusTarget,
+  );
+  const marks = getActiveMarks(activeDirectives, frame, fps, brand);
+  const struckOp = getStruckOpacity(activeDirectives, 'code', frame, fps);
+
   const lines = fullCode.split('\n');
   const totalLines = lines.length;
   const maxLineLen = Math.max(1, ...lines.map((l) => l.length));
   const caretBlinkOn = Math.floor(frame / 10) % 2 === 0;
 
-  const hasBadges = activeDirectives.some((d) => d.payload.type === 'badge');
+  const clearance = computeStageClearance(segment, scene, isVertical, heroMode);
   const isShort = isVertical && !heroMode;
-  const enterP = enterSpring(frame, Math.round(segment.startS * fps), fps);
+  const enterP = enterSpringFast(frame, Math.round(segment.startS * fps), fps);
 
   const cardW = isShort
-    ? Math.min(976, width)
+    ? Math.min(980, width)
     : heroMode
       ? width - 24
-      : Math.min(1340, width - 100);
+      : Math.min(1380, width - 100);
   const fontSize = isShort
-    ? (maxLineLen > 44 ? 30 : maxLineLen > 41 ? 31 : maxLineLen > 38 ? 32 : 34)
+    ? maxLineLen > 44
+      ? 34
+      : maxLineLen > 38
+        ? 36
+        : 38
     : heroMode
       ? 18
-      : (maxLineLen > 64 ? 26 : 28);
+      : maxLineLen > 64
+        ? 28
+        : 32;
   const headerFontSize = isShort ? 34 : heroMode ? 16 : 26;
   const lineNumberFontSize = isShort ? 34 : heroMode ? 16 : 26;
-  const availH = height - (hasBadges ? (isShort ? 90 : 60) : 12);
+  const availH = Math.max(
+    240,
+    height - clearance.topReserve - clearance.bottomReserve - 16,
+  );
   const lineStep = Math.round(fontSize * 1.45) + 7;
   const maxStaticLines = isShort
     ? Math.max(6, Math.floor((availH - 120) / lineStep))
     : heroMode
       ? 9
       : undefined;
+
+  const dimLineOpacity =
+    highlightedLines.size > 0
+      ? focusEval.opacityFor('__other__')
+      : DIM.textOpacity;
 
   return (
     <div
@@ -106,18 +132,11 @@ export const CodeScene: React.FC<SceneRenderProps> = ({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        paddingTop: hasBadges ? (isShort ? 84 : heroMode ? 48 : 58) : 0,
+        paddingTop: clearance.topReserve,
+        paddingBottom: clearance.bottomReserve,
         boxSizing: 'border-box',
       }}
     >
-      <SceneBadges
-        directives={activeDirectives}
-        frame={frame}
-        fps={fps}
-        brand={brand}
-        isVertical={isVertical}
-        heroMode={heroMode}
-      />
       <div style={{ width: cardW }}>
         <CodeCard
           code={fullCode}
@@ -125,15 +144,20 @@ export const CodeScene: React.FC<SceneRenderProps> = ({
           brand={brand}
           title={typeof scene?.title === 'string' ? scene.title : undefined}
           highlightedLines={highlightedLines}
+          dimLineOpacity={dimLineOpacity}
+          marks={marks}
           typingCaretLine={totalLines}
           showCaret={typedAdditions.length > 0 && (isTyping || caretBlinkOn)}
           caretBlinkOn={caretBlinkOn}
+          focusRingProgress={
+            hl && highlightedLines.size === 0 ? focusEval.ringFor('code') : undefined
+          }
           fontSize={fontSize}
           headerFontSize={headerFontSize}
           lineNumberFontSize={lineNumberFontSize}
           maxLines={typedAdditions.length === 0 ? maxStaticLines : undefined}
           scale={0.92 + 0.08 * enterP}
-          opacity={enterP}
+          opacity={enterP * struckOp}
         />
       </div>
     </div>

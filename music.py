@@ -1,79 +1,62 @@
-"""Music beds: real cinematic tracks under the narration instead of a synthesized pad.
+"""Music beds: real, calm tracks under the narration instead of a synthesized pad.
 
-Tracks are Scott Buckley's Creative Commons library (CC BY 4.0: free for monetized videos when credited).
-His Smart Content ID looks for "Scott Buckley" in the description, so every video that uses a track gets
-`credit()` appended to its description. The MP3s are not in git: CI runs `python music.py fetch` (cached).
-Drop any other licensed MP3 into music/<mood>/ and it joins the pool (no credit line is added for those).
+Tracks are by Kevin MacLeod (incompetech.com), CC BY 4.0: free for monetized videos when credited. Every video that
+uses a track gets `credit()` appended to its description. Chosen 2026-12-10 for staying out of the
+way of fast speech.
+The MP3s are not in git: CI runs `python music.py fetch` (cached). Drop any other licensed MP3 into music/<mood>/ and
+it joins the pool (no credit line is added for those).
 
-Ported from lorevid. `bed()` cuts the track's most energetic stretch and levels it relative to the narration."""
+`bed()` cuts the track's most energetic stretch and levels it relative to the narration."""
 import glob
 import os
 import random
 import re
 import subprocess
 import sys
+from urllib.parse import quote
 
 import numpy as np
 
-BASE = "https://www.scottbuckley.com.au/library/wp-content/uploads/"
-CREDIT = "{title} by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au"
+BASE = "https://incompetech.com/music/royalty-free/mp3-royaltyfree/"
+CREDIT = ('"{title}" Kevin MacLeod (incompetech.com)\n'
+          "Licensed under Creative Commons: By Attribution 4.0 License\n"
+          "http://creativecommons.org/licenses/by/4.0/")
 
-# file, upload path, title, moods. Tech explainers (ByteByteGo, Core Dumped) keep a soft, steady bed far under the
-# voice; the anime channel's epic/hype cues would fight the narration, so only the calmer tracks are kept here.
-# moods: focus (default explainer), drive (upbeat, comparisons/speed), tension (bugs, outages, security)
+# file (same name on the server), title, moods
+# moods: focus (default explainer), drive (comparisons/speed), tension (bugs, outages, security).
+# No energetic candidate sat cleanly under speech, so Crypto also covers drive until a better CC BY track is found.
 TRACKS = [
-    ("Origami.mp3", "2025/10/", "Origami", ["focus"]),
-    ("Phoenix2026.mp3", "2026/03/", "Phoenix", ["focus"]),
-    ("EchoesOfHome.mp3", "2025/05/", "Echoes Of Home", ["focus"]),
-    ("Convergence.mp3", "2026/04/", "Convergence", ["drive"]),
-    ("BornOfTheSky.mp3", "2025/08/", "Born Of The Sky", ["drive"]),
-    ("EyesInTheVoid.mp3", "2025/06/", "Eyes In The Void", ["tension"]),
-    ("Penumbra.mp3", "2025/07/", "Penumbra", ["tension"]),
+    ("Ambiment.mp3", "Ambiment", ["focus"]),
+    ("Floating Cities.mp3", "Floating Cities", ["focus"]),
+    ("Late Night Radio.mp3", "Late Night Radio", ["focus"]),
+    ("Crypto.mp3", "Crypto", ["drive", "tension"]),
 ]
 MOODS = ["focus", "drive", "tension"]
 REPO_DIR = os.path.abspath(os.path.dirname(__file__))
 LIB = os.path.join(REPO_DIR, "music", "library")
-BED_BELOW_VOICE = {"short": 12.0, "long": 18.0}  # dB under the narration; explainers keep music barely there (lorevid ran 9/13)
-
-
-def _library_urls():
-    try:
-        html = subprocess.run(["curl", "-fsSL", "--max-time", "60", "https://www.scottbuckley.com.au/library/"],
-                              stdout=subprocess.PIPE, check=True).stdout.decode(errors="replace")
-        return {u.rsplit("/", 1)[-1]: u for u in re.findall(r"https?://[^\"']+?\.mp3", html)}
-    except Exception as e:
-        print(f"  music: library page unavailable ({e})")
-        return {}
+# dB under the narration. Tech explainers usually sit 14-22 dB below speech.
+BED_BELOW_VOICE = {"short": 15.0, "long": 20.0}
 
 
 def fetch():
     """Download any missing track into music/library/. Never fails the build: missing tracks fall back."""
     os.makedirs(LIB, exist_ok=True)
-    found = None
-    for name, path, _, _ in TRACKS:
+    for name, _, _ in TRACKS:
         dest = os.path.join(LIB, name)
         if os.path.exists(dest) and os.path.getsize(dest) > 100_000:
             continue
-        urls = [BASE + path + name]
-        for attempt in range(2):
-            for u in urls:
-                # curl, not urllib: the site's firewall answers urllib's request with HTTP 406
-                p = subprocess.run(["curl", "-fsSL", "--retry", "3", "--max-time", "300", u],
-                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-                if p.returncode:
-                    print(f"  music: {name} failed from {u} ({p.stderr.decode(errors='replace').strip()})")
-                    continue
-                data = p.stdout
-                if len(data) > 100_000:
-                    with open(dest, "wb") as f:
-                        f.write(data)
-                    print(f"  music: {name} ({len(data) // 1_000_000} MB)")
-                    break
-            if os.path.exists(dest):
+        part = dest + ".part"                    # the server is slow (Ambiment is 55 MB): resume, never keep a cut file
+        ok = False
+        for _ in range(4):
+            p = subprocess.run(["curl", "-fsSL", "-C", "-", "--max-time", "600", "-o", part, BASE + quote(name)],
+                               stderr=subprocess.PIPE)
+            if p.returncode == 0:
+                ok = True
                 break
-            if found is None:                      # the file moved: look it up on the library page
-                found = _library_urls()
-            urls = [found[name]] if name in found else []
+            print(f"  music: {name}: {p.stderr.decode(errors='replace').strip()}")
+        if ok and os.path.getsize(part) > 100_000:
+            os.replace(part, dest)
+            print(f"  music: {name} ({os.path.getsize(dest) // 1_000_000} MB)")
     have = [n for n, *_ in TRACKS if os.path.exists(os.path.join(LIB, n))]
     print(f"music library: {len(have)}/{len(TRACKS)} tracks")
     return have
@@ -81,7 +64,7 @@ def fetch():
 
 def candidates(mood):
     """Library tracks tagged with the mood, plus any MP3 dropped into music/<mood>/."""
-    out = [os.path.join(LIB, n) for n, _, _, moods in TRACKS
+    out = [os.path.join(LIB, n) for n, _, moods in TRACKS
            if mood in moods and os.path.exists(os.path.join(LIB, n))]
     out += glob.glob(os.path.join(REPO_DIR, "music", mood, "*.mp3"))
     if not out:   # unknown or empty mood: any track beats a synthesized pad
@@ -91,8 +74,9 @@ def candidates(mood):
 
 
 def credit(paths):
-    titles = {n: t for n, _, t, _ in TRACKS}
-    lines = [CREDIT.format(title=titles[os.path.basename(p)]) for p in paths if os.path.basename(p) in titles]
+    titles = {n: t for n, t, _ in TRACKS}
+    names = dict.fromkeys(os.path.basename(p) for p in paths)   # a looped track is credited once
+    lines = [CREDIT.format(title=titles[n]) for n in names if n in titles]
     return ("Music: " + "\n".join(lines)) if lines else ""
 
 

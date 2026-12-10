@@ -2,6 +2,7 @@ import React from 'react';
 import { BrandPalette, FONT_MONO, cyanGlow, hexToRgba } from '../theme';
 import { clamp01 } from '../timeline';
 import { LockIcon } from './Icons';
+import { MarkState } from './StageOverlays';
 
 export type SequenceEvent =
   | {
@@ -27,6 +28,8 @@ interface LifelineEventsProps {
   bottomY: number;
   brand: BrandPalette;
   highlightedActorIdx?: number | null;
+  dimLineOpacity?: number;
+  marks?: MarkState[];
   labelFontSize?: number;
   lockFontSize?: number;
 }
@@ -38,6 +41,8 @@ export const LifelineOverlay: React.FC<LifelineEventsProps> = ({
   bottomY,
   brand,
   highlightedActorIdx,
+  dimLineOpacity = 0.35,
+  marks = [],
   labelFontSize = 26,
   lockFontSize = 26,
 }) => {
@@ -98,7 +103,7 @@ export const LifelineOverlay: React.FC<LifelineEventsProps> = ({
             y1={topY - 24}
             x2={x}
             y2={bottomY}
-            stroke={dimmed ? hexToRgba(brand.mute, 0.35) : hexToRgba(brand.blue, 0.6)}
+            stroke={dimmed ? hexToRgba(brand.mute, dimLineOpacity) : hexToRgba(brand.blue, 0.6)}
             strokeWidth={isLarge ? 3.5 : 2.5}
             strokeDasharray="10 8"
           />
@@ -184,8 +189,8 @@ export const LifelineOverlay: React.FC<LifelineEventsProps> = ({
         const label = ev.label?.trim();
         const labelW = label
           ? Math.max(
-              Math.round(labelFontSize * 3.1),
-              Math.round(label.length * labelFontSize * 0.64 + labelFontSize * 1.4),
+              Math.round(labelFontSize * 2.9),
+              Math.round(label.length * labelFontSize * 0.6 + labelFontSize * 1.15),
             )
           : 0;
         const isLockedRow = lockY !== null && i > lockIdx;
@@ -245,18 +250,45 @@ export const LifelineOverlay: React.FC<LifelineEventsProps> = ({
                     </div>
                   </foreignObject>
                 )}
-                <text
-                  x={isLockedRow ? Math.round(lockExtraW * 0.42) : 0}
-                  y={0}
-                  dominantBaseline="central"
-                  textAnchor="middle"
-                  fontFamily={FONT_MONO}
-                  fontWeight={700}
-                  fontSize={labelFontSize}
-                  fill={ev.isLatest ? brand.cyan : brand.ink}
-                >
-                  {label}
-                </text>
+                {label && (() => {
+                  const lowLbl = label.toLowerCase();
+                  const hit = marks.find((m) => {
+                    const tok = (m.token ?? m.target).trim().toLowerCase();
+                    return tok.length > 0 && lowLbl.includes(tok);
+                  });
+                  return (
+                    <>
+                      {hit && hit.wipeProgress > 0.01 && (
+                        <rect
+                          x={-totalPillW / 2 + 8}
+                          y={-arrowPillH / 2 + 5}
+                          width={(totalPillW - 16) * clamp01(hit.wipeProgress)}
+                          height={arrowPillH - 10}
+                          rx={Math.max(4, (arrowPillH - 10) / 2)}
+                          fill={hexToRgba(hit.color, 0.85 * hit.opacity)}
+                        />
+                      )}
+                      <text
+                        x={isLockedRow ? Math.round(lockExtraW * 0.42) : 0}
+                        y={0}
+                        dominantBaseline="central"
+                        textAnchor="middle"
+                        fontFamily={FONT_MONO}
+                        fontWeight={700}
+                        fontSize={labelFontSize}
+                        fill={
+                          hit && hit.wipeProgress > 0.35 && hit.opacity > 0.45
+                            ? brand.bg0
+                            : ev.isLatest
+                              ? brand.cyan
+                              : brand.ink
+                        }
+                      >
+                        {label}
+                      </text>
+                    </>
+                  );
+                })()}
               </g>
             )}
           </g>

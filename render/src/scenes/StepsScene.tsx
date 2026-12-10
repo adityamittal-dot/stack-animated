@@ -1,17 +1,23 @@
 import React from 'react';
 import {
+  MarkedText,
+  getActiveMarks,
+  getStruckOpacity,
+} from '../components/StageOverlays';
+import {
   FONT_MONO,
   FONT_SANS,
   RADII,
-  cyanGlow,
+  focusGlow,
   hexToRgba,
 } from '../theme';
-import { enterSpring } from '../timeline';
+import { enterSpringFast } from '../timeline';
 import {
-  SceneBadges,
   SceneRenderProps,
+  evaluateFocusState,
   getLatestHighlight,
 } from './SceneTypes';
+import { computeStageClearance } from './sceneLayout';
 
 export const StepsScene: React.FC<SceneRenderProps> = ({
   segment,
@@ -24,12 +30,28 @@ export const StepsScene: React.FC<SceneRenderProps> = ({
   brand,
   isVertical,
   heroMode = false,
+  zoomFocusTarget = null,
 }) => {
   const title = typeof scene?.title === 'string' ? scene.title : '';
-  const steps = activeDirectives.filter(
-    (d): d is typeof d & { payload: { type: 'step'; text: string } } =>
-      d.payload.type === 'step',
-  );
+  const staticSteps = Array.isArray(scene?.steps)
+    ? scene.steps.map((text, idx) => ({
+        id: `static-step-${idx}`,
+        text: String(text),
+        startS: segment.startS,
+      }))
+    : [];
+  const dynamicSteps = activeDirectives
+    .filter(
+      (d): d is typeof d & { payload: { type: 'step'; text: string } } =>
+        d.payload.type === 'step',
+    )
+    .map((d) => ({
+      id: d.id,
+      text: d.payload.text,
+      startS: d.startS,
+    }));
+
+  const steps = [...staticSteps, ...dynamicSteps];
 
   const hl = getLatestHighlight(activeDirectives)?.toLowerCase() ?? null;
   let hlIdx: number | null = null;
@@ -39,32 +61,40 @@ export const StepsScene: React.FC<SceneRenderProps> = ({
       const n = Number(m[1]);
       hlIdx = n > 0 ? n - 1 : 0;
     } else {
-      const found = steps.findIndex((s) =>
-        s.payload.text.toLowerCase().includes(hl),
-      );
+      const found = steps.findIndex((s) => s.text.toLowerCase().includes(hl));
       if (found >= 0) hlIdx = found;
     }
   }
 
-  const hasBadges = activeDirectives.some((d) => d.payload.type === 'badge');
+  const focusEval = evaluateFocusState(
+    activeDirectives,
+    frame,
+    fps,
+    zoomFocusTarget,
+  );
+  const marks = getActiveMarks(activeDirectives, frame, fps, brand);
+
+  const clearance = computeStageClearance(segment, scene, isVertical, heroMode);
   const isShort = isVertical && !heroMode;
-  const enterP = enterSpring(frame, Math.round(segment.startS * fps), fps);
+  const enterP = enterSpringFast(frame, Math.round(segment.startS * fps), fps);
 
   const cardW = isShort
-    ? Math.min(976, width)
+    ? Math.min(980, width)
     : heroMode
       ? width - 36
-      : Math.min(1320, width - 120);
+      : Math.min(1340, width - 120);
   const dense = isShort && steps.length >= 5;
-  const titleFontSize = isShort ? (dense ? 42 : 48) : heroMode ? 24 : 42;
-  const numBoxSize = isShort ? (dense ? 64 : 74) : heroMode ? 42 : 60;
-  const numFontSize = isShort ? 34 : heroMode ? 18 : 26;
-  const stepFontSize = isShort ? (dense ? 34 : 38) : heroMode ? 20 : 30;
+  const titleFontSize = isShort ? (dense ? 46 : 52) : heroMode ? 24 : 44;
+  const numBoxSize = isShort ? (dense ? 66 : 78) : heroMode ? 42 : 62;
+  const numFontSize = isShort ? 36 : heroMode ? 18 : 28;
+  const stepFontSize = isShort ? (dense ? 36 : 42) : heroMode ? 20 : 32;
   const cardPad = isShort
-    ? (dense ? '16px 20px' : '22px 24px')
+    ? dense
+      ? '18px 22px'
+      : '24px 26px'
     : heroMode
       ? '12px 16px'
-      : '20px 26px';
+      : '22px 28px';
   const listGap = isShort ? (dense ? 14 : 22) : heroMode ? 12 : 18;
 
   return (
@@ -77,20 +107,12 @@ export const StepsScene: React.FC<SceneRenderProps> = ({
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        paddingTop: hasBadges ? (isShort ? 84 : heroMode ? 48 : 58) : 0,
+        paddingTop: clearance.topReserve,
+        paddingBottom: clearance.bottomReserve,
         boxSizing: 'border-box',
         opacity: enterP,
       }}
     >
-      <SceneBadges
-        directives={activeDirectives}
-        frame={frame}
-        fps={fps}
-        brand={brand}
-        isVertical={isVertical}
-        heroMode={heroMode}
-      />
-
       <div
         style={{
           width: cardW,
@@ -99,7 +121,7 @@ export const StepsScene: React.FC<SceneRenderProps> = ({
           gap: listGap,
         }}
       >
-        {title && (
+        {(title || steps.length === 0) && (
           <div
             style={{
               fontFamily: FONT_MONO,
@@ -111,14 +133,21 @@ export const StepsScene: React.FC<SceneRenderProps> = ({
               textWrap: 'balance',
             }}
           >
-            {title}
+            {title || 'Steps'}
           </div>
         )}
 
         {steps.map((st, idx) => {
-          const p = enterSpring(frame, Math.round(st.startS * fps), fps);
+          const p = enterSpringFast(frame, Math.round(st.startS * fps), fps);
           const isHl = hlIdx === idx;
-          const dimmed = hlIdx !== null && !isHl;
+          const dimOp =
+            hlIdx !== null
+              ? isHl
+                ? 1
+                : focusEval.opacityFor('__other__')
+              : 1;
+          const ringP = isHl ? Math.max(0.5, focusEval.ringFor(`step${idx + 1}`)) : 0;
+          const struckOp = getStruckOpacity(activeDirectives, `step${idx + 1}`, frame, fps);
 
           return (
             <div
@@ -131,9 +160,9 @@ export const StepsScene: React.FC<SceneRenderProps> = ({
                 borderRadius: RADII.card,
                 backgroundColor: brand.surface,
                 border: `2.5px solid ${isHl ? brand.cyan : brand.border}`,
-                boxShadow: isHl ? cyanGlow(0.85) : undefined,
-                opacity: p * (dimmed ? 0.45 : 1),
-                transform: `translateX(${(1 - p) * 28}px) scale(${0.95 + 0.05 * p})`,
+                boxShadow: isHl ? focusGlow(ringP) : undefined,
+                opacity: p * dimOp * struckOp,
+                transform: `translateX(${(1 - p) * 28}px) scale(${(0.95 + 0.05 * p) * (isHl ? 1.03 : 1)})`,
               }}
             >
               <div
@@ -165,7 +194,12 @@ export const StepsScene: React.FC<SceneRenderProps> = ({
                   color: brand.ink,
                 }}
               >
-                {st.payload.text}
+                <MarkedText
+                  text={st.text}
+                  marks={marks}
+                  brand={brand}
+                  defaultColor={brand.ink}
+                />
               </div>
             </div>
           );

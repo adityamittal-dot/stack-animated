@@ -7,3 +7,8 @@ out/
 media/
 output/
 music/library/
+# private planning and research notes
+docs/*
+!docs/CHANNEL.md
+research/*
+!research/remotion_spec.md

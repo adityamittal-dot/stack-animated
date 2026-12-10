@@ -1,6 +1,6 @@
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
-import { BrandPalette, FONT_MONO, RADII, cyanGlow, hexToRgba } from '../theme';
+import { BrandPalette, EASE, FONT_MONO, RADII, cyanGlow, hexToRgba } from '../theme';
 import {
   Chapter,
   Timeline,
@@ -9,6 +9,7 @@ import {
   enterSpring,
   fadeOutAlpha,
 } from '../timeline';
+import { TitleBar } from './TitleBar';
 
 interface WordChunk {
   start: number;
@@ -68,44 +69,48 @@ function buildChunks(words: WordTiming[], lineEnd: number): WordChunk[] {
 export const Wordmark: React.FC<{
   brand: BrandPalette;
   isShort: boolean;
-}> = ({ brand, isShort }) => (
-  <div
-    style={{
-      position: 'absolute',
-      top: isShort ? 24 : 26,
-      left: isShort ? 0 : 48,
-      right: isShort ? 0 : undefined,
-      display: 'flex',
-      justifyContent: isShort ? 'center' : 'flex-start',
-      alignItems: 'center',
-      gap: 12,
-      opacity: isShort ? 0.36 : 0.4,
-      pointerEvents: 'none',
-    }}
-  >
-    <svg width={isShort ? 26 : 22} height={isShort ? 26 : 22} viewBox="0 0 24 24" fill="none">
-      <polygon points="12,2 22,7 12,12 2,7" fill={brand.cyan} />
-      <polygon points="12,8 22,13 12,18 2,13" fill={brand.blue} opacity="0.85" />
-      <polygon points="12,14 22,19 12,24 2,19" fill={brand.violet} opacity="0.7" />
-    </svg>
-    <span
+}> = ({ brand, isShort }) => {
+  const { width } = useVideoConfig();
+  return (
+    <div
       style={{
-        fontFamily: FONT_MONO,
-        fontWeight: 700,
-        fontSize: isShort ? 34 : 26,
-        letterSpacing: isShort ? '0.1em' : '0.12em',
-        color: brand.mute,
+        position: 'absolute',
+        top: isShort ? 20 : 14,
+        left: isShort ? 0 : Math.round(width * 0.04),
+        right: isShort ? 0 : undefined,
+        display: 'flex',
+        justifyContent: isShort ? 'center' : 'flex-start',
+        alignItems: 'center',
+        gap: 10,
+        opacity: isShort ? 0.36 : 0.4,
+        pointerEvents: 'none',
       }}
     >
-      STACK ANIMATED
-    </span>
-  </div>
-);
+      <svg width={isShort ? 26 : 20} height={isShort ? 26 : 20} viewBox="0 0 24 24" fill="none">
+        <polygon points="12,2 22,7 12,12 2,7" fill={brand.cyan} />
+        <polygon points="12,8 22,13 12,18 2,13" fill={brand.blue} opacity="0.85" />
+        <polygon points="12,14 22,19 12,24 2,19" fill={brand.violet} opacity="0.7" />
+      </svg>
+      <span
+        style={{
+          fontFamily: FONT_MONO,
+          fontWeight: 700,
+          fontSize: isShort ? 34 : 20,
+          letterSpacing: isShort ? '0.1em' : '0.12em',
+          color: brand.mute,
+        }}
+      >
+        STACK ANIMATED
+      </span>
+    </div>
+  );
+};
 
 export const HookHeadline: React.FC<{
   text: string;
   brand: BrandPalette;
-}> = ({ text, brand }) => {
+  hasTitleBar?: boolean;
+}> = ({ text, brand, hasTitleBar = false }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const maxFrames = Math.round(2.6 * fps);
@@ -119,7 +124,6 @@ export const HookHeadline: React.FC<{
   const alpha = clamp01(s * out);
   const scale = 0.9 + 0.1 * s;
 
-  // Split into two balanced lines if there are two sentences (e.g. "You press Enter. Then what?")
   const sentenceMatch = text.trim().match(/^(.+?[.!?])\s+(.+)$/);
   const line1 = sentenceMatch?.[1];
   const line2 = sentenceMatch?.[2];
@@ -128,9 +132,9 @@ export const HookHeadline: React.FC<{
     <div
       style={{
         position: 'absolute',
-        top: 72,
-        left: 48,
-        right: 48,
+        top: hasTitleBar ? 156 : 72,
+        left: 44,
+        right: 44,
         display: 'flex',
         justifyContent: 'center',
         pointerEvents: 'none',
@@ -140,12 +144,12 @@ export const HookHeadline: React.FC<{
     >
       <div
         style={{
-          padding: '8px 20px',
+          padding: '6px 18px',
           textAlign: 'center',
           fontFamily: FONT_MONO,
           fontWeight: 800,
-          fontSize: 52,
-          lineHeight: 1.14,
+          fontSize: hasTitleBar ? 46 : 52,
+          lineHeight: 1.12,
           letterSpacing: '-0.02em',
           color: brand.ink,
           textWrap: 'balance',
@@ -197,8 +201,8 @@ export const ShortCaptions: React.FC<{
   }
 
   const chunkStartFrame = Math.round(activeChunk.start * fps);
-  const pop = enterSpring(frame, chunkStartFrame, fps);
-  const scale = 0.95 + 0.05 * pop;
+  const popT = clamp01((frame - chunkStartFrame) / 5);
+  const scale = 1.15 - 0.15 * EASE.out(popT);
 
   return (
     <div
@@ -275,7 +279,7 @@ export const EndPill: React.FC<{
     <div
       style={{
         position: 'absolute',
-        bottom: isShort ? 150 : 48,
+        bottom: isShort ? 310 : 48,
         left: 48,
         right: 48,
         display: 'flex',
@@ -383,14 +387,20 @@ export const ChapterLowerThird: React.FC<{
 export const Overlays: React.FC<{
   timeline: Timeline;
   brand: BrandPalette;
-}> = ({ timeline, brand }) => {
+  hasInitialTitle?: boolean;
+}> = ({ timeline, brand, hasInitialTitle = false }) => {
   const isShort = timeline.format === 'short';
 
   return (
     <AbsoluteFill style={{ pointerEvents: 'none' }}>
       <Wordmark brand={brand} isShort={isShort} />
+      <TitleBar timeline={timeline} brand={brand} />
       {isShort && timeline.hook_text && (
-        <HookHeadline text={timeline.hook_text} brand={brand} />
+        <HookHeadline
+          text={timeline.hook_text}
+          brand={brand}
+          hasTitleBar={hasInitialTitle}
+        />
       )}
       {isShort && <ShortCaptions timeline={timeline} brand={brand} />}
       {!isShort && timeline.chapters && timeline.chapters.length > 0 && (
