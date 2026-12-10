@@ -168,6 +168,19 @@ def _get_or_create_playlist(yt, title):
     return pl_id
 
 
+def add_to_playlist(yt, pl_id, vid, tries=4):
+    """Add the video. A playlist created seconds ago answers 409 for a while, so wait and try again."""
+    for n in range(tries):
+        try:
+            yt.playlistItems().insert(part="snippet", body={"snippet": {
+                "playlistId": pl_id, "resourceId": {"kind": "youtube#video", "videoId": vid}}}).execute()
+            return
+        except HttpError as e:
+            if n == tries - 1 or e.resp.status not in (404, 409, 500, 503):
+                raise
+            time.sleep(10 * (n + 1))
+
+
 def existing(yt, title):
     """Video id if the channel's last 50 uploads already have this exact title (so a retry never re-uploads). ~2 quota units."""
     try:
@@ -332,18 +345,7 @@ def _upload_with_client(
     if playlist:
         try:
             pl_id = _get_or_create_playlist(yt, playlist)
-            yt.playlistItems().insert(
-                part="snippet",
-                body={
-                    "snippet": {
-                        "playlistId": pl_id,
-                        "resourceId": {
-                            "kind": "youtube#video",
-                            "videoId": vid,
-                        },
-                    }
-                },
-            ).execute()
+            add_to_playlist(yt, pl_id, vid)
         except Exception as e:
             print(f"  playlist skipped ({e})")
 
