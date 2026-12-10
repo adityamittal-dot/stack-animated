@@ -1,0 +1,326 @@
+{
+ "id": "2026-12-17-S1",
+ "format": "short",
+ "title": "Why Does WHERE col != 'foo' Drop NULL Rows in SQL?",
+ "topic": "SQL three-valued logic: a comparison with NULL yields UNKNOWN, and WHERE discards both FALSE and UNKNOWN rows",
+ "playlist": "Databases",
+ "music_mood": "drive",
+ "hook_text": "One row has no email. The filter drops it.",
+ "description": "Why WHERE email != 'ada@example.com' drops rows with NULL email in PostgreSQL 17: a comparison with NULL yields UNKNOWN, and WHERE keeps only rows whose condition is TRUE. The fix is IS DISTINCT FROM or an explicit IS NULL branch. Sources: PostgreSQL 17 Documentation Section 9.1 (Logical Operators), Section 9.2 (Comparison Functions and Operators), and Section 7.2.2 (The WHERE Clause).",
+ "tags": [
+  "sql null",
+  "postgresql",
+  "three-valued logic",
+  "where clause",
+  "sql tutorial",
+  "null comparison",
+  "is distinct from",
+  "database",
+  "postgres",
+  "software engineering"
+ ],
+ "hashtags": [
+  "#sql",
+  "#postgresql",
+  "#databases"
+ ],
+ "comment": "Have you been bitten by a NULL filter? Next Short looks at joins and NULLs.",
+ "related_long": null,
+ "sources": [
+  "https://www.postgresql.org/docs/17/functions-logical.html",
+  "https://www.postgresql.org/docs/17/functions-comparison.html",
+  "https://www.postgresql.org/docs/17/queries-table-expressions.html"
+ ],
+ "scenes": {
+  "users": {
+   "kind": "table",
+   "columns": [
+    "id",
+    "email"
+   ]
+  },
+  "logic": {
+   "kind": "steps",
+   "title": "Truth Values"
+  },
+  "result": {
+   "kind": "table",
+   "columns": [
+    "id",
+    "email"
+   ]
+  },
+  "result_eq": {
+   "kind": "table",
+   "columns": [
+    "id",
+    "email"
+   ]
+  },
+  "fix": {
+   "kind": "code",
+   "lang": "sql",
+   "source": "SELECT id, email\nFROM users\nWHERE email IS DISTINCT FROM 'ada@example.com';"
+  },
+  "fix_ornull": {
+   "kind": "code",
+   "lang": "sql",
+   "source": "SELECT id, email\nFROM users\nWHERE email <> 'ada@example.com'\n   OR email IS NULL;"
+  },
+  "outro": {
+   "kind": "title",
+   "text": "Dropped, Not False",
+   "sub": "UNKNOWN is not FALSE"
+  }
+ },
+ "lines": [
+  {
+   "text": "Three users. One has no email. This filter returns only one of them.",
+   "scene": "users",
+   "do": [
+    "title: The *NULL* Trap @word=Three",
+    "row: 1 | ada@example.com @word=Three",
+    "row: 2 | bob@example.com @word=users.",
+    "row: 3 | NULL @word=One",
+    "highlight: row3 @word=email."
+   ],
+   "delivery": "punch",
+   "sfx": [
+    "tick@0.4",
+    "pop@1.4"
+   ]
+  },
+  {
+   "text": "The query asks for every email that is not ada@example.com.",
+   "scene": "users",
+   "do": [
+    "badge: WHERE email != 'ada@example.com' @word=query",
+    "focus: row3 @word=email",
+    "label: filter starts @word=not"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Ada is excluded. Bob matches. The third row vanishes.",
+   "scene": "users",
+   "do": [
+    "highlight: row1 @word=Ada",
+    "highlight: row2 @word=Bob",
+    "highlight: row3 @word=third",
+    "label: one row left @word=vanishes."
+   ],
+   "delivery": "normal",
+   "sfx": [
+    "tick@0.4",
+    "tick@1.4"
+   ]
+  },
+  {
+   "text": "That row's email is NULL, which means the value is unknown.",
+   "scene": "logic",
+   "do": [
+    "title: Three *Values* @word=That",
+    "step: NULL != target -> UNKNOWN @word=NULL,",
+    "badge: not FALSE @word=unknown."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "SQL compares NULL with the string, and the result is not false.",
+   "scene": "logic",
+   "do": [
+    "mark: UNKNOWN color=amber @word=SQL",
+    "label: three-valued logic @word=result",
+    "badge: result is not FALSE @word=false."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "It is UNKNOWN, the third truth value in SQL's three-valued logic.",
+   "scene": "logic",
+   "do": [
+    "step: UNKNOWN is the third value @word=It",
+    "label: third value @word=third",
+    "badge: TRUE · FALSE · UNKNOWN @word=logic."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A WHERE clause keeps a row only when its condition is true.",
+   "scene": "logic",
+   "do": [
+    "step: TRUE -> row kept @word=WHERE",
+    "label: only TRUE survives @word=only",
+    "focus: all @word=true."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "UNKNOWN is not true, so the row is dropped.",
+   "scene": "logic",
+   "do": [
+    "step: FALSE or UNKNOWN -> dropped @word=UNKNOWN",
+    "label: row discarded @word=dropped.",
+    "badge: WHERE keeps TRUE only @word=true,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The check did not return false for NULL. It had no answer.",
+   "scene": "result",
+   "do": [
+    "title: The *Missing* Row @word=The",
+    "row: 2 | bob@example.com @word=return",
+    "label: ada and NULL gone @word=answer."
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "Flip the check to equals, and NULL still drops because NOT UNKNOWN stays UNKNOWN.",
+   "scene": "result_eq",
+   "do": [
+    "title: Flipping to *=* @word=Flip",
+    "row: 1 | ada@example.com @word=equals,",
+    "label: NULL still dropped @word=drops",
+    "badge: NOT UNKNOWN -> UNKNOWN @word=NOT"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Use IS DISTINCT FROM to compare NULL as a normal value.",
+   "scene": "fix",
+   "do": [
+    "title: The *Fix* @word=Use",
+    "highlight: L3 @word=DISTINCT",
+    "mark: L3:IS DISTINCT FROM @word=compare",
+    "label: null becomes comparable @word=value."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Or write OR email IS NULL when missing emails belong in the result.",
+   "scene": "fix_ornull",
+   "do": [
+    "title: Explicit *IS NULL* @word=Or",
+    "highlight: L4 @word=NULL",
+    "mark: L4:IS NULL @word=missing",
+    "label: explicit about missing @word=belong",
+    "badge: OR email IS NULL @word=result."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "NULL does not mean empty. It means your database has no answer.",
+   "scene": "fix_ornull",
+   "do": [
+    "title: Missing *Meaning* @word=NULL",
+    "label: unknown, not empty @word=empty.",
+    "badge: no answer @word=answer."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So a filter can drop a row even when the check is never false.",
+   "scene": "outro",
+   "do": [
+    "badge: dropped without FALSE @word=drop",
+    "label: only TRUE is kept @word=false."
+   ],
+   "delivery": "reveal",
+   "sfx": "ding"
+  }
+ ],
+ "claims": [
+  {
+   "line": 2,
+   "claim": "In PostgreSQL, != is an alias for the standard SQL <> (not equal) operator, converted at an early stage of parsing.",
+   "source": "https://www.postgresql.org/docs/17/functions-comparison.html",
+   "quote": "<> is the standard SQL notation for “not equal”. != is an alias, which is converted to <> at a very early stage of parsing."
+  },
+  {
+   "line": 3,
+   "claim": "Comparing NULL with !=/<> yields null (unknown), so WHERE discards the NULL row alongside the false row.",
+   "source": "https://www.postgresql.org/docs/17/functions-comparison.html",
+   "quote": "Ordinary comparison operators yield null (signifying “unknown”), not true or false, when either input is null. For example, 7 = NULL yields null, as does 7 <> NULL."
+  },
+  {
+   "line": 4,
+   "claim": "SQL has a three-valued logic system where null represents unknown.",
+   "source": "https://www.postgresql.org/docs/17/functions-logical.html",
+   "quote": "SQL uses a three-valued logic system with true, false, and null, which represents “unknown”."
+  },
+  {
+   "line": 5,
+   "claim": "A comparison with NULL yields null/UNKNOWN, not true or false.",
+   "source": "https://www.postgresql.org/docs/17/functions-comparison.html",
+   "quote": "Ordinary comparison operators yield null (signifying “unknown”), not true or false, when either input is null. For example, 7 = NULL yields null, as does 7 <> NULL."
+  },
+  {
+   "line": 6,
+   "claim": "UNKNOWN is the third truth value in SQL's three-valued logic.",
+   "source": "https://www.postgresql.org/docs/17/functions-logical.html",
+   "quote": "SQL uses a three-valued logic system with true, false, and null, which represents “unknown”."
+  },
+  {
+   "line": 7,
+   "claim": "WHERE keeps a row only when the condition is true.",
+   "source": "https://www.postgresql.org/docs/17/queries-table-expressions.html",
+   "quote": "If the result of the condition is true, the row is kept in the output table, otherwise (i.e., if the result is false or null) it is discarded."
+  },
+  {
+   "line": 8,
+   "claim": "A WHERE condition that is null/UNKNOWN causes the row to be discarded.",
+   "source": "https://www.postgresql.org/docs/17/queries-table-expressions.html",
+   "quote": "If the result of the condition is true, the row is kept in the output table, otherwise (i.e., if the result is false or null) it is discarded."
+  },
+  {
+   "line": 9,
+   "claim": "Ordinary comparison with NULL returns null (unknown) rather than false, and WHERE discards false or null.",
+   "source": "https://www.postgresql.org/docs/17/functions-comparison.html",
+   "quote": "Ordinary comparison operators yield null (signifying “unknown”), not true or false, when either input is null."
+  },
+  {
+   "line": 10,
+   "claim": "Both = and <> yield null/UNKNOWN on a NULL input (and NOT NULL yields NULL in SQL three-valued logic), so flipping = vs != still drops the NULL row.",
+   "source": "https://www.postgresql.org/docs/17/functions-comparison.html",
+   "quote": "Ordinary comparison operators yield null (signifying “unknown”), not true or false, when either input is null. For example, 7 = NULL yields null, as does 7 <> NULL."
+  },
+  {
+   "line": 11,
+   "claim": "IS DISTINCT FROM treats NULL like a normal comparable value; it is true when exactly one side is null.",
+   "source": "https://www.postgresql.org/docs/17/functions-comparison.html",
+   "quote": "For non-null inputs, IS DISTINCT FROM is the same as the <> operator. However, if both inputs are null it returns false, and if only one input is null it returns true."
+  },
+  {
+   "line": 11,
+   "claim": "IS DISTINCT FROM acts as though null were a normal data value rather than unknown.",
+   "source": "https://www.postgresql.org/docs/17/functions-comparison.html",
+   "quote": "Thus, these predicates effectively act as though null were a normal data value, rather than “unknown”."
+  },
+  {
+   "line": 12,
+   "claim": "IS NULL is the predicate for testing whether a value is null, and OR evaluates NULL OR TRUE to TRUE.",
+   "source": "https://www.postgresql.org/docs/17/functions-comparison.html",
+   "quote": "To check whether a value is or is not null, use the predicates:"
+  },
+  {
+   "line": 12,
+   "claim": "OR is commutative in SQL three-valued logic, where TRUE OR NULL evaluates to TRUE (so NULL OR TRUE is TRUE).",
+   "source": "https://www.postgresql.org/docs/17/functions-logical.html",
+   "quote": "The operators AND and OR are commutative, that is, you can switch the left and right operands without affecting the result."
+  },
+  {
+   "line": 13,
+   "claim": "NULL represents an unknown value, not an empty string.",
+   "source": "https://www.postgresql.org/docs/17/functions-comparison.html",
+   "quote": "(The null value represents an unknown value, and it is not known whether two unknown values are equal.)"
+  },
+  {
+   "line": 14,
+   "claim": "WHERE keeps a row only when the condition evaluates to true and discards both false and null (unknown).",
+   "source": "https://www.postgresql.org/docs/17/queries-table-expressions.html",
+   "quote": "If the result of the condition is true, the row is kept in the output table, otherwise (i.e., if the result is false or null) it is discarded."
+  }
+ ]
+}
