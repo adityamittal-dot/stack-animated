@@ -101,7 +101,7 @@ export const Thumbnail: React.FC<TimelineProps> = (timeline) => {
     segments.find((s) => s.scene && s.scene.kind !== 'title') ??
     segments[0];
 
-  const { words, accentIndex } = pickThumbnailWords(timeline.title ?? '');
+  const { words, accentIndex } = pickThumbnailWords(timeline.thumbnail?.text || timeline.title || '');
   // Group tiny 1-2 char articles/prepositions with the previous word so they never sit alone on a line
   const lines: Array<{ text: string; isCyan: boolean }> = [];
   words.forEach((w, idx) => {
@@ -116,7 +116,7 @@ export const Thumbnail: React.FC<TimelineProps> = (timeline) => {
   });
 
   const maxLineLen = Math.max(...lines.map((l) => l.text.length), 4);
-  const titleFontSize = Math.min(118, Math.max(66, Math.floor(660 / Math.max(4.5, maxLineLen * 0.66))));
+  const titleFontSize = Math.min(118, Math.max(48, Math.floor(500 / (maxLineLen * 0.58))));
 
   return (
     <AbsoluteFill style={{ backgroundColor: brand.bg0, overflow: 'hidden' }}>

@@ -123,7 +123,7 @@ def write_timeline(script, lines, total, work):
                 for c in script.get("chapters", []) if c.get("line", -1) < len(lines)]
     tl = {"id": script["id"], "format": fmt, "fps": FPS, "width": w, "height": h, "duration": round(total, 3),
           "frames": int(round(total * FPS)), "brand": BRAND, "title": script.get("title", ""),
-          "hook_text": script.get("hook_text"), "end_text": script.get("end_text"),
+          "thumbnail": script.get("thumbnail"), "hook_text": script.get("hook_text"), "end_text": script.get("end_text"),
           "scenes": script.get("scenes", {}), "chapters": chapters, "lines": lines}
     path = os.path.join(work, "timeline.json")
     with open(path, "w", encoding="utf-8") as f:

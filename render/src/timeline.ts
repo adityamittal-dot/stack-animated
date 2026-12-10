@@ -63,6 +63,7 @@ export interface Timeline {
   brand: BrandInput;
   hook_text?: string | null;
   end_text?: string | null;
+  thumbnail?: { text?: string | null } | null;
   scenes: Record<string, SceneDef>;
   chapters: Chapter[];
   lines: TimelineLine[];
