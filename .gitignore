@@ -12,3 +12,4 @@ docs/*
 !docs/CHANNEL.md
 research/*
 !research/remotion_spec.md
+drafts/

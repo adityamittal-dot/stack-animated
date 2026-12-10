@@ -402,6 +402,8 @@ def check(path, use_timeline=True):
             errs.append("a Short cut from a long (-Ls#) needs related_long")
 
     notes = os.path.join(REPO_DIR, "notes", f"{sid}.md")
+    if not os.path.exists(notes):        # a draft keeps its notes next to it
+        notes = os.path.splitext(path)[0] + ".md"
     if not os.path.exists(notes):
         errs.append(f"notes not found: notes/{sid}.md (needs ## Sources and ## Fact check)")
     else:
