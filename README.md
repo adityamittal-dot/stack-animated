@@ -11,4 +11,5 @@ Animated explainers on system design, networking, databases, algorithms and deve
   (`render/`, Remotion) -> music and SFX mix (`music.py`, `mix.py`) -> YouTube upload (`upload.py`).
   `validate_script.py` gates scripts; `.github/workflows/render.yml` renders and publishes on a schedule.
 - `examples/` and `notes/`: the first Short and its sources and fact check.
-- Planning and research notes are kept out of this repo.
+- Planning, writer guide and market research are private. On the maintainer's machine they live in
+  `~/stack-animated-research/notes/` (start with `docs/HANDOFF.md`); `docs/` and `research/` link to them locally.
