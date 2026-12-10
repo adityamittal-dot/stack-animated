@@ -1,0 +1,1405 @@
+{
+ "id": "2026-12-11-L",
+ "format": "long",
+ "title": "How Does Kubernetes Heal Crashed Pods Without Scripts?",
+ "topic": "How Kubernetes places and recovers pods automatically: desired state in etcd, kube-scheduler filtering and scoring, kubelet restart backoff, ReplicaSet replacement, EndpointSlices, and level-triggered reconciliation loops",
+ "playlist": "System Design",
+ "music_mood": "focus",
+ "thumbnail": {
+  "text": "No Repair Script"
+ },
+ "description": "At three in the morning, a web container crashes and nobody wakes up. This video follows one nginx Deployment through the whole recovery mechanism: the desired spec saved in etcd via the API server, kube-scheduler filtering (free resources, taints) and scoring feasible nodes, kubelet exponential restart backoff (10s to 300s default, configurable since Kubernetes 1.35) inside the same pod, ReplicaSet replacement when a Pod is deleted or fails for good, EndpointSlices (stable since v1.21) gating Service traffic, and level-triggered reconciliation loops that heal drift even if watch events are dropped. Built from the official Kubernetes documentation.",
+ "tags": [
+  "kubernetes",
+  "kubernetes scheduler",
+  "kubernetes controllers",
+  "replicaset",
+  "kubelet",
+  "crashloopbackoff",
+  "level triggered reconciliation",
+  "self healing kubernetes",
+  "system design",
+  "devops",
+  "containers"
+ ],
+ "hashtags": [
+  "#kubernetes",
+  "#devops",
+  "#systemdesign"
+ ],
+ "comment": "The surprise for most engineers is that CrashLoopBackOff does not create a new pod. The kubelet restarts the container inside the same pod; a ReplicaSet replaces a pod when it is deleted or fails for good, for example after an eviction.",
+ "sources": [
+  "https://kubernetes.io/docs/concepts/architecture/controller/",
+  "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+  "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+  "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+  "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+  "https://kubernetes.io/docs/concepts/architecture/self-healing/",
+  "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+  "https://kubernetes.io/docs/concepts/overview/components/",
+  "https://kubernetes.io/docs/concepts/overview/working-with-objects/",
+  "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/",
+  "https://kubernetes.io/docs/reference/using-api/api-concepts/",
+  "https://raw.githubusercontent.com/kubernetes/design-proposals-archive/main/architecture/principles.md",
+  "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+  "https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/"
+ ],
+ "chapters": [
+  {
+   "line": 0,
+   "title": "A Container Dies at 03:00"
+  },
+  {
+   "line": 13,
+   "title": "One Store, Many Watchers"
+  },
+  {
+   "line": 20,
+   "title": "Filter, Score, and Bind"
+  },
+  {
+   "line": 47,
+   "title": "The Crash and Backoff"
+  },
+  {
+   "line": 68,
+   "title": "The Count Drops"
+  },
+  {
+   "line": 85,
+   "title": "Level-Triggered Loops"
+  }
+ ],
+ "scenes": {
+  "open": {
+   "kind": "network",
+   "nodes": [
+    "web1",
+    "web2",
+    "web3"
+   ],
+   "labels": {
+    "web1": "web-1 · node 1",
+    "web2": "web-2 · node 2",
+    "web3": "web-3 · node 3"
+   },
+   "show_all": true
+  },
+  "apply": {
+   "kind": "terminal",
+   "prompt": "you@laptop:~$"
+  },
+  "spec": {
+   "kind": "code",
+   "lang": "yaml",
+   "title": "web.yaml",
+   "source": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: web\n  template:   # the pod recipe"
+  },
+  "recipe": {
+   "kind": "code",
+   "lang": "yaml",
+   "title": "web.yaml (pod template)",
+   "source": "template:\n  metadata:\n    labels: {app: web}\n  spec:\n    containers:\n    - name: web\n      image: nginx:1.14.2\n      resources:\n        requests: {cpu: 1, memory: 2Gi}\n        limits: {memory: 2Gi}"
+  },
+  "control": {
+   "kind": "network",
+   "nodes": [
+    "you",
+    "api",
+    "etcd",
+    "manager",
+    "scheduler",
+    "kubelet"
+   ],
+   "labels": {
+    "you": "kubectl",
+    "api": "kube-apiserver",
+    "etcd": "etcd",
+    "manager": "controller-manager",
+    "scheduler": "kube-scheduler",
+    "kubelet": "kubelet"
+   }
+  },
+  "nodes": {
+   "kind": "table",
+   "title": "Cluster Worker Nodes",
+   "columns": [
+    "node",
+    "cpu free",
+    "mem free",
+    "taint"
+   ]
+  },
+  "schedule": {
+   "kind": "steps",
+   "title": "Scheduler: filter, score, bind"
+  },
+  "start": {
+   "kind": "network",
+   "nodes": [
+    "api",
+    "kubelet",
+    "runtime",
+    "app"
+   ],
+   "labels": {
+    "api": "kube-apiserver",
+    "kubelet": "kubelet",
+    "runtime": "container runtime",
+    "app": "nginx container"
+   }
+  },
+  "owners": {
+   "kind": "sequence",
+   "actors": [
+    "deployment",
+    "replicaset",
+    "api"
+   ],
+   "labels": {
+    "deployment": "Deployment",
+    "replicaset": "ReplicaSet",
+    "api": "kube-apiserver"
+   }
+  },
+  "crash": {
+   "kind": "network",
+   "nodes": [
+    "node",
+    "pod",
+    "kubelet"
+   ],
+   "labels": {
+    "node": "node-3",
+    "pod": "web-3",
+    "kubelet": "kubelet"
+   }
+  },
+  "backoff": {
+   "kind": "steps",
+   "title": "Container restart backoff"
+  },
+  "pods": {
+   "kind": "table",
+   "title": "Deployment Pods",
+   "columns": [
+    "pod",
+    "status",
+    "node"
+   ]
+  },
+  "replace": {
+   "kind": "sequence",
+   "actors": [
+    "replicaset",
+    "api",
+    "scheduler"
+   ],
+   "labels": {
+    "replicaset": "ReplicaSet",
+    "api": "kube-apiserver",
+    "scheduler": "kube-scheduler"
+   }
+  },
+  "again": {
+   "kind": "steps",
+   "title": "Scheduling replacement web-4"
+  },
+  "service": {
+   "kind": "network",
+   "nodes": [
+    "users",
+    "service",
+    "web-1",
+    "web-2",
+    "web-3",
+    "web-4"
+   ],
+   "labels": {
+    "users": "users",
+    "service": "Service / EndpointSlice",
+    "web-1": "web-1",
+    "web-2": "web-2",
+    "web-3": "web-3",
+    "web-4": "web-4"
+   }
+  },
+  "loops": {
+   "kind": "sequence",
+   "actors": [
+    "api",
+    "replicaset",
+    "scheduler",
+    "kubelet"
+   ],
+   "labels": {
+    "api": "kube-apiserver",
+    "replicaset": "ReplicaSet",
+    "scheduler": "kube-scheduler",
+    "kubelet": "kubelet"
+   }
+  },
+  "close": {
+   "kind": "title",
+   "text": "The count is still three",
+   "sub": "Level-triggered reconciliation"
+  }
+ },
+ "claims": [
+  {
+   "line": 0,
+   "claim": "Memory limits are enforced with out of memory kills.",
+   "source": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+   "quote": "memory limits are enforced by the kernel with out of memory (OOM) kills."
+  },
+  {
+   "line": 4,
+   "claim": "kubectl converts manifest files into JSON when sending object specs to the Kubernetes HTTP API.",
+   "source": "https://kubernetes.io/docs/concepts/overview/working-with-objects/",
+   "quote": "Tools such as kubectl convert the information from a manifest into JSON or another supported serialization format when making the API request over HTTP."
+  },
+  {
+   "line": 5,
+   "claim": "etcd is the consistent and highly-available key-value store backing Kubernetes API server data.",
+   "source": "https://kubernetes.io/docs/concepts/overview/components/",
+   "quote": "Consistent and highly-available key value store for all API server data."
+  },
+  {
+   "line": 6,
+   "claim": "Kubernetes resource objects include a spec field representing desired state.",
+   "source": "https://kubernetes.io/docs/concepts/architecture/controller/",
+   "quote": "These objects have a spec field that represents the desired state."
+  },
+  {
+   "line": 13,
+   "claim": "Only the API server communicates directly with etcd; other components interact only through the API server.",
+   "source": "https://raw.githubusercontent.com/kubernetes/design-proposals-archive/main/architecture/principles.md",
+   "quote": "Only the apiserver should communicate with etcd/store, and not other components (scheduler, kubelet, etc.)."
+  },
+  {
+   "line": 14,
+   "claim": "The Kubernetes API exposes watch streams for efficient change notifications on objects.",
+   "source": "https://kubernetes.io/docs/reference/using-api/api-concepts/",
+   "quote": "Kubernetes supports efficient change notifications on resources via watches: in the Kubernetes API, watch is a verb that is used to track changes to an object in Kubernetes as a stream."
+  },
+  {
+   "line": 15,
+   "claim": "Built-in controllers run inside kube-controller-manager.",
+   "source": "https://kubernetes.io/docs/concepts/architecture/controller/",
+   "quote": "Kubernetes comes with a set of built-in controllers that run inside the kube-controller-manager."
+  },
+  {
+   "line": 16,
+   "claim": "The scheduler watches for newly created Pods that have no Node assigned.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+   "quote": "A scheduler watches for newly created Pods that have no Node assigned."
+  },
+  {
+   "line": 19,
+   "claim": "A resilient control plane lets another part take over when a built-in controller fails.",
+   "source": "https://kubernetes.io/docs/concepts/architecture/controller/",
+   "quote": "Kubernetes lets you run a resilient control plane, so that if any of the built-in controllers were to fail, another part of the control plane will take over the work."
+  },
+  {
+   "line": 21,
+   "claim": "The scheduler keeps the sum of scheduled requests below each node's capacity.",
+   "source": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+   "quote": "The scheduler ensures that, for each resource type, the sum of the resource requests of the scheduled containers is less than the capacity of the node."
+  },
+  {
+   "line": 23,
+   "claim": "A NoSchedule taint does not evict pods already running on the node.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+   "quote": "Pods currently running on the node are not evicted."
+  },
+  {
+   "line": 26,
+   "claim": "kube-scheduler selects a node for a Pod in a 2-step operation: Filtering and Scoring.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+   "quote": "kube-scheduler selects a node for the pod in a 2-step operation:"
+  },
+  {
+   "line": 28,
+   "claim": "The resource filter (PodFitsResources in the docs) checks whether a node has enough available resources for a Pod's requests.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+   "quote": "For example, the PodFitsResources filter checks whether a candidate Node has enough available resources to meet a Pod's specific resource requests."
+  },
+  {
+   "line": 29,
+   "claim": "No new Pods will be scheduled onto a node with a NoSchedule taint unless they carry a matching toleration.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+   "quote": "No new Pods will be scheduled on the tainted node unless they have a matching toleration."
+  },
+  {
+   "line": 30,
+   "claim": "Nodes that meet scheduling requirements are feasible nodes; if none fit, the pod remains unscheduled (Pending).",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+   "quote": "In a cluster, Nodes that meet the scheduling requirements for a Pod are called feasible nodes. If none of the nodes are suitable, the pod remains unscheduled until the scheduler is able to place it."
+  },
+  {
+   "line": 31,
+   "claim": "Scoring ranks the feasible nodes that survived filtering according to active scoring rules.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+   "quote": "In the scoring step, the scheduler ranks the remaining nodes to choose the most suitable Pod placement."
+  },
+  {
+   "line": 32,
+   "claim": "When multiple nodes tie on score, kube-scheduler selects one at random.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+   "quote": "If there is more than one node with equal scores, kube-scheduler selects one of these at random."
+  },
+  {
+   "line": 33,
+   "claim": "Notifying the API server of the chosen node placement is called binding.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+   "quote": "The scheduler then notifies the API server about this decision in a process called binding."
+  },
+  {
+   "line": 36,
+   "claim": "Once assigned to a node, the kubelet creates containers for the Pod using a container runtime.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "Once the scheduler assigns a Pod to a Node, the kubelet starts creating containers for that Pod using a container runtime."
+  },
+  {
+   "line": 39,
+   "claim": "The kubelet periodically reconciles the desired Pod spec with the actual state of running containers.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "This is done in a polling loop that periodically reconciles the desired state (a Pod spec) with the actual state of the running containers."
+  },
+  {
+   "line": 42,
+   "claim": "A Deployment creates a ReplicaSet that creates replicated Pods according to .spec.replicas.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+   "quote": "The Deployment creates a ReplicaSet that creates three replicated Pods, indicated by the .spec.replicas field."
+  },
+  {
+   "line": 43,
+   "claim": "A ReplicaSet is linked to its Pods via each Pod's metadata.ownerReferences field.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+   "quote": "A ReplicaSet is linked to its Pods via the Pods' metadata.ownerReferences field, which specifies what resource the current object is owned by."
+  },
+  {
+   "line": 51,
+   "claim": "Deployments only allow restartPolicy: Always, restarting failed containers inside the same Pod.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "Deployments typically use restartPolicy: Always (the only allowed value) to keep applications running continuously"
+  },
+  {
+   "line": 53,
+   "claim": "On an initial container crash, Kubernetes attempts an immediate restart based on restartPolicy.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "Initial crash: Kubernetes attempts an immediate restart based on the Pod restartPolicy."
+  },
+  {
+   "line": 56,
+   "claim": "Repeated container exits trigger an exponential backoff delay (10s, 20s, 40s, ...) capped by default at 300 seconds.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "After containers in a Pod exit, the kubelet restarts them with an exponential backoff delay (10s, 20s, 40s, …), that is capped at 300 seconds (5 minutes)."
+  },
+  {
+   "line": 57,
+   "claim": "Since Kubernetes v1.35 (KubeletCrashLoopBackOffMax Beta enabled by default), nodes can configure a custom backoff cap up to 300s.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "With the feature gate KubeletCrashLoopBackOffMax enabled, you can reconfigure the maximum delay between container start retries from the default of 300s (5 minutes)."
+  },
+  {
+   "line": 58,
+   "claim": "The kubelet resets the container restart backoff timer after 10 minutes of clean execution.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "Once a container has executed for 10 minutes without any problems, the kubelet resets the restart backoff timer for that container."
+  },
+  {
+   "line": 59,
+   "claim": "CrashLoopBackOff appears in the kubectl Status field when a pod fails to start repeatedly.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "When a pod is failing to start repeatedly, CrashLoopBackOff may appear in the Status field of some kubectl commands."
+  },
+  {
+   "line": 65,
+   "claim": "A ReplicaSet creates and deletes Pods as needed to reach the desired number.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+   "quote": "A ReplicaSet then fulfills its purpose by creating and deleting Pods as needed to reach the desired number."
+  },
+  {
+   "line": 65,
+   "claim": "Evicted (failed) pods of a Deployment are replaced by new pods.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/",
+   "quote": "the control plane (kube-controller-manager) creates new pods in place of the evicted pods."
+  },
+  {
+   "line": 66,
+   "claim": "If a Node dies, the control plane marks its Pods for removal after a timeout period.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "If a Node dies, the Pods running on (or scheduled to run on) that node are marked for deletion. The control plane marks the Pods for removal after a timeout period."
+  },
+  {
+   "line": 67,
+   "claim": "By default pods stay bound to an unreachable node for 5 minutes.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+   "quote": "These automatically-added tolerations mean that Pods remain bound to Nodes for 5 minutes after one of these problems is detected."
+  },
+  {
+   "line": 72,
+   "claim": "A Pod (by UID) is never rescheduled to another node; it is replaced by a new Pod with a different UID.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "A given Pod (as defined by a UID) is never \"rescheduled\" to a different node; instead, that Pod can be replaced by a new, near-identical Pod."
+  },
+  {
+   "line": 80,
+   "claim": "EndpointSlices (stable since Kubernetes v1.21) track the IP addresses of backend endpoints for Services.",
+   "source": "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/",
+   "quote": "EndpointSlices track the IP addresses of backend endpoints."
+  },
+  {
+   "line": 81,
+   "claim": "If a readiness probe fails, the EndpointSlice controller removes the Pod's IP from matching Services.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "If the readiness probe returns a failed state, the EndpointSlice controller removes the Pod's IP address from the EndpointSlices of all Services that match the Pod."
+  },
+  {
+   "line": 88,
+   "claim": "Kubernetes control logic is level-based, operating from desired and observed state regardless of missed intermediate updates.",
+   "source": "https://raw.githubusercontent.com/kubernetes/design-proposals-archive/main/architecture/principles.md",
+   "quote": "Functionality must be *level-based*, meaning the system must operate correctly given the desired state and the current/observed state, regardless of how many intermediate state updates may have been missed."
+  },
+  {
+   "line": 92,
+   "claim": "Because clusters continuously change and control loops fix failures continuously, a cluster may never reach a static state.",
+   "source": "https://kubernetes.io/docs/concepts/architecture/controller/",
+   "quote": "This means that, potentially, your cluster never reaches a stable state."
+  }
+ ],
+ "lines": [
+  {
+   "text": "At three in the morning, a web container on node three hits its memory limit and dies.",
+   "scene": "open",
+   "do": [
+    "title: The Pod That *Died* @word=At",
+    "badge: 03:00 @word=three",
+    "focus: web3 @word=node",
+    "strike: web3 -> out of memory @word=dies."
+   ],
+   "delivery": "normal",
+   "sfx": "error"
+  },
+  {
+   "text": "Nobody is paged. No repair script runs. The cluster brings it back anyway.",
+   "scene": "open",
+   "do": [
+    "badge: nobody paged @word=paged.",
+    "card: no scripts color=cyan style=beat @word=repair",
+    "focus: all @word=anyway."
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "That automatic repair began hours earlier, inside a short file you wrote and then forgot.",
+   "scene": "open",
+   "do": [
+    "badge: declared before crash @word=earlier,",
+    "focus: web1 web2 @word=file"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "You did not write recovery steps. You described an outcome: three copies of one web image.",
+   "scene": "apply",
+   "do": [
+    "title: The *File* You Write",
+    "type: kubectl apply -f web.yaml @word=described",
+    "count: 0 -> 3 replicas @word=three"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Kubernetes calls that target the desired state, and kubectl sends it to the API server as JSON.",
+   "scene": "apply",
+   "do": [
+    "press: enter @word=sends",
+    "label: out deployment.apps/web created @word=API",
+    "badge: desired state = 3 @word=desired"
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "The API server stores that record in etcd, the cluster's shared key-value database.",
+   "scene": "apply",
+   "do": [
+    "badge: stored in etcd @word=etcd,",
+    "label: out etcd record saved @word=shared"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "From then on, your local YAML file is not the plan. The stored spec is the plan.",
+   "scene": "apply",
+   "do": [
+    "mark: created @word=From",
+    "label: out spec saved in cluster etcd @word=spec"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "Every controller works from that shared record, and reads it through the API server.",
+   "scene": "apply",
+   "do": [
+    "highlight: saved @word=record",
+    "badge: one truth in etcd @word=shared"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The manifest fits on one screen, and one line carries the whole promise.",
+   "scene": "spec",
+   "do": [
+    "title: *Replicas*: 3",
+    "highlight: L6 @word=line"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "It says replicas: 3, telling Kubernetes how many pods must stay alive.",
+   "scene": "spec",
+   "do": [
+    "mark: L6:3 @word=3,",
+    "count: 0 -> 3 pods @word=3,"
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "Below it sits a pod template: labels, the nginx image, and how much CPU and memory each pod needs.",
+   "scene": "recipe",
+   "do": [
+    "title: The Pod *Template* @word=Below",
+    "highlight: L3 @word=labels,",
+    "highlight: L7 @word=nginx",
+    "highlight: L8-L10 @word=CPU"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Notice what is missing. The template is a recipe, not a running container.",
+   "scene": "recipe",
+   "do": [
+    "highlight: L1-L10 @word=Notice",
+    "badge: template, not process @word=recipe,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "It never names a node, a host port, or an IP address.",
+   "scene": "recipe",
+   "do": [
+    "highlight: L6-L10 @word=node,",
+    "badge: no node, no IP @word=IP"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Other components never touch etcd directly. Only the API server reads and writes that store.",
+   "scene": "control",
+   "do": [
+    "title: One Store, *Many* Watchers",
+    "focus: api etcd @word=API",
+    "packet: you -> api label=kubectl apply @word=Only"
+   ],
+   "delivery": "normal",
+   "sfx": "whoosh"
+  },
+  {
+   "text": "Every part of the cluster talks through that single door and subscribes to watch streams.",
+   "scene": "control",
+   "do": [
+    "packet: api -> etcd label=write spec @word=single",
+    "zoom: etcd x1.35 @word=streams."
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Built-in controllers run inside the controller manager, watching objects through the API server.",
+   "scene": "control",
+   "do": [
+    "zoom: out @word=controller",
+    "packet: api -> manager label=watch @word=watching",
+    "focus: manager @word=manager,"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "The scheduler watches the same API for newly created pods with no node assigned.",
+   "scene": "control",
+   "do": [
+    "packet: api -> scheduler label=unscheduled @word=watches",
+    "focus: scheduler @word=scheduler",
+    "badge: watches unassigned pods @word=assigned."
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Every worker node runs a kubelet, watching for pods bound to its own machine.",
+   "scene": "control",
+   "do": [
+    "packet: api -> kubelet label=pod spec @word=kubelet",
+    "focus: kubelet @word=machine."
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Each loop stays small and independent instead of living inside one giant script.",
+   "scene": "control",
+   "do": [
+    "focus: all @word=independent",
+    "label: separate loops, shared API @word=giant"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "And in a highly available control plane, if one controller manager fails, a standby takes over.",
+   "scene": "control",
+   "do": [
+    "focus: manager @word=controller",
+    "badge: standby takes over @word=takes"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Web one and web two are already placed. Web three still needs a machine, and there are three nodes.",
+   "scene": "nodes",
+   "do": [
+    "title: Three *Nodes* @word=Web",
+    "row: node-1 | 0.4 cores | 1 GiB | none @word=one",
+    "row: node-2 | 3.6 cores | 7 GiB | NoSchedule @word=two",
+    "row: node-3 | 2.0 cores | 4 GiB | none @word=three",
+    "count: 0 -> 3 nodes @word=nodes."
+   ],
+   "delivery": "normal",
+   "sfx": "whoosh"
+  },
+  {
+   "text": "Each kubelet reports what its node can offer. The scheduler subtracts what the pods there already request.",
+   "scene": "nodes",
+   "do": [
+    "badge: kubelet reports capacity @word=reports",
+    "label: free = capacity - requests @word=subtracts"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Node one already runs web one. It has 0.4 cores left, so another one-CPU pod cannot fit.",
+   "scene": "nodes",
+   "do": [
+    "focus: row1 @word=Node",
+    "mark: 0.4 cores @word=cores"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Node two runs web two, but it now carries a maintenance taint, NoSchedule, which blocks new pods.",
+   "scene": "nodes",
+   "do": [
+    "focus: row2 @word=Node",
+    "mark: NoSchedule @word=NoSchedule,"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Node three has two free cores, four gibibytes of memory, and no taint.",
+   "scene": "nodes",
+   "do": [
+    "focus: row3 @word=Node",
+    "label: room for one more @word=no"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Our pod requests one CPU and two gibibytes. Now the scheduler has to choose.",
+   "scene": "nodes",
+   "do": [
+    "badge: request 1 CPU, 2 GiB @word=one",
+    "mark: 2.0 cores @word=choose"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The default kube-scheduler places each pod in two steps: filtering and scoring.",
+   "scene": "schedule",
+   "do": [
+    "title: Filter, Then *Score*",
+    "step: Filter all candidate nodes @word=filtering",
+    "card: Filter Then Score color=cyan @word=two"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "First, filtering drops every node that fails a pod's hard scheduling rules.",
+   "scene": "schedule",
+   "do": [
+    "focus: step1 @word=filtering",
+    "badge: step 1: filter @word=hard"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The resource filter rejects node one because its free CPU is too small.",
+   "scene": "schedule",
+   "do": [
+    "badge: node-1 fails CPU @word=node",
+    "mark: Filter @word=rejects"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Taint filters reject node two because our pod carries no matching toleration.",
+   "scene": "schedule",
+   "do": [
+    "badge: node-2 fails taint @word=taint",
+    "label: only node-3 survives @word=node"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Any node that passes is called feasible. If zero pass, the pod stays unscheduled in Pending.",
+   "scene": "schedule",
+   "do": [
+    "badge: feasible = suitable @word=feasible.",
+    "label: 0 feasible -> stays Pending @word=Pending."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Next, scoring ranks the feasible survivors. Here only node three is left, so the choice is easy.",
+   "scene": "schedule",
+   "do": [
+    "step: Score the feasible survivors @word=scoring",
+    "focus: step2 @word=ranks",
+    "label: one survivor: node-3 @word=three"
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "The highest score wins. If two nodes tie, kube-scheduler picks one at random.",
+   "scene": "schedule",
+   "do": [
+    "badge: highest score wins @word=wins.",
+    "label: equal scores break randomly @word=random."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Then comes binding: the scheduler tells the API server that this pod belongs to node three.",
+   "scene": "schedule",
+   "do": [
+    "step: Bind pod to node-3 @word=binding:",
+    "focus: step3 @word=tells",
+    "badge: bound to node-3 @word=three."
+   ],
+   "delivery": "normal",
+   "sfx": "ding"
+  },
+  {
+   "text": "Notice the boundary. The scheduler picks a node, and never starts a container itself.",
+   "scene": "schedule",
+   "do": [
+    "label: decision, not execution @word=never"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "On node three, the kubelet sees a new pod bound to its node.",
+   "scene": "start",
+   "do": [
+    "title: The *Kubelet* Starts It",
+    "packet: api -> kubelet label=bound pod @word=sees",
+    "focus: kubelet @word=kubelet"
+   ],
+   "delivery": "normal",
+   "sfx": "whoosh"
+  },
+  {
+   "text": "It tells the container runtime to pull the nginx image and create the container.",
+   "scene": "start",
+   "do": [
+    "packet: kubelet -> runtime label=create @word=tells",
+    "focus: runtime @word=runtime"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "The runtime starts the web process inside that pod sandbox.",
+   "scene": "start",
+   "do": [
+    "packet: runtime -> app label=start nginx @word=starts",
+    "focus: app @word=process"
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "Then the kubelet writes the live Running status back to the API server.",
+   "scene": "start",
+   "do": [
+    "packet: kubelet -> api label=Running @word=API",
+    "focus: api @word=server."
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Even on a single machine, the same loop runs: reconcile the pod spec with running containers.",
+   "scene": "start",
+   "do": [
+    "focus: all @word=same",
+    "label: kubelet reconciles its node @word=reconcile"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Three pods across three nodes. Desired count and live count match.",
+   "scene": "start",
+   "do": [
+    "count: 0 -> 3 running @word=Three",
+    "badge: 3 of 3 Running @word=match."
+   ],
+   "delivery": "punch",
+   "sfx": "ding"
+  },
+  {
+   "text": "Above those pods, two layered controllers guard the replica count.",
+   "scene": "owners",
+   "do": [
+    "title: The *Ownership* Chain",
+    "arrow: deployment -> api label=watch deployment @word=controllers"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Your Deployment creates and owns a ReplicaSet for this version of the pod template.",
+   "scene": "owners",
+   "do": [
+    "arrow: deployment -> replicaset label=replicas: 3 @word=ReplicaSet"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Each pod stores an ownerReferences field pointing straight back to that ReplicaSet.",
+   "scene": "owners",
+   "do": [
+    "focus: api @word=pod",
+    "arrow: replicaset -> api label=list owned pods @word=ownerReferences"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That link tells the ReplicaSet exactly which pods belong to its count.",
+   "scene": "owners",
+   "do": [
+    "focus: all @word=That",
+    "arrow: api -> replicaset label=3 matching pods @word=belong"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Three running against three desired means zero creations and zero deletions.",
+   "scene": "owners",
+   "do": [
+    "arrow: replicaset -> deployment label=3 / 3 ready @word=Three",
+    "focus: replicaset @word=desired"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Still, neither controller goes to sleep. Both stay watching for any drift.",
+   "scene": "owners",
+   "do": [
+    "focus: all @word=sleep.",
+    "badge: watching, not asleep @word=watching",
+    "label: ready for the next change @word=drift."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Now it is three in the morning, and web three hits its limit and crashes.",
+   "scene": "crash",
+   "do": [
+    "title: The *Crash*",
+    "packet: node -> pod label=OOM kill @word=hits",
+    "strike: pod -> exited @word=crashes."
+   ],
+   "delivery": "normal",
+   "sfx": "error"
+  },
+  {
+   "text": "The container process exits, yet the pod object in etcd is still there.",
+   "scene": "crash",
+   "do": [
+    "badge: pod still exists @word=still",
+    "focus: pod @word=pod"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A pod is not a container. It is the wrapper holding its network namespace, IP, and volumes.",
+   "scene": "crash",
+   "do": [
+    "zoom: pod x1.45 @word=wrapper",
+    "card: Pod != Container color=amber @word=not"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Because the pod object still exists, the ReplicaSet does nothing. The kubelet responds first.",
+   "scene": "crash",
+   "do": [
+    "zoom: out @word=ReplicaSet",
+    "focus: kubelet @word=kubelet",
+    "badge: same node, same pod @word=pod"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Deployments only allow a restartPolicy of Always, so the kubelet starts a fresh container.",
+   "scene": "crash",
+   "do": [
+    "packet: kubelet -> pod label=restart container @word=starts",
+    "badge: restartPolicy: Always @word=Always,"
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "Restarting locally inside the same pod keeps the IP and avoids scheduling a brand-new machine.",
+   "scene": "crash",
+   "do": [
+    "label: restart first, replace only if lost @word=same"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "If a bug keeps killing nginx, the kubelet's first restart happens right away.",
+   "scene": "backoff",
+   "do": [
+    "title: Ten, *Twenty*, Forty",
+    "step: Immediate first restart @word=first",
+    "focus: step1 @word=right"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "When the container exits again, the kubelet waits ten seconds before trying.",
+   "scene": "backoff",
+   "do": [
+    "step: Wait 10 s on second exit @word=ten",
+    "focus: step2 @word=waits"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Then twenty seconds. Then forty. Each repeated exit doubles the wait.",
+   "scene": "backoff",
+   "do": [
+    "step: Double: 20 s, then 40 s @word=twenty",
+    "focus: step3 @word=doubles"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "By default, that exponential backoff caps at three hundred seconds, or five minutes.",
+   "scene": "backoff",
+   "do": [
+    "step: Cap default delay at 300 s @word=three",
+    "count: 10 -> 300 s @word=three",
+    "focus: step4 @word=caps"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Since Kubernetes 1.35, nodes can configure a lower cap, though three hundred remains default.",
+   "scene": "backoff",
+   "do": [
+    "badge: v1.35: configurable max @word=1.35,",
+    "mark: 300 s @word=three"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "Once a container runs cleanly for ten minutes, the kubelet resets that backoff timer.",
+   "scene": "backoff",
+   "do": [
+    "step: Reset after 10 min clean run @word=ten",
+    "focus: step5 @word=resets"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "While waiting between retries, kubectl lists the pod status as CrashLoopBackOff.",
+   "scene": "backoff",
+   "do": [
+    "badge: CrashLoopBackOff @word=CrashLoopBackOff."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The pod stays broken, yet the ReplicaSet still does not create a fourth pod.",
+   "scene": "backoff",
+   "do": [
+    "badge: count is still 3 @word=fourth"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Look at the cluster table. Three pod objects still exist in the API.",
+   "scene": "pods",
+   "do": [
+    "title: Three Pods, *Two* Healthy",
+    "row: web-1 | Running | node-1 @word=Three"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Two pods are healthy and answering traffic on nodes one and two.",
+   "scene": "pods",
+   "do": [
+    "row: web-2 | Running | node-2 @word=Two",
+    "row: web-3 | CrashLoopBackOff | node-3 @word=traffic"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The third pod is failing inside, yet it still counts toward replicas: 3.",
+   "scene": "pods",
+   "do": [
+    "focus: row3 @word=failing",
+    "mark: CrashLoopBackOff @word=counts"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That distinction surprises engineers: a crash loop is not a missing pod.",
+   "scene": "pods",
+   "do": [
+    "badge: crash loop != missing pod @word=missing",
+    "label: the pod is still active @word=loop"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "A ReplicaSet steps in when a pod is deleted, or when it fails for good, like after an eviction.",
+   "scene": "pods",
+   "do": [
+    "badge: pod deleted or failed @word=deleted,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "If node three goes silent, the control plane waits, then marks its pods for deletion.",
+   "scene": "pods",
+   "do": [
+    "badge: node unreachable @word=silent,",
+    "label: pods marked for removal @word=marks"
+   ],
+   "delivery": "normal",
+   "sfx": "error"
+  },
+  {
+   "text": "By default that wait is five minutes, so a dead node is not replaced instantly.",
+   "scene": "pods",
+   "do": [
+    "badge: default wait: 5 min @word=five"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "Now suppose node three dies too. Its pod is marked for deletion, and the count finally drops.",
+   "scene": "replace",
+   "do": [
+    "title: The Count *Drops* @word=Now",
+    "arrow: replicaset -> api label=list owned pods @word=drops."
+   ],
+   "delivery": "normal",
+   "sfx": "whoosh"
+  },
+  {
+   "text": "The ReplicaSet lists the pods that still carry its owner reference.",
+   "scene": "replace",
+   "do": [
+    "arrow: api -> replicaset label=2 pods found @word=lists"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "It sees two pods, while the desired number in the spec is three.",
+   "scene": "replace",
+   "do": [
+    "count: 3 -> 2 pods @word=two",
+    "arrow: replicaset -> api label=create web-4 @word=spec"
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "So it creates a brand-new pod object from the template, with a brand-new unique ID.",
+   "scene": "replace",
+   "do": [
+    "arrow: api -> scheduler label=unscheduled web-4 @word=unique"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Kubernetes never moves an old pod ID across nodes. It replaces it with a new one.",
+   "scene": "replace",
+   "do": [
+    "arrow: scheduler -> api label=watch unscheduled @word=replaces",
+    "badge: new UID, new pod @word=new"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Creation is all the ReplicaSet does. The unscheduled pod now waits for the scheduler.",
+   "scene": "replace",
+   "do": [
+    "badge: creation != placement @word=Creation",
+    "label: pods are replaced, never moved @word=scheduler."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Web four runs through the exact same filter and score loop.",
+   "scene": "again",
+   "do": [
+    "title: *Filter* Again @word=Web",
+    "step: Drop unreachable node-3 @word=four",
+    "focus: step1 @word=filter"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Node three is gone, and node two still blocks new pods with its maintenance taint.",
+   "scene": "again",
+   "do": [
+    "step: Skip tainted node-2 @word=two",
+    "focus: step2 @word=blocks"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Node one has since lost another workload and has room again, making it the only feasible survivor.",
+   "scene": "again",
+   "do": [
+    "badge: node-1 has room again @word=room",
+    "step: Pick feasible node-1 @word=feasible",
+    "focus: step3 @word=only"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The scheduler binds web four to node one, and that node's kubelet boots nginx.",
+   "scene": "again",
+   "do": [
+    "step: Bind web-4 to node-1 @word=binds",
+    "focus: step4 @word=boots",
+    "badge: web-4 Running @word=nginx."
+   ],
+   "delivery": "normal",
+   "sfx": "ding"
+  },
+  {
+   "text": "The cluster holds three running pods again, without anyone touching a keyboard.",
+   "scene": "again",
+   "do": [
+    "focus: all @word=three",
+    "label: replaced, not repaired in place @word=keyboard."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Meanwhile, users never track pod IP addresses directly. They send traffic to a Service.",
+   "scene": "service",
+   "do": [
+    "title: Traffic *Follows* Readiness",
+    "focus: users @word=users",
+    "packet: users -> service label=HTTP :80 @word=Service.",
+    "focus: service @word=Service."
+   ],
+   "delivery": "normal",
+   "sfx": "whoosh"
+  },
+  {
+   "text": "EndpointSlice objects, stable since Kubernetes 1.21, track the IP addresses behind that Service.",
+   "scene": "service",
+   "do": [
+    "badge: EndpointSlices (stable v1.21) @word=EndpointSlice",
+    "zoom: service x1.35 @word=behind"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "While web three is not ready, the EndpointSlice controller pulls its IP out.",
+   "scene": "service",
+   "do": [
+    "zoom: out @word=controller",
+    "strike: web-3 -> not ready @word=pulls",
+    "packet: service -> web-1 label=traffic @word=EndpointSlice"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "User requests keep landing only on healthy pods like web one and web two.",
+   "scene": "service",
+   "do": [
+    "packet: service -> web-2 label=traffic @word=two.",
+    "focus: web-1 web-2 @word=healthy"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Once web four is running and ready, its IP joins the EndpointSlice automatically.",
+   "scene": "service",
+   "do": [
+    "packet: service -> web-4 label=ready traffic @word=joins",
+    "focus: web-4 @word=automatically."
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "Traffic follows live readiness signals, never blind guesses about which containers are up.",
+   "scene": "service",
+   "do": [
+    "focus: all @word=never",
+    "label: readiness gates live traffic @word=signals,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Step back now, because the real insight is how every controller thinks.",
+   "scene": "loops",
+   "do": [
+    "title: *Level*-Triggered Loops",
+    "card: Level-Triggered Loops color=violet @word=controller"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "An edge-triggered script reacts only at the instant an alert fires.",
+   "scene": "loops",
+   "do": [
+    "badge: edge-triggered = fragile @word=alert"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "If a network blip drops that crash event, an edge-triggered script never heals the failure.",
+   "scene": "loops",
+   "do": [
+    "badge: missed event = missed fix @word=heals"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Kubernetes controllers are level-triggered instead. They compare desired state against observed state.",
+   "scene": "loops",
+   "do": [
+    "arrow: api -> replicaset label=desired: 3 @word=desired",
+    "arrow: replicaset -> api label=current: 2 @word=observed"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Every loop reads what exists right now, compares it with the stored spec, and closes the gap.",
+   "scene": "loops",
+   "do": [
+    "arrow: api -> scheduler label=unbound pod @word=compares",
+    "arrow: scheduler -> api label=bind node-1 @word=gap."
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "The kubelet runs the same pattern locally, comparing its pod specs against running containers.",
+   "scene": "loops",
+   "do": [
+    "arrow: api -> kubelet label=pod spec @word=specs",
+    "arrow: kubelet -> api label=status: Running @word=running"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Even if a watch event was missed, the very next pass still sees the mismatch.",
+   "scene": "loops",
+   "do": [
+    "badge: state heals missed events @word=next",
+    "label: no event history required @word=mismatch."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A busy cluster may never sit completely still, because reality drifts and loops converge.",
+   "scene": "loops",
+   "do": [
+    "badge: continuous convergence @word=converge."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That is why nobody writes fragile repair scripts to babysit pods.",
+   "scene": "close",
+   "do": [
+    "title: The *Loop* Wins",
+    "badge: no repair script @word=fragile"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "You declare the target once, and independent loops fix whatever drifts.",
+   "scene": "close",
+   "do": [
+    "card: desired state color=cyan @word=target"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A container dies at three in the morning. By sunrise, three healthy pods are serving traffic.",
+   "scene": "close",
+   "do": [
+    "count: 2 -> 3 pods @word=three",
+    "badge: back to three @word=serving"
+   ],
+   "delivery": "punch",
+   "sfx": "ding"
+  },
+  {
+   "text": "Not because some watcher caught that single crash in time.",
+   "scene": "close",
+   "do": [
+    "mark: still three @word=crash"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Because the cluster never stops comparing what is true against what you asked for.",
+   "scene": "close",
+   "do": [
+    "badge: compare, act, repeat @word=asked"
+   ],
+   "delivery": "normal"
+  }
+ ]
+}
