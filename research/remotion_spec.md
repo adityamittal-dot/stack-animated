@@ -101,7 +101,7 @@ warning and are ignored (never crash). Grammar (implement all):
 ## Thumbnail composition (1280x720)
 bg0 background with the glow, the video's main scene drawn large on the right 55% (for the test, a network diagram
 from the first network scene), and 2-4 huge words from the title on the left in JetBrains Mono ExtraBold,
-one word in cyan. Use props.title.
+one word in cyan. Use `thumbnail.text` from the script, or the title if it is missing. The text is sized to fit its column.
 
 ## Code quality
 - src/ split into: index.ts, Root.tsx, Main.tsx, timeline.ts (types + directive parser + timing helpers),
@@ -149,3 +149,14 @@ one word in cyan. Use props.title.
 ### Lint & Pacing Validation (`validate_script.py` & `checkTimelinePacing`)
 - `validate_script.py` parses directives and computes visual-change cadence using `output/<id>/timeline.json` when matching, or WPM estimation (~200 wpm Shorts, ~170 wpm Longs) when no timeline exists.
 - Enforces: first visual change `<= 1.0 s`, hard max gap (`3.5 s` Short anywhere; `6.0 s` Long in first 60 s, warn after), target avg gap (`<= 2.0 s` Short, `<= 4.0 s` Long), card spacing (`>= 4 s` Short / `>= 20 s` Long) + `<= 4` words warning, zoom spacing (`>= 3 s` Short / `>= 6 s` Long), and `count:` target matching a spoken digit or number word in `line.text`.
+
+### Known limits (seen in real renders, 2026-12-10)
+- What fits on screen: 5 steps in a `steps` scene (4 with a `label:`), 6 table rows, about 15 lines in a `code` scene. Use
+  `clear: stage` or a second scene for more.
+- `strike:` on a code line or a table row is drawn in the wrong place. Use `highlight:` there; `strike:` is fine on nodes and actors.
+- `lock:` draws a "TLS ENCRYPTED" band in a sequence scene: use it only for encryption.
+- `clear: stage` on the first line of a scene also removes the first step.
+- `zoom:` on a corner node of a network scene can leave the stage empty: use `focus:`. Zoom out before another element is discussed.
+- `step:` and `title:` texts need no number of their own: steps are numbered, and chapters have their own counter.
+- A table without rows shows "waiting for rows...": add the first row on the first line of the scene.
+- `end_text` promises a next video: use it only if that video exists.

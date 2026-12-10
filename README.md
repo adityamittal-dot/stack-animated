@@ -9,28 +9,40 @@ Animated explainers on system design, networking, databases, algorithms and deve
 - `docs/CHANNEL.md` — channel facts. `research/remotion_spec.md` — the script directives the renderer supports.
 - Pipeline (Python): `pipeline.py` runs script -> narration (`tts.py`, Kokoro) -> `timeline.json` -> animation
   (`render/`, Remotion) -> music and SFX mix (`music.py`, `mix.py`) -> YouTube upload (`upload.py`).
-  `validate_script.py` gates scripts; `.github/workflows/render.yml` renders and publishes on a schedule.
+  `pronounce.json` tells the voice how to say technical terms. `validate_script.py` gates scripts; `.github/workflows/render.yml` renders and publishes on a schedule.
 - `examples/` and `notes/`: the first Short and its sources and fact check.
 - Planning, writer guide and market research are private. On the maintainer's machine they live in
   `~/stack-animated-research/notes/` (start with `docs/HANDOFF.md`); `docs/` and `research/` link to them locally.
 
 ## How a video gets made (no manual steps)
 1. **Local producer**, a systemd user timer (`stack-animated.timer`, hourly) on the maintainer's machine, keeps a buffer of
-   scripts ready. Each script is written, fact-checked against its sources, rendered locally, checked (black frames, silence,
-   loudness, length) and reviewed visually. Whatever fails is fixed or held back; whatever passes is pushed to
-   `scripts/backlog/` with its notes in `notes/`.
+   scripts ready. Four lanes run at the same time:
+   - **Write:** free AI models pick topics and write scripts (one job for longs, one for Shorts). Every technical statement needs
+     a source and an exact quote. They see only the public files of this repo.
+   - **Fact-check:** a different AI than the writer checks every statement against the official documentation and corrects or cuts it.
+   - **Render:** locally, followed by technical checks (black frames, silence, loudness, length).
+   - **Visual review:** contact sheets of the finished video. Serious problems are fixed and reviewed again, small ones are fixed once.
+
+   Scripts too similar to a recent video (title, first line, order of scenes) are rejected. Whatever fails is held back;
+   whatever passes is pushed to `scripts/backlog/` with its notes in `notes/`. Without a connection to GitHub the work goes on and
+   is pushed later.
 2. **GitHub Actions** (`.github/workflows/render.yml`, every 6 hours) moves scripts that are due to `scripts/queue/`, renders them,
    uploads them to YouTube and moves them to `scripts/done/` with the video link.
 3. The repo variable `PUBLISH_MODE` decides visibility: `private` (now), `schedule` (goes public at the slots in
    `channel.json`) or `public`.
 
 The producer's code, settings, log and held scripts are outside this repo, in `~/stack-animated-research/auto/` on that machine:
-`produce.py`, `produce.log`, `STATUS.txt`, `topics.json`, `held/`.
+`produce.py`, `boost.py`, `produce.log`, `STATUS.txt`, `topics.json`, `held/`. Everything runs on free tools and free quotas, so the
+number of videos per day depends on those limits.
+
+`/stack-boost` in Claude Code on that machine adds about two days of work in one session: it fact-checks waiting scripts, writes new
+ones and reviews rendered videos. `boost.py` reserves the videos it takes, so it can run next to the producer.
 
 | I want to | Run |
 |---|---|
 | See what is ready, in progress or held | `python3 ~/stack-animated-research/auto/produce.py status` |
 | Follow the producer | `tail -f ~/stack-animated-research/auto/produce.log` |
+| Hold new AI jobs for a moment (e.g. to switch Wi-Fi) | `touch ~/stack-animated-research/auto/PAUSE`, then `rm` it |
 | Pause / resume it | `systemctl --user disable --now stack-animated.timer` / `enable --now` |
 | Let videos go public on schedule | `gh variable set PUBLISH_MODE --body schedule` |
 | Sign in to YouTube again | `~/lorevid-audio-lab/.venv/bin/python auth.py`, then `gh secret set YT_TOKEN < yt_token.json` |
