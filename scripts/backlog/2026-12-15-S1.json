@@ -1,0 +1,298 @@
+{
+ "id": "2026-12-15-S1",
+ "format": "short",
+ "title": "Why Doesn't rm in a New Layer Shrink a Docker Image?",
+ "topic": "Docker image layers are immutable; rm in a later RUN records a deletion but leaves the earlier layer's bytes in the image",
+ "playlist": "Developer Tools",
+ "music_mood": "tension",
+ "hook_text": "The cache is gone. The bytes are not.",
+ "description": "Why a Dockerfile RUN rm never shrinks the image: image layers are immutable, OverlayFS marks deleted paths with whiteouts, and the earlier layer's bytes stay in the image. The fix is one RUN for install and cleanup, or a multi-stage build that copies only the artifact. Sources: Docker Docs OverlayFS storage driver, Docker Docs containerd image store, Docker Docs Storage drivers overview, Docker Docs How image layers and the build cache work, Docker Docs Multi-stage builds, Docker Docs Building best practices, Dockerfile reference.",
+ "tags": [
+  "docker image size",
+  "dockerfile",
+  "overlayfs",
+  "docker layers",
+  "whiteout files",
+  "multi-stage builds",
+  "docker rm",
+  "containers",
+  "devops",
+  "software engineering"
+ ],
+ "hashtags": [
+  "#docker",
+  "#devops",
+  "#containers"
+ ],
+ "comment": "Have you shipped a layer you thought you deleted? Next Short shows the multi-stage fix.",
+ "related_long": null,
+ "sources": [
+  "https://docs.docker.com/engine/storage/drivers/",
+  "https://docs.docker.com/engine/storage/drivers/overlayfs-driver/",
+  "https://docs.docker.com/engine/storage/containerd/",
+  "https://docs.docker.com/get-started/docker-concepts/building-images/understanding-image-layers/",
+  "https://docs.docker.com/build/building/multi-stage/",
+  "https://docs.docker.com/build/building/best-practices/",
+  "https://docs.docker.com/reference/dockerfile/"
+ ],
+ "scenes": {
+  "dockerfile": {
+   "kind": "code",
+   "lang": "dockerfile",
+   "source": "FROM debian:12\nRUN apt-get update && apt-get install -y curl\nRUN rm -rf /var/lib/apt/lists/*"
+  },
+  "layers": {
+   "kind": "steps",
+   "title": "Layers Stack"
+  },
+  "overlay": {
+   "kind": "network",
+   "nodes": [
+    "lower",
+    "upper",
+    "merged"
+   ],
+   "labels": {
+    "lower": "lower layer",
+    "upper": "upper layer",
+    "merged": "merged view"
+   }
+  },
+  "fix": {
+   "kind": "code",
+   "lang": "dockerfile",
+   "source": "FROM debian:12\nRUN apt-get update \\\n && apt-get install -y curl \\\n && rm -rf /var/lib/apt/lists/*"
+  },
+  "fix_multi": {
+   "kind": "code",
+   "lang": "dockerfile",
+   "source": "FROM golang:1.26 AS build\nCOPY . .\nRUN go build -o /app .\nFROM scratch\nCOPY --from=build /app /app"
+  }
+ },
+ "lines": [
+  {
+   "text": "This Dockerfile installs curl, then deletes the apt cache in a second RUN.",
+   "scene": "dockerfile",
+   "do": [
+    "title: Why *rm* Doesn't Shrink @word=This",
+    "highlight: L2 @word=installs",
+    "badge: two RUN layers @word=RUN."
+   ],
+   "delivery": "punch",
+   "sfx": [
+    "tick@0.4",
+    "pop@1.5"
+   ]
+  },
+  {
+   "text": "The image does not get smaller.",
+   "scene": "dockerfile",
+   "do": [
+    "highlight: L3 @word=image",
+    "label: old bytes remain @word=smaller."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The install layer is already sealed, and Docker never edits a finished layer.",
+   "scene": "layers",
+   "do": [
+    "title: Layers *Stack* @word=The",
+    "step: RUN install adds a layer @word=install",
+    "label: sealed @word=sealed,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Every instruction that changes files adds another layer on top.",
+   "scene": "layers",
+   "do": [
+    "step: RUN rm adds a layer @word=Every",
+    "badge: layer per change @word=changes",
+    "label: newest on top @word=top."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Your rm does not reach back into the layer below.",
+   "scene": "layers",
+   "do": [
+    "step: rm records a delete @word=Your",
+    "label: lower layer untouched @word=reach",
+    "badge: lower layer stays @word=below."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "It writes a deletion marker into the new layer instead.",
+   "scene": "layers",
+   "do": [
+    "step: marker hides the path @word=It",
+    "label: whiteout @word=marker",
+    "badge: older layer intact @word=instead."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "On Linux, OverlayFS merges the layers into one view.",
+   "scene": "overlay",
+   "do": [
+    "title: The *Union* View @word=On",
+    "focus: merged @word=merges",
+    "label: one filesystem @word=view."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That marker, a whiteout, hides the path. The lower layer keeps the bytes.",
+   "scene": "overlay",
+   "do": [
+    "packet: upper -> merged label=whiteout @word=marker,",
+    "focus: upper @word=hides",
+    "focus: lower @word=lower",
+    "label: lower bytes stay @word=bytes."
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "So the cache still ships inside the image, in a layer you cannot edit.",
+   "scene": "overlay",
+   "do": [
+    "focus: lower @word=So",
+    "badge: shipped in the image @word=ships",
+    "label: lower read-only @word=edit."
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "The cleanup only changed what you can see.",
+   "scene": "overlay",
+   "do": [
+    "focus: all @word=changed",
+    "label: view changed @word=see."
+   ],
+   "delivery": "reveal"
+  },
+  {
+   "text": "Put install and cleanup in one RUN, and the cache never reaches a layer.",
+   "scene": "fix",
+   "do": [
+    "title: The *Fix* @word=Put",
+    "highlight: L4 @word=cleanup",
+    "mark: L4:rm @word=one",
+    "label: one layer @word=layer."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Or build in one stage, then copy only the artifact into a clean final stage.",
+   "scene": "fix_multi",
+   "do": [
+    "title: Multi-Stage *Fix* @word=Or",
+    "highlight: L4-L5 @word=copy",
+    "mark: L5:COPY @word=artifact",
+    "label: artifact only @word=clean",
+    "badge: multi-stage @word=stage."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Delete a file later, and you are still carrying it.",
+   "scene": "fix_multi",
+   "do": [
+    "card: Still Shipped color=amber style=beat @word=file",
+    "badge: prior layers ship @word=carrying"
+   ],
+   "delivery": "punch",
+   "sfx": "ding"
+  }
+ ],
+ "claims": [
+  {
+   "line": 1,
+   "claim": "Each RUN instruction executes commands to create a new layer on top of the current image.",
+   "source": "https://docs.docker.com/reference/dockerfile/",
+   "quote": "The RUN instruction will execute any commands to create a new layer on top of the current image."
+  },
+  {
+   "line": 2,
+   "claim": "Removing files in a second RUN writes a new layer while the previous layer's files remain and still add to total image size.",
+   "source": "https://docs.docker.com/engine/storage/drivers/",
+   "quote": "Note that both adding, and removing files will result in a new layer. In the example above, the $HOME/.cache directory is removed, but will still be available in the previous layer and add up to the image's total size."
+  },
+  {
+   "line": 3,
+   "claim": "Docker does not edit a finished layer; once created, a layer never changes.",
+   "source": "https://docs.docker.com/get-started/docker-concepts/building-images/understanding-image-layers/",
+   "quote": "An image isn’t one big file. It’s an ordered stack of layers, each one a set of filesystem changes: files added, changed, or deleted. Each Dockerfile instruction that changes files produces one layer, and once a layer is created, it never changes."
+  },
+  {
+   "line": 4,
+   "claim": "Each Dockerfile instruction that changes files produces a new layer on top.",
+   "source": "https://docs.docker.com/get-started/docker-concepts/building-images/understanding-image-layers/",
+   "quote": "Each Dockerfile instruction that changes files produces one layer, and once a layer is created, it never changes."
+  },
+  {
+   "line": 5,
+   "claim": "Deleting a file does not remove the copy in the read-only lower layer.",
+   "source": "https://docs.docker.com/engine/storage/drivers/overlayfs-driver/",
+   "quote": "The version of the file in the image layer (lowerdir) is not deleted (because the lowerdir is read-only)."
+  },
+  {
+   "line": 6,
+   "claim": "Deleting a file creates a whiteout file in the upper layer rather than modifying the lower layer.",
+   "source": "https://docs.docker.com/engine/storage/drivers/overlayfs-driver/",
+   "quote": "When a file is deleted within a container, a whiteout file is created in the container (upperdir)."
+  },
+  {
+   "line": 7,
+   "claim": "OverlayFS merges layers on Linux into a single unified directory view (used by both classic overlay2 and Docker Engine 29.0+'s default overlayfs containerd snapshotter).",
+   "source": "https://docs.docker.com/engine/storage/drivers/overlayfs-driver/",
+   "quote": "OverlayFS layers two directories on a single Linux host and presents them as a single directory. These directories are called layers, and the unification process is referred to as a union mount."
+  },
+  {
+   "line": 7,
+   "claim": "Docker Engine 29.0+ uses the overlayfs containerd snapshotter by default on fresh installs.",
+   "source": "https://docs.docker.com/engine/storage/containerd/",
+   "quote": "Docker Engine uses the overlayfs containerd snapshotter by default."
+  },
+  {
+   "line": 8,
+   "claim": "A whiteout hides the deleted path while the read-only lower layer keeps the file.",
+   "source": "https://docs.docker.com/engine/storage/drivers/overlayfs-driver/",
+   "quote": "When a file is deleted within a container, a whiteout file is created in the container (upperdir). The version of the file in the image layer (lowerdir) is not deleted (because the lowerdir is read-only). However, the whiteout file prevents it from being available to the container."
+  },
+  {
+   "line": 9,
+   "claim": "The removed data remains in the previous read-only layer and adds up to the image's total size.",
+   "source": "https://docs.docker.com/engine/storage/drivers/",
+   "quote": "In the example above, the $HOME/.cache directory is removed, but will still be available in the previous layer and add up to the image's total size."
+  },
+  {
+   "line": 10,
+   "claim": "The whiteout only prevents the deleted path from being visible in the merged view.",
+   "source": "https://docs.docker.com/engine/storage/drivers/overlayfs-driver/",
+   "quote": "However, the whiteout file prevents it from being available to the container."
+  },
+  {
+   "line": 11,
+   "claim": "Cleaning up the apt cache by removing /var/lib/apt/lists in the same RUN keeps it out of the layer and reduces image size.",
+   "source": "https://docs.docker.com/build/building/best-practices/",
+   "quote": "In addition, when you clean up the apt cache by removing /var/lib/apt/lists it reduces the image size, since the apt cache isn't stored in a layer."
+  },
+  {
+   "line": 12,
+   "claim": "A multi-stage build leaves build-stage files out of the final image and copies only the artifact.",
+   "source": "https://docs.docker.com/build/building/multi-stage/",
+   "quote": "You can selectively copy artifacts from one stage to another, leaving behind everything you don't want in the final image."
+  },
+  {
+   "line": 13,
+   "claim": "Removing files in a subsequent layer still leaves those files in the earlier layer of the image.",
+   "source": "https://docs.docker.com/engine/storage/drivers/",
+   "quote": "Note that both adding, and removing files will result in a new layer. In the example above, the $HOME/.cache directory is removed, but will still be available in the previous layer and add up to the image's total size."
+  }
+ ]
+}
