@@ -1,0 +1,284 @@
+{
+  "id": "2026-12-11-S1",
+  "format": "short",
+  "title": "How Do GitHub Actions Deploy Without Cloud API Keys?",
+  "topic": "GitHub Actions OpenID Connect: a per-job JWT with repository and branch claims is exchanged for short-lived cloud credentials",
+  "playlist": "Developer Tools",
+  "music_mood": "drive",
+  "hook_text": "No stored cloud key.",
+  "description": "A GitHub Actions deploy job usually relies on long-lived cloud secrets. OpenID Connect changes that: the job asks GitHub for a signed JWT, the cloud provider verifies the signature and checks claims such as repository and ref against a trust policy, and returns short-lived credentials that automatically expire.",
+  "tags": [
+    "github actions oidc",
+    "openid connect explained",
+    "github actions secrets",
+    "cloud deployment security",
+    "short lived credentials",
+    "jwt claims",
+    "devops security",
+    "ci cd pipeline",
+    "system design",
+    "developer tools"
+  ],
+  "hashtags": [
+    "#githubactions",
+    "#devops",
+    "#security"
+  ],
+  "comment": "The trust policy is the part people forget. Which claim would you pin: branch, environment, or repository?",
+  "related_long": null,
+  "sources": [
+    "https://docs.github.com/en/actions/concepts/security/openid-connect",
+    "https://docs.github.com/en/actions/reference/security/oidc",
+    "https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-cloud-providers",
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html",
+    "https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoleWithWebIdentity.html",
+    "https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-envvars.html"
+  ],
+  "claims": [
+    {
+      "line": 1,
+      "claim": "Cloud credentials for a workflow are usually stored as a secret in GitHub; AWS CLI access keys use AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.",
+      "source": "https://docs.github.com/en/actions/concepts/security/openid-connect",
+      "quote": "These credentials are usually stored as a secret in GitHub, and the workflow presents this secret to the cloud provider every time it runs."
+    },
+    {
+      "line": 1,
+      "claim": "AWS CLI access key credentials require AWS_ACCESS_KEY_ID alongside AWS_SECRET_ACCESS_KEY.",
+      "source": "https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-envvars.html",
+      "quote": "AWS_ACCESS_KEY_ID Specifies an AWS access key associated with an IAM account."
+    },
+    {
+      "line": 2,
+      "claim": "Those stored credentials are long-lived, unlike OIDC tokens.",
+      "source": "https://docs.github.com/en/actions/concepts/security/openid-connect",
+      "quote": "No cloud secrets: You won't need to duplicate your cloud credentials as long-lived GitHub secrets."
+    },
+    {
+      "line": 3,
+      "claim": "OIDC replaces stored secrets with a trust relationship configured at the cloud provider.",
+      "source": "https://docs.github.com/en/actions/concepts/security/openid-connect",
+      "quote": "You establish an OIDC trust relationship in the cloud provider, allowing specific GitHub workflows to request cloud access tokens on behalf of a defined cloud role."
+    },
+    {
+      "line": 4,
+      "claim": "A step or action in the job requests a token from GitHub's OIDC provider, requiring id-token: write permission.",
+      "source": "https://docs.github.com/en/actions/concepts/security/openid-connect",
+      "quote": "A step or action in the workflow job can request a token from GitHub’s OIDC provider, which can then be presented to the cloud provider as proof of the workflow’s identity."
+    },
+    {
+      "line": 4,
+      "claim": "The job or workflow must grant id-token: write so GitHub's OIDC provider can create the JWT.",
+      "source": "https://docs.github.com/en/actions/reference/security/oidc",
+      "quote": "The job or workflow must grant the id-token: write permission to allow GitHub's OIDC provider to create a JSON Web Token (JWT):"
+    },
+    {
+      "line": 5,
+      "claim": "GitHub's OIDC provider generates a signed JWT unique to each workflow job.",
+      "source": "https://docs.github.com/en/actions/concepts/security/openid-connect",
+      "quote": "Each job requests an OIDC token from GitHub's OIDC provider, which responds with an automatically generated JSON web token (JWT) that is unique for each workflow job where it is generated."
+    },
+    {
+      "line": 6,
+      "claim": "The JWT includes repository, ref, and audience claims, and its sub claim concatenates workflow metadata.",
+      "source": "https://docs.github.com/en/actions/reference/security/oidc",
+      "quote": "By default, has a predefined format and is a concatenation of some of the key metadata about the workflow, such as the GitHub organization, repository, branch, or associated job environment."
+    },
+    {
+      "line": 7,
+      "claim": "The cloud provider verifies the provider's signature via JWKS public keys and checks the token's claims against its trust policy.",
+      "source": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html",
+      "quote": "This URI defines where to get your public keys that are used to verify the signed tokens from your identity provider."
+    },
+    {
+      "line": 7,
+      "claim": "The cloud provider checks the OIDC token's subject and other claims against conditions preconfigured on the role's trust definition.",
+      "source": "https://docs.github.com/en/actions/concepts/security/openid-connect",
+      "quote": "To validate the token, the cloud provider checks if the OIDC token's subject and other claims are a match for the conditions that were preconfigured on the cloud role's OIDC trust definition."
+    },
+    {
+      "line": 8,
+      "claim": "Cloud providers issue short-lived access tokens with configurable provider-side expiration that automatically expire.",
+      "source": "https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-cloud-providers",
+      "quote": "In addition, the default expiration time of this access token could vary between each cloud and can be configurable at the cloud provider's side."
+    },
+    {
+      "line": 8,
+      "claim": "For example, AWS STS AssumeRoleWithWebIdentity issues temporary security credentials defaulting to one hour (configurable from 900 seconds up to the role's max duration).",
+      "source": "https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoleWithWebIdentity.html",
+      "quote": "By default, the temporary security credentials created by AssumeRoleWithWebIdentity last for one hour. However, you can use the optional DurationSeconds parameter to specify the duration of your session."
+    },
+    {
+      "line": 9,
+      "claim": "With OIDC, the workflow does not need to store cloud credentials as long-lived GitHub secrets.",
+      "source": "https://docs.github.com/en/actions/concepts/security/openid-connect",
+      "quote": "No cloud secrets: You won't need to duplicate your cloud credentials as long-lived GitHub secrets."
+    },
+    {
+      "line": 10,
+      "claim": "The token's signature is verified and its claims are checked against the trust policy.",
+      "source": "https://docs.github.com/en/actions/concepts/security/openid-connect",
+      "quote": "To validate the token, the cloud provider checks if the OIDC token's subject and other claims are a match for the conditions that were preconfigured on the cloud role's OIDC trust definition."
+    },
+    {
+      "line": 11,
+      "claim": "The cloud provider issues short-lived credentials that automatically expire after their configured duration.",
+      "source": "https://docs.github.com/en/actions/concepts/security/openid-connect",
+      "quote": "Rotating credentials: With OIDC, your cloud provider issues a short-lived access token that is only valid for a single job, and then automatically expires."
+    }
+  ],
+  "scenes": {
+    "secret": {
+      "kind": "code",
+      "lang": "yaml",
+      "source": "jobs:\n  deploy:\n    runs-on: ubuntu-latest\n    steps:\n      - run: aws s3 sync . s3://my-site\n        env:\n          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ID }}\n          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_KEY }}"
+    },
+    "exchange": {
+      "kind": "sequence",
+      "actors": [
+        "workflow",
+        "github",
+        "cloud"
+      ]
+    },
+    "after": {
+      "kind": "steps",
+      "title": "No Secret Left"
+    }
+  },
+  "lines": [
+    {
+      "text": "A deploy job usually uses cloud keys, stored in GitHub as secrets.",
+      "scene": "secret",
+      "do": [
+        "title: The *Long-lived* Key @word=A",
+        "highlight: L7-L8 @word=cloud",
+        "mark: L8:AWS_SECRET_ACCESS_KEY @word=keys,",
+        "badge: stored in GitHub @word=secrets."
+      ],
+      "delivery": "punch",
+      "sfx": "tick@0.4"
+    },
+    {
+      "text": "Those keys work for every run, and keep working after the job ends.",
+      "scene": "secret",
+      "do": [
+        "card: Long-lived keys sub=stored in GitHub color=amber @word=every",
+        "badge: reused every run @word=run,",
+        "label: valid across runs @word=ends."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "OpenID Connect replaces them with a trust rule, not stored secrets.",
+      "scene": "exchange",
+      "do": [
+        "title: The *Token* Exchange @word=OpenID",
+        "focus: cloud @word=trust",
+        "label: cloud trust policy @word=rule,",
+        "badge: no stored secret @word=secrets."
+      ],
+      "delivery": "normal",
+      "sfx": "pop"
+    },
+    {
+      "text": "First, the job requests an OIDC token signed by GitHub itself.",
+      "scene": "exchange",
+      "do": [
+        "arrow: workflow -> github label=request OIDC JWT @word=requests",
+        "badge: id-token: write @word=token",
+        "focus: github @word=itself."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "GitHub mints a signed JWT, unique to this job.",
+      "scene": "exchange",
+      "do": [
+        "arrow: github -> workflow label=signed JWT @word=mints",
+        "zoom: github x1.3 @word=JWT,",
+        "badge: unique to job @word=job."
+      ],
+      "delivery": "punch",
+      "sfx": "ding"
+    },
+    {
+      "text": "Inside are claims: the repository, the ref, and the audience.",
+      "scene": "exchange",
+      "do": [
+        "zoom: out @word=Inside",
+        "focus: github @word=Inside",
+        "card: JWT claims sub=repository, ref, aud color=cyan @word=claims:"
+      ],
+      "delivery": "normal",
+      "sfx": "tick@0.3"
+    },
+    {
+      "text": "The cloud verifies the signature and checks claims against its trust policy.",
+      "scene": "exchange",
+      "do": [
+        "arrow: workflow -> cloud label=JWT @word=cloud",
+        "focus: workflow cloud @word=verifies",
+        "badge: sig + trust policy @word=policy."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "If they match, it returns short-lived credentials that automatically expire.",
+      "scene": "exchange",
+      "do": [
+        "arrow: cloud -> workflow label=short-lived creds @word=returns",
+        "card: Short-lived token sub=expires automatically color=cyan @word=short-lived",
+        "focus: workflow @word=expire."
+      ],
+      "delivery": "reveal",
+      "sfx": "ding"
+    },
+    {
+      "text": "So the workflow never stores a cloud key at all.",
+      "scene": "after",
+      "do": [
+        "title: No *Secret* Left @word=So",
+        "step: Job requests a signed JWT @word=workflow",
+        "badge: no cloud secret @word=key"
+      ],
+      "delivery": "punch"
+    },
+    {
+      "text": "It gets a signed JWT, verified and checked against repo claims.",
+      "scene": "after",
+      "do": [
+        "step: Cloud verifies sig + claims @word=verified",
+        "label: repo + ref + aud @word=claims."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "The cloud grants temporary credentials, then lets their timer run out.",
+      "scene": "after",
+      "do": [
+        "step: Temporary credentials @word=grants",
+        "badge: auto-expires @word=timer",
+        "label: no static secret @word=out."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "No secret was ever stored. Access is earned per job, then expires.",
+      "scene": "after",
+      "do": [
+        "label: per job @word=No",
+        "card: Never stored sub=earned per job, then expires color=cyan @word=earned",
+        "badge: expires automatically @word=expires."
+      ],
+      "delivery": "reveal",
+      "sfx": "whoosh"
+    }
+  ],
+  "published": {
+    "video_id": "CKKtWNLg3CM",
+    "publish_at": null,
+    "url": "https://youtu.be/CKKtWNLg3CM",
+    "comment": "The trust policy is the part people forget. Which claim would you pin: branch, environment, or repository?",
+    "comment_posted": false
+  }
+}
