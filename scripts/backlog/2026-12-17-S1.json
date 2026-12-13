@@ -24,7 +24,7 @@
   "#postgresql",
   "#databases"
  ],
- "comment": "Have you been bitten by a NULL filter? Next Short looks at joins and NULLs.",
+ "comment": "Have you been bitten by a NULL filter?",
  "related_long": null,
  "sources": [
   "https://www.postgresql.org/docs/17/functions-logical.html",

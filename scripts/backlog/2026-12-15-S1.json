@@ -24,7 +24,7 @@
   "#devops",
   "#containers"
  ],
- "comment": "Have you shipped a layer you thought you deleted? Next Short shows the multi-stage fix.",
+ "comment": "Have you shipped a layer you thought you deleted?",
  "related_long": null,
  "sources": [
   "https://docs.docker.com/engine/storage/drivers/",

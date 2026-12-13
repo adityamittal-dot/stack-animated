@@ -25,7 +25,7 @@
     "#programming",
     "#computerscience"
   ],
-  "comment": "Which step surprised you most? Next Short zooms inside DNS caching.",
+  "comment": "Which step surprised you most?",
   "related_long": null,
   "sources": [
     "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work",
@@ -276,7 +276,7 @@
     "video_id": "6jjc-D9drzM",
     "publish_at": "2026-12-18T13:30:00Z",
     "url": "https://youtu.be/6jjc-D9drzM",
-    "comment": "Which step surprised you most? Next Short zooms inside DNS caching.",
+    "comment": "Which step surprised you most?",
     "comment_posted": false
   }
 }
