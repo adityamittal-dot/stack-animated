@@ -349,6 +349,12 @@ def check(path, use_timeline=True):
         errs.append(f"playlist must be one of {cfg['playlists']}")
     if s["music_mood"] not in music.MOODS:
         errs.append(f"music_mood must be one of {music.MOODS}")
+    teaser = re.compile(r"\b(next|upcoming|tomorrow'?s?|coming)\s+(short|video|episode|part)\b|\bin the next (short|video|one)\b", re.I)
+    for where in ("comment", "description"):
+        if teaser.search(str(s.get(where) or "")):
+            errs.append(f"{where} promises a next video: nothing guarantees it exists, so drop the teaser")
+    if any(teaser.search(str(ln.get("text", ""))) for ln in s["lines"]):
+        errs.append("narration promises a next video: nothing guarantees it exists, so drop the teaser")
     urls = [u for u in s["sources"] if str(u).startswith("http")]
     need = 3 if fmt == "long" else 2
     if len(urls) < need:
