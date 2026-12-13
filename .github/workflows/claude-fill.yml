@@ -1,0 +1,74 @@
+name: claude-fill-buffer
+# Run by hand (Actions tab > claude-fill-buffer > Run workflow, or `gh workflow run claude-fill.yml -f count=3`).
+# Claude finds the empty slots with tools/gaps.py (no tokens) and writes sourced scripts into scripts/incoming/.
+# The local producer imports them as drafts: fact check by a different AI, render, visual judge, then backlog. Nothing here uploads.
+# Needs the secret CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`).
+on:
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "Scripts to write (1-6)"
+        default: "3"
+      model:
+        description: "Model (Sonnet: best quality per token for research + writing)"
+        type: choice
+        default: claude-sonnet-5-5
+        options: [claude-sonnet-5-5, claude-haiku-5-5, claude-opus-5-5]
+
+permissions:
+  contents: write
+
+concurrency: {group: claude-fill, cancel-in-progress: false}
+
+jobs:
+  fill:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: main, fetch-depth: 0}
+
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+
+      - uses: actions/setup-node@v5
+        with: {node-version: "22"}
+
+      - name: Install
+        run: |
+          pip install -q numpy
+          npm install -g @anthropic-ai/claude-code
+
+      - name: Gaps (no tokens)
+        run: python3 tools/gaps.py | head -c 3000
+
+      - name: Claude writes
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          COUNT: ${{ inputs.count }}
+          MODEL: ${{ inputs.model }}
+        run: |
+          [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] || { echo "::error::secret CLAUDE_CODE_OAUTH_TOKEN is not set"; exit 1; }
+          n=$(printf '%s' "$COUNT" | tr -cd '0-9'); n=${n:-3}; [ "$n" -gt 6 ] && n=6; [ "$n" -lt 1 ] && n=1
+          mkdir -p scripts/incoming
+          # the prompt is the same file as the /fill-buffer command, minus its front matter
+          prompt=$(awk 'f>=2; /^---$/{f++}' .claude/commands/fill-buffer.md | sed "s/\$ARGUMENTS/$n/g")
+          claude -p "$prompt" --model "$MODEL" --permission-mode dontAsk --output-format text \
+            --allowedTools "Read" "Glob" "Grep" "WebFetch" \
+              "Edit(scripts/incoming/**)" \
+              "Bash(python3 tools/gaps.py)" "Bash(python3 tools/gaps.py *)" \
+              "Bash(python3 validate_script.py scripts/incoming/*)" \
+            | tee claude-report.txt
+
+      - name: Commit scripts
+        if: always()
+        run: |
+          git config user.name "stack-animated-bot"; git config user.email "stack-animated-bot@users.noreply.github.com"
+          git add scripts/incoming
+          git diff --staged --quiet && { echo "nothing written"; exit 0; }
+          git commit -qm "Claude wrote $(git diff --staged --name-only -- 'scripts/incoming/*.json' | wc -l) script(s) for the producer"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin main && break; sleep 5; done
+
+      - name: Report
+        if: always()
+        run: '[ -f claude-report.txt ] && cat claude-report.txt >> "$GITHUB_STEP_SUMMARY" || true'

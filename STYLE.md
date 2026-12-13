@@ -1,0 +1,12 @@
+# Writing style (short version)
+- One idea per video. The viewer is a student or working developer who is curious, not a beginner in computers.
+- First line: a concrete situation, a surprising fact or a question with tension. No greeting, no "in this video", no channel name.
+- Spoken English. Mix very short sentences with some longer ones. Say "you". One idea per line. No lists read aloud.
+- Show why the obvious answer fails, then build the mechanism step by step. Each step should raise the next question.
+- Use specific things: a real command, a real value from the documentation, one running example. Never invent a number or output.
+- Do not overclaim. Say what the source says: "always", "never", "gone", "impossible" only when the documentation says so.
+- Explain a term the first time, in a few words. Then use it.
+- The picture shows what the sentence says at that word. No decoration. Change something on screen every 2-3 seconds.
+- Last line: lands the takeaway or leads back to the first line. No "subscribe", no "thanks for watching".
+- Vary between videos: opening type, order and kinds of scenes, music_mood, ending.
+- Banned: delve, game-changer, unlock, seamless, "magic", "under the hood", "let's dive in", "simply", "it's not X, it's Y" as a habit, rhetorical question chains.

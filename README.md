@@ -46,3 +46,13 @@ ones and reviews rendered videos. `boost.py` reserves the videos it takes, so it
 | Pause / resume it | `systemctl --user disable --now stack-animated.timer` / `enable --now` |
 | Let videos go public on schedule | `gh variable set PUBLISH_MODE --body schedule` |
 | Sign in to YouTube again | `~/lorevid-audio-lab/.venv/bin/python auth.py`, then `gh secret set YT_TOKEN < yt_token.json` |
+
+## Fill the buffer with Claude (on demand)
+When the buffer runs thin, or there are spare Claude tokens:
+- **GitHub:** Actions > `claude-fill-buffer` > Run workflow (or `gh workflow run claude-fill.yml -f count=3`). Needs the
+  `CLAUDE_CODE_OAUTH_TOKEN` secret (`claude setup-token`).
+- **Claude Code** on this repo (web or terminal): `/fill-buffer 3`.
+
+`tools/gaps.py` finds the empty slots without any AI (Shorts daily, longs Mon/Wed/Fri, Shorts cut from a long first because they reuse
+its checked claims). Claude writes sourced scripts into `scripts/incoming/`; the local producer imports them as drafts and puts them
+through the same fact check (by a different AI), render and visual judge as every other script. Nothing in this path uploads.
