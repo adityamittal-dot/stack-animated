@@ -272,7 +272,7 @@
   ],
   "published": {
     "video_id": "cv5_lJAxcoQ",
-    "publish_at": null,
+    "publish_at": "2026-12-16T13:30:00Z",
     "url": "https://youtu.be/cv5_lJAxcoQ",
     "comment": "Where do you validate API data: at the fetch, in a schema, or not at all?",
     "comment_posted": false

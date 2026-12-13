@@ -293,7 +293,7 @@
   ],
   "published": {
     "video_id": "MzzHMoz2zFk",
-    "publish_at": null,
+    "publish_at": "2026-12-17T13:30:00Z",
     "url": "https://youtu.be/MzzHMoz2zFk",
     "comment": "HTTP/2 fixed the request queue. QUIC changed the transport. What would you migrate first?",
     "comment_posted": false
