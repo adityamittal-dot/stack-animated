@@ -1,0 +1,3 @@
+A deploy job usually uses cloud keys, stored in GitHub as secrets.
+
+https://youtu.be/CKKtWNLg3CM

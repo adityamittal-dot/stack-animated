@@ -1,0 +1,3 @@
+On July 2, 2019, Cloudflare pushed one WAF rule to every edge server at once.
+
+https://youtu.be/r2GJDE9pozo

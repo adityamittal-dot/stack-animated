@@ -118,6 +118,21 @@ jobs:
           done
           exit $failed
 
+      - name: Promo drafts (dev.to + X posts)
+        if: always()
+        env:
+          DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
+        run: |
+          git pull --rebase -q origin main || true
+          new=$(python promo.py build | sed -n 's/^new: //p') || { echo "::warning::promo build failed"; new=""; }
+          for id in $new; do
+            python promo.py devto "$id" || echo "::warning::dev.to draft failed for $id"
+          done
+          git add promo 2>/dev/null || true
+          git diff --staged --quiet || git commit -qm "promo drafts" || echo "::warning::promo commit failed"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin main && break; sleep 5; done || echo "::warning::promo push failed"
+          true
+
       - uses: actions/upload-artifact@v7
         if: always() && steps.release.outputs.n != '0'
         with:

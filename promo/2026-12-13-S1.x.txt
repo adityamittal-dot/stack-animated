@@ -1,0 +1,3 @@
+This file passed the TypeScript compiler.
+
+https://youtu.be/cv5_lJAxcoQ
