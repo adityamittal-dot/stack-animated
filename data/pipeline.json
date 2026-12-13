@@ -1,0 +1,13 @@
+{
+ "drafts": {
+  "2026-12-19-S1": {
+   "title": "Why Docker Leaves a Mystery Shim Process Running",
+   "from_long": "2026-12-17-L"
+  },
+  "2026-12-20-S1": {
+   "title": "Why CrashLoopBackOff Doesn't Replace the Pod",
+   "from_long": "2026-12-11-L"
+  }
+ },
+ "claimed": []
+}
