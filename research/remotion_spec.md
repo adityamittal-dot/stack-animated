@@ -160,3 +160,8 @@ one word in cyan. Use `thumbnail.text` from the script, or the title if it is mi
 - `step:` and `title:` texts need no number of their own: steps are numbered, and chapters have their own counter.
 - A table without rows shows "waiting for rows...": add the first row on the first line of the scene.
 - `end_text` promises a next video: use it only if that video exists.
+- (2026-12-14, Short renders) A centred `card:` covers a sequence or network diagram behind it: in a busy scene use `label:` or
+  `mark:` instead, or `clear: stage` first. More than 2 `badge:`s at once wrap onto a second row and overlap the stage.
+- A bottom `label:` stays until replaced: when the narration moves to the next step, replace or clear it, or it contradicts the voice.
+- When the narration and `title:` move to a new part, move `focus:` too; a focus left on the old element looks wrong.
+- Leave no line without a visual change for more than ~5 s in a long (a `badge:` alone does not count as a change).
