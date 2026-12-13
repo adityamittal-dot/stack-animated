@@ -109,13 +109,14 @@ def _energetic_start(path, seconds, rng):
     return max(0.0, min(start, total - seconds - 1))
 
 
-def bed(mood, work, seconds, narration, fmt, seed=0):
+def bed(mood, work, seconds, narration, fmt, seed=0, rotation=None):
     """Write work/music_bed.wav: leveled, faded music that covers `seconds`. Returns (path, [tracks used]) or (None, [])."""
     rng = random.Random(seed)
     pool = candidates(mood)
     if not pool:
         return None, []
-    rng.shuffle(pool)
+    k = (rotation if rotation is not None else seed) % len(pool)   # by date: neighbouring videos start on different tracks
+    pool = pool[k:] + pool[:k]
     out = os.path.join(work, "music_bed.wav")
     target = loudness(narration) - BED_BELOW_VOICE.get(fmt, 10.0)
     used, inputs, filters, t = [], [], [], 0.0

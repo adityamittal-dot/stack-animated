@@ -226,7 +226,9 @@ def run(script_path, upload_flag=False, no_move=False):
     print(f"[{sid}] 3/5 music + mix", flush=True)
     tracks = []
     try:
-        bed, tracks = music_lib.bed(script.get("music_mood", "focus"), work, total, narration, fmt, seed=seed)
+        day = datetime.strptime(sid[:10], "%Y-%m-%d").toordinal() if re.match(r"\d{4}-\d\d-\d\d", sid) else seed
+        bed, tracks = music_lib.bed(script.get("music_mood", "focus"), work, total, narration, fmt, seed=seed,
+                                    rotation=day * 2 + (fmt == "long"))
     except Exception as e:
         print(f"  music bed failed ({e}); no music", flush=True)
         bed = None
