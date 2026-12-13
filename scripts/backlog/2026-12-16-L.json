@@ -1,0 +1,960 @@
+{
+ "id": "2026-12-16-L",
+ "format": "long",
+ "title": "Why Do Coding Agents Burn Through Context Windows So Fast?",
+ "topic": "Why multi-turn coding agents consume massive token volumes across tool-call loops, how prompt caching works under prefix matching, and how small prefix mutations destroy cache reuse.",
+ "playlist": "Developer Tools",
+ "music_mood": "drive",
+ "description": "A single coding prompt can trigger dozens of automated tool calls behind the scenes. We break down the exact loop: why stateless message APIs re-send the entire history on every turn, how prefix prompt caching works down to the token, and why subtle mistakes like dynamic timestamps or mid-run tool tweaks wipe out cache savings.",
+ "tags": [
+  "prompt caching",
+  "coding agents",
+  "llm context window",
+  "ai agents",
+  "anthropic api",
+  "openai api",
+  "token optimization",
+  "system design",
+  "developer tools",
+  "software engineering"
+ ],
+ "comment": "Have you noticed cache miss spikes in your own agent logs after tweaking system prompts?",
+ "thumbnail": {
+  "text": "Context Window Burn"
+ },
+ "sources": [
+  "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+  "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview",
+  "https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works",
+  "https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-use-with-prompt-caching",
+  "https://developers.openai.com/api/docs/guides/prompt-caching",
+  "https://developers.openai.com/api/docs/guides/function-calling",
+  "https://developers.openai.com/api/docs/guides/conversation-state",
+  "https://developers.openai.com/api/docs/guides/keep-prefix-unchanged"
+ ],
+ "chapters": [
+  {
+   "line": 0,
+   "title": "The Ballooning Context"
+  },
+  {
+   "line": 3,
+   "title": "Inside the Tool Loop"
+  },
+  {
+   "line": 15,
+   "title": "Quadratic Token Growth"
+  },
+  {
+   "line": 22,
+   "title": "Prefix Caching Mechanics"
+  },
+  {
+   "line": 29,
+   "title": "How Prefix Mutations Break Cache"
+  },
+  {
+   "line": 40,
+   "title": "The Timestamp Trap"
+  },
+  {
+   "line": 49,
+   "title": "Compaction and Cache Reset"
+  },
+  {
+   "line": 58,
+   "title": "Preserving the Prefix Chain"
+  }
+ ],
+ "scenes": {
+  "open_browser": {
+   "kind": "browser",
+   "url": "agent.local/workspace"
+  },
+  "agent_net": {
+   "kind": "network",
+   "nodes": [
+    "client",
+    "server"
+   ],
+   "labels": {
+    "client": "Local Agent Runner",
+    "server": "Model API Server"
+   },
+   "show_all": true
+  },
+  "turn_seq": {
+   "kind": "sequence",
+   "actors": [
+    "client",
+    "server"
+   ]
+  },
+  "turn_table": {
+   "kind": "table",
+   "columns": [
+    "Turn",
+    "Action",
+    "Request Input Tokens",
+    "Cumulative Input"
+   ]
+  },
+  "cache_seq": {
+   "kind": "sequence",
+   "actors": [
+    "client",
+    "server"
+   ]
+  },
+  "cache_code": {
+   "kind": "code",
+   "lang": "json",
+   "source": "{\n  \"tools\": [...],\n  \"system\": \"You are a coding assistant.\",\n  \"messages\": [\n    {\"role\": \"user\", \"content\": \"Fix auth.py\"},\n    {\"role\": \"assistant\", \"content\": [{\"type\": \"tool_use\", \"name\": \"read_file\"}]}\n  ]\n}"
+  },
+  "timestamp_code": {
+   "kind": "code",
+   "lang": "json",
+   "source": "{\n  \"tools\": [...],\n  \"system\": \"Time: 2026-12-16T10:04:12Z\",\n  \"cache_control\": {\"type\": \"ephemeral\"},\n  \"messages\": [\n    {\"role\": \"user\", \"content\": \"Run pytest\"}\n  ]\n}"
+  },
+  "compaction_table": {
+   "kind": "table",
+   "columns": [
+    "Step",
+    "Payload State",
+    "Cache Status",
+    "New / Rewritten"
+   ]
+  },
+  "steps_rules": {
+   "kind": "steps",
+   "title": "Rules for Prefix Preservation"
+  },
+  "final_title": {
+   "kind": "title",
+   "text": "Protect the Prefix",
+   "sub": "Keep static prefixes untouched across multi-turn agent runs."
+  }
+ },
+ "claims": [
+  {
+   "line": 4,
+   "claim": "The model does not execute operations itself; it emits a structured request and client tools run in the application.",
+   "source": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works",
+   "quote": "The model never runs anything on its own. It emits a structured request, your code (or Anthropic’s servers) runs the operation, and the result flows back into the conversation."
+  },
+  {
+   "line": 6,
+   "claim": "Client-defined tools are passed with JSON schemas defining tool parameters and expected inputs.",
+   "source": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview",
+   "quote": "To have Claude call a function that you define, pass a tool with an input_schema, then run the call when Claude returns a tool_use block."
+  },
+  {
+   "line": 7,
+   "claim": "Tool definitions specify the operation capability and the shape of expected inputs and outputs.",
+   "source": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works",
+   "quote": "You specify what operations are available and what shape their inputs and outputs take; Claude determines when and how to call them."
+  },
+  {
+   "line": 8,
+   "claim": "When requesting a client tool, Claude responds with stop_reason: \"tool_use\" and structured tool_use blocks.",
+   "source": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview",
+   "quote": "Claude responds with stop_reason: \"tool_use\" and one or more tool_use blocks. Your code runs the operation and sends back a tool_result."
+  },
+  {
+   "line": 9,
+   "claim": "The application extracts the JSON arguments from the tool_use block, executes the local operation, and prepares a tool_result.",
+   "source": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works",
+   "quote": "When Claude calls one of your tools, the API response contains a tool_use block with the tool name and a JSON object of arguments. Your application extracts those arguments, runs the operation (a database query, an HTTP call, a file write, whatever the tool does), and sends the output back in a tool_result block on the next request."
+  },
+  {
+   "line": 11,
+   "claim": "Individual text generation API requests are independent and stateless; multi-turn state is provided by resending messages.",
+   "source": "https://developers.openai.com/api/docs/guides/conversation-state",
+   "quote": "While each text generation request is independent and stateless, you can still implement multi-turn conversations by providing additional messages as parameters to your text generation request."
+  },
+  {
+   "line": 12,
+   "claim": "Anthropic API client tool use requires sending back the tool_use block and tool_result in subsequent requests to continue the conversation.",
+   "source": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview",
+   "quote": "Here’s that round trip in full for a client tool. The first request defines a get_weather tool, and Claude answers the question by calling it: the response carries a tool_use block, your code runs the lookup, and a second request sends the result back in a tool_result block so Claude can reply with the answer."
+  },
+  {
+   "line": 14,
+   "claim": "Each turn of the tool-calling loop resends the tool definitions, original prompt, model tool call, and tool output.",
+   "source": "https://developers.openai.com/api/docs/guides/function-calling",
+   "quote": "We then send all of the tool definition, the original prompt, the model’s tool call, and the tool call output back to the model to finally receive a text response"
+  },
+  {
+   "line": 15,
+   "claim": "Tool-use requests are priced on the total input tokens sent to the model, including tools, tool_use blocks, and tool_result blocks.",
+   "source": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview",
+   "quote": "The total number of input tokens sent to the model (including in the tools parameter)."
+  },
+  {
+   "line": 22,
+   "claim": "Prompt caching reuses work when requests share the same prompt prefix.",
+   "source": "https://developers.openai.com/api/docs/guides/prompt-caching",
+   "quote": "Prompt caching reuses work when requests share the same prompt prefix."
+  },
+  {
+   "line": 23,
+   "claim": "Prompt caching stores key-value (KV) states in memory rather than raw tokens.",
+   "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "quote": "KV (key-value) cache representations and cryptographic hashes of cached content are held in memory only and are not stored at rest."
+  },
+  {
+   "line": 23,
+   "claim": "OpenAI prompt caching stores key-value (KV) tensors rather than the tokens themselves.",
+   "source": "https://developers.openai.com/api/docs/guides/prompt-caching",
+   "quote": "The prompt cache stores key-value (KV) tensors, not the tokens themselves."
+  },
+  {
+   "line": 25,
+   "claim": "When a later request matches a cached prefix, the model reuses the saved KV state instead of processing those tokens again.",
+   "source": "https://developers.openai.com/api/docs/guides/prompt-caching",
+   "quote": "When a later request has the same prefix and finds a matching cache entry, the model can reuse the saved state instead of processing those tokens again."
+  },
+  {
+   "line": 26,
+   "claim": "Anthropic cache read tokens cost 0.1x the base input price on standard models, with lower multipliers on select newer models.",
+   "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "quote": "Cache read tokens are 0.1 times the base input tokens price (see the table footnote for per-model exceptions)."
+  },
+  {
+   "line": 26,
+   "claim": "OpenAI cache reads cost 0.1x the ordinary input rate on most GPT-5.6+ models and 0.05x (95% discount) on newer frontier models.",
+   "source": "https://developers.openai.com/api/docs/guides/prompt-caching",
+   "quote": "Pay the model’s reduced cached-input rate for reused tokens, discounted up to 95%."
+  },
+  {
+   "line": 28,
+   "claim": "With automatic caching in multi-turn conversations, previous content is read from cache and new content up to the last block is written.",
+   "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "quote": "With automatic caching, the cache point moves forward automatically as conversations grow. Each new request caches everything up to the last cacheable block, and previous content is read from cache."
+  },
+  {
+   "line": 31,
+   "claim": "Anthropic prompt caching covers the full prefix in exact order: tools, system, and messages.",
+   "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "quote": "Prompt caching covers the full prefix: tools, system, and messages (in that order), up to and including the block designated with cache_control."
+  },
+  {
+   "line": 32,
+   "claim": "Marking a block with cache_control writes a cumulative hash of the prefix ending at that block.",
+   "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "quote": "Marking a block with cache_control writes exactly one cache entry: a hash of the prefix ending at that block."
+  },
+  {
+   "line": 33,
+   "claim": "Changes at any level in the tools -> system -> messages hierarchy invalidate that level and all subsequent levels.",
+   "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "quote": "As described in Structuring your prompt, the cache follows the hierarchy: tools → system → messages. Changes at each level invalidate that level and all subsequent levels."
+  },
+  {
+   "line": 37,
+   "claim": "Modifying tool definitions invalidates the entire prompt cache.",
+   "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "quote": "Modifying tool definitions (names, descriptions, parameters) invalidates the entire cache"
+  },
+  {
+   "line": 39,
+   "claim": "Anthropic 5-minute cache writes cost 1.25x the base input token price.",
+   "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "quote": "Cache write tokens with a 5-minute TTL are 1.25 times the base input tokens price."
+  },
+  {
+   "line": 39,
+   "claim": "OpenAI GPT-5.6 and later 30-minute cache writes cost 1.25x the ordinary uncached input rate.",
+   "source": "https://developers.openai.com/api/docs/guides/prompt-caching",
+   "quote": "For GPT-5.6 and later, cache writes cost 1.25× the standard, uncached input-token rate for the default 30-minute lifetime."
+  },
+  {
+   "line": 46,
+   "claim": "Placing dynamic content like timestamps in a cached block causes the prefix hash to never match across requests.",
+   "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "quote": "Confirm your breakpoint is on a block that stays identical across requests. Cache writes occur only at the breakpoint, and if that block changes (timestamps, per-request context, the incoming message), the prefix hash never matches."
+  },
+  {
+   "line": 47,
+   "claim": "A request mismatch does not discard prior cache entries; it fails to match them and incurs a miss or fresh write.",
+   "source": "https://developers.openai.com/api/docs/guides/prompt-caching",
+   "quote": "Changing a request does not necessarily discard an existing cache entry. What matters is whether a subsequent request has the same prefix and can find an eligible matching breakpoint."
+  },
+  {
+   "line": 51,
+   "claim": "Context compaction, summarization, or truncation alters the prefix and can reset cache reuse.",
+   "source": "https://developers.openai.com/api/docs/guides/prompt-caching",
+   "quote": "Preserve conversation history. Append new messages rather than rewriting earlier turns. Summarization, compaction, or context truncation can change the prefix and reset cache reuse."
+  },
+  {
+   "line": 53,
+   "claim": "Compaction changes the prefix even when the compacted conversation is logically equivalent, reducing cache reuse.",
+   "source": "https://developers.openai.com/api/docs/guides/prompt-caching",
+   "quote": "Compaction replaces earlier conversation context with a shorter representation. That can change the prefix, so the first request after compaction may reuse less of the previous cache even when the conversation is logically the same."
+  },
+  {
+   "line": 55,
+   "claim": "Because prefix caching matches from the beginning, editing the prefix cuts cache reuse from that point onward.",
+   "source": "https://developers.openai.com/api/docs/guides/keep-prefix-unchanged",
+   "quote": "The cache matches requests from the beginning, so a change to the prefix can cut cache reuse from that point onward."
+  },
+  {
+   "line": 57,
+   "claim": "Comparing total input cost before and after compaction determines whether fewer input tokens outweigh the drop in cache-hit rate.",
+   "source": "https://developers.openai.com/api/docs/guides/prompt-caching",
+   "quote": "Compare total input cost before and after compaction: fewer input tokens can still save money even when the cache-hit rate falls."
+  },
+  {
+   "line": 59,
+   "claim": "Preserving tool definitions, ordering, and schemas—or loading tools append-only—keeps the cached prefix intact.",
+   "source": "https://developers.openai.com/api/docs/guides/prompt-caching",
+   "quote": "Keep tools consistent. Preserve tool definitions, ordering, and schemas."
+  },
+  {
+   "line": 60,
+   "claim": "Dynamic metadata such as timestamps should be placed after the static cached prefix or moved into later messages.",
+   "source": "https://developers.openai.com/api/docs/guides/prompt-caching",
+   "quote": "If developer instructions or shared material contain timestamps, user-specific content, or other dynamic content, place those at the end rather than the beginning, or move them into later conversation messages."
+  },
+  {
+   "line": 62,
+   "claim": "Multi-turn agents that append turns without rewriting earlier context can achieve token cache-hit rates above 90%.",
+   "source": "https://developers.openai.com/api/docs/guides/prompt-caching",
+   "quote": "An example deployment using these principles reported a token cache-hit rate >90%."
+  },
+  {
+   "line": 63,
+   "claim": "Prompt caching reduces the time spent processing input before the response starts (time to first token).",
+   "source": "https://developers.openai.com/api/docs/guides/prompt-caching",
+   "quote": "Reduce the time spent processing input before the response starts."
+  }
+ ],
+ "lines": [
+  {
+   "text": "You ask a coding agent to fix a test, and two minutes later your usage jumped fifty thousand tokens.",
+   "scene": "open_browser",
+   "do": [
+    "title: Context Window *Burn* @word=You",
+    "type: fix tests in auth.py @word=ask",
+    "press: enter @word=test,",
+    "badge: 50,000 tokens @word=fifty"
+   ],
+   "delivery": "punch",
+   "sfx": [
+    "tick@0.3",
+    "error@1.5"
+   ]
+  },
+  {
+   "text": "Your actual code change was only four lines in a single file across your entire repository.",
+   "scene": "open_browser",
+   "do": [
+    "focus: viewport @word=code",
+    "badge: +4 lines @word=four",
+    "label: trivial patch @word=file."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Yet behind that tiny diff, the agent re-sent a growing history until the total hit fifty thousand tokens.",
+   "scene": "open_browser",
+   "do": [
+    "focus: browser @word=behind",
+    "row: prompt -> agent -> tools -> tokens @word=re-sent",
+    "count: 0 -> 50000 tokens @word=fifty"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "To understand where those tokens went, you have to follow the client tool loop from start to finish.",
+   "scene": "agent_net",
+   "do": [
+    "title: The *Agent* Architecture @word=To",
+    "focus: client server @word=tool",
+    "badge: tool-call loop @word=loop."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "With a hosted API, the model runs on remote servers and cannot run shell commands on your disk directly.",
+   "scene": "agent_net",
+   "do": [
+    "focus: server @word=remote",
+    "label: remote API endpoint @word=directly."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Instead, a local script running on your machine orchestrates every step of the conversation.",
+   "scene": "agent_net",
+   "do": [
+    "focus: client @word=local",
+    "packet: client -> server label=API request @word=conversation."
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "That script sends your prompt alongside JSON schemas defining the tools the model can request.",
+   "scene": "agent_net",
+   "do": [
+    "packet: client -> server label=prompt + tool schemas @word=schemas",
+    "badge: tools: read, write, bash @word=tools"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Those tool definitions tell the model what arguments and parameter types each helper function expects.",
+   "scene": "agent_net",
+   "do": [
+    "focus: client @word=definitions",
+    "label: schemas sent in request @word=expects."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Instead of returning a final answer, the model replies with a structured tool-use request block.",
+   "scene": "turn_seq",
+   "do": [
+    "title: Turn 1 *Tool Call* @word=Instead",
+    "arrow: server -> client label=tool_use: read_file('auth.py') @word=replies",
+    "badge: stop_reason: tool_use @word=structured"
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "Your local runner parses those arguments, opens auth.py on disk, and captures the file text.",
+   "scene": "turn_seq",
+   "do": [
+    "focus: client @word=runner",
+    "label: client-side execution @word=captures"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Now comes the hidden step that multiplies your token usage across every subsequent turn.",
+   "scene": "turn_seq",
+   "do": [
+    "card: Growing Prefix color=amber @word=multiplies",
+    "focus: client server @word=token"
+   ],
+   "delivery": "punch",
+   "sfx": "whoosh"
+  },
+  {
+   "text": "In stateless APIs like Anthropic Messages, the server retains zero history between separate HTTP requests.",
+   "scene": "turn_seq",
+   "do": [
+    "badge: stateless API @word=stateless",
+    "label: no server session memory @word=requests."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So to return the tool output, your runner must replay the entire conversation history all over again.",
+   "scene": "turn_seq",
+   "do": [
+    "title: Turn 2 *Exchange* @word=return",
+    "arrow: client -> server label=history + tool_result: auth.py @word=replay",
+    "badge: Turn 2 payload @word=history"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "The model inspects that file, sees it needs test output, and requests another tool call for bash.",
+   "scene": "turn_seq",
+   "do": [
+    "arrow: server -> client label=tool_use: bash('pytest') @word=requests",
+    "label: next tool requested @word=bash."
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "Once again, your runner executes pytest locally and bundles every prior turn into request number three.",
+   "scene": "turn_seq",
+   "do": [
+    "title: Turn 3 *Exchange* @word=Once",
+    "arrow: client -> server label=full history + pytest output @word=bundles",
+    "badge: Turn 3 payload @word=three."
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Look at what that repeated transmission does to your input token count across an ongoing session.",
+   "scene": "turn_table",
+   "do": [
+    "title: Token *Accumulation* @word=Look",
+    "row: 1 | Initial request + tools | 3,000 | 3,000 @word=transmission",
+    "highlight: row1 @word=count"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "On turn one, you send three thousand tokens of initial instructions and tool schemas.",
+   "scene": "turn_table",
+   "do": [
+    "badge: 3,000 tokens @word=three",
+    "highlight: row1 @word=schemas."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "On turn two, you re-send those three thousand tokens plus eight hundred tokens for the tool call and file.",
+   "scene": "turn_table",
+   "do": [
+    "row: 2 | History + auth.py result | 3,800 | 6,800 @word=re-send",
+    "highlight: row2 @word=file."
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "On turn three, you re-send all thirty-eight hundred prior tokens plus a thousand-token pytest trace.",
+   "scene": "turn_table",
+   "do": [
+    "row: 3 | History + pytest trace | 4,800 | 11,600 @word=three,",
+    "highlight: row3 @word=trace."
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "If each following turn adds another thousand tokens, turn ten alone sends eleven thousand eight hundred tokens.",
+   "scene": "turn_table",
+   "do": [
+    "row: 10 | 10-turn full trace | 11,800 | 73,200 @word=ten",
+    "highlight: row4 @word=tokens."
+   ],
+   "delivery": "normal",
+   "sfx": "ding"
+  },
+  {
+   "text": "Without caching, cumulative input tokens grow quadratically to seventy-three thousand two hundred across ten turns.",
+   "scene": "turn_table",
+   "do": [
+    "count: 3000 -> 73200 tokens @word=seventy-three",
+    "card: O(N²) Input Growth color=amber @word=quadratically"
+   ],
+   "delivery": "punch",
+   "sfx": "whoosh"
+  },
+  {
+   "text": "Each new turn forces the server to recompute attention states over all preceding tokens from scratch.",
+   "scene": "turn_table",
+   "do": [
+    "badge: quadratic growth @word=recompute",
+    "label: full prefix resubmitted @word=scratch."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "To tame this runaway cost, major model providers introduced server-side prompt caching.",
+   "scene": "cache_seq",
+   "do": [
+    "title: Prompt *Caching* Solution @word=To",
+    "arrow: client -> server label=POST /v1/messages [cache write] @word=caching.",
+    "badge: prompt caching @word=providers"
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "The server saves the intermediate key-value attention tensors for your prefix inside temporary memory.",
+   "scene": "cache_seq",
+   "do": [
+    "focus: server @word=saves",
+    "label: KV tensors stored in memory @word=memory."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "When a later request arrives, the server checks whether its prefix matches a stored entry at a cache breakpoint.",
+   "scene": "cache_seq",
+   "do": [
+    "arrow: client -> server label=POST /v1/messages [cache lookup] @word=checks",
+    "focus: client server @word=breakpoint."
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "If the prefix matches, the server reuses those saved key-value states instead of recomputing them from scratch.",
+   "scene": "cache_seq",
+   "do": [
+    "arrow: server -> client label=cache hit response @word=reuses",
+    "badge: cache hit @word=matches,",
+    "label: up to 90-95% cheaper reads @word=recomputing"
+   ],
+   "delivery": "normal",
+   "sfx": "ding"
+  },
+  {
+   "text": "On modern models, cache reads drop to ten percent of base input cost, or even five percent on newer tiers.",
+   "scene": "cache_seq",
+   "do": [
+    "count: 100 -> 10 percent cost @word=ten",
+    "badge: 90-95% read discount @word=base"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "In a well-structured agent run, that cuts the cost of repeated prefix context by ninety percent or more.",
+   "scene": "cache_seq",
+   "do": [
+    "row: Turn 1: Write -> Turn 2: Hit + Append -> Turn 3: Hit + Append @word=ninety",
+    "focus: server @word=cuts"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Each turn reuses the prior cached history and only processes or caches the newest appended tokens.",
+   "scene": "cache_seq",
+   "do": [
+    "badge: new tokens only @word=newest",
+    "label: reused prefix hits cache @word=prior"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So why do real-world coding agents still burn through huge token budgets during routine runs?",
+   "scene": "cache_code",
+   "do": [
+    "title: The Cache *Invalidation* Trap @word=So",
+    "focus: code @word=burn",
+    "badge: cache misses @word=budgets"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Because prompt caching relies on an unforgiving prefix hierarchy right from the top of the payload.",
+   "scene": "cache_code",
+   "do": [
+    "mark: tools @word=hierarchy",
+    "label: strict prefix ordering @word=relies"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "In Anthropic's Messages API, the cache covers tools first, then the system prompt, then conversation messages.",
+   "scene": "cache_code",
+   "do": [
+    "highlight: L2 @word=tools",
+    "highlight: L3 @word=system",
+    "highlight: L4 @word=messages."
+   ],
+   "delivery": "normal",
+   "sfx": [
+    "tick@0.4",
+    "tick@1.2",
+    "tick@2.0"
+   ]
+  },
+  {
+   "text": "The engine matches cumulative hashes along that prefix from start to breakpoint in strict left-to-right order.",
+   "scene": "cache_code",
+   "do": [
+    "focus: code @word=prefix",
+    "row: tools -> system -> messages @word=order."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "If anything changes inside that prefix, every downstream layer after the edit stops matching the cache.",
+   "scene": "cache_code",
+   "do": [
+    "mark: tools @word=changes",
+    "badge: cache invalidated @word=stops"
+   ],
+   "delivery": "punch",
+   "sfx": "error"
+  },
+  {
+   "text": "Not just that block, but every subsequent level down to the end of the prompt.",
+   "scene": "cache_code",
+   "do": [
+    "highlight: L3-L6 @word=subsequent",
+    "label: downstream levels invalidated @word=prompt."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Suppose your client runner modifies a tool definition between conversational turns while working on code.",
+   "scene": "cache_code",
+   "do": [
+    "highlight: L2 @word=modifies",
+    "badge: tool changed @word=definition"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Maybe it dynamically adds a parameter or updates a helper function description mid-run.",
+   "scene": "cache_code",
+   "do": [
+    "mark: tools @word=dynamically",
+    "label: tool schema mutated @word=description"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Modifying top-level tool definitions invalidates the entire cache, breaking tools, system prompt, and messages alike.",
+   "scene": "cache_code",
+   "do": [
+    "highlight: L2-L6 @word=entire",
+    "card: Full Cache Miss color=amber @word=invalidates"
+   ],
+   "delivery": "punch",
+   "sfx": "whoosh"
+  },
+  {
+   "text": "The system prompt, all prior turns, and all previous tool outputs must be reprocessed as new tokens.",
+   "scene": "cache_code",
+   "do": [
+    "focus: code @word=system",
+    "label: zero cache reuse @word=new"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Instead of a discounted cache read, a cache miss pushes you back to one hundred twenty-five percent on a write.",
+   "scene": "cache_code",
+   "do": [
+    "badge: 125% write rate @word=miss",
+    "count: 10 -> 125 percent cost @word=twenty-five"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "An even subtler trap happens when an agent injects dynamic metadata straight into the system prompt.",
+   "scene": "timestamp_code",
+   "do": [
+    "title: The *Timestamp* Trap @word=subtler",
+    "focus: code @word=system",
+    "badge: dynamic header @word=prompt."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "For example, suppose your runner inserts the current clock time at the top of its system string.",
+   "scene": "timestamp_code",
+   "do": [
+    "highlight: L3 @word=inserts",
+    "mark: Time: @word=time"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "On turn one, that payload carries a timestamp of ten-oh-four and twelve seconds UTC.",
+   "scene": "timestamp_code",
+   "do": [
+    "highlight: L3 @word=payload",
+    "badge: 10:04:12Z @word=seconds"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The provider caches the prompt up to the breakpoint specified in your request.",
+   "scene": "timestamp_code",
+   "do": [
+    "highlight: L4 @word=breakpoint",
+    "label: cache write on turn 1 @word=request."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Eight seconds later, your agent finishes running pytest locally and appends the test result.",
+   "scene": "timestamp_code",
+   "do": [
+    "highlight: L6 @word=pytest",
+    "badge: +8 seconds @word=result."
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "But the runner regenerated the system prompt header with a brand new updated timestamp string.",
+   "scene": "timestamp_code",
+   "do": [
+    "highlight: L3 @word=regenerated",
+    "mark: 10:04:12Z @word=timestamp"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Because that timestamp sits inside the system block, the prefix hash mismatches before any message even starts.",
+   "scene": "timestamp_code",
+   "do": [
+    "highlight: L3-L6 @word=mismatches",
+    "card: Cache Miss color=amber @word=starts."
+   ],
+   "delivery": "punch",
+   "sfx": "error"
+  },
+  {
+   "text": "Finding no matching prefix at that position, the server returns zero cache reads and writes a fresh entry.",
+   "scene": "timestamp_code",
+   "do": [
+    "focus: code @word=server",
+    "label: zero tokens read from cache @word=cache"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "If your static prompt and tools span twenty-five thousand tokens, changing a few digits breaks caching every turn.",
+   "scene": "timestamp_code",
+   "do": [
+    "badge: 0% hit rate @word=digits",
+    "count: 0 -> 25000 tokens uncached @word=twenty-five"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The same disaster strikes when agents try to be smart about handling strict context limits.",
+   "scene": "compaction_table",
+   "do": [
+    "title: Context *Compaction* Penalty @word=disaster",
+    "row: Turn 4 | Normal append | Hit (92%) | 1,200 @word=limits.",
+    "highlight: row1 @word=smart"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "As conversations grow long, agents often run context compaction to stay under window limits.",
+   "scene": "compaction_table",
+   "do": [
+    "badge: compaction triggered @word=compaction",
+    "highlight: row1 @word=long,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "They summarize earlier turns or prune old file contents to free up space in the window.",
+   "scene": "compaction_table",
+   "do": [
+    "row: Turn 5 | Summarized turns 1-3 | Prefix Reset | 14,000 @word=prune",
+    "highlight: row2 @word=space"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Logically and semantically, the compacted conversation means the exact same thing to human developers.",
+   "scene": "compaction_table",
+   "do": [
+    "label: identical semantic meaning @word=thing",
+    "focus: row2 @word=exact"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "But prompt caches match exact rendered token prefixes, not high-level semantic meaning.",
+   "scene": "compaction_table",
+   "do": [
+    "card: Tokens != Concepts color=amber @word=meaning.",
+    "focus: row2 @word=prefixes,"
+   ],
+   "delivery": "punch",
+   "sfx": "whoosh"
+  },
+  {
+   "text": "Replacing earlier turns with a summary rewrites the prefix from the first edited token onward.",
+   "scene": "compaction_table",
+   "do": [
+    "highlight: row2 @word=summary",
+    "badge: prefix rewritten @word=onward."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Every cached message from that edit onward misses the cache, or the whole prompt if no earlier breakpoint exists.",
+   "scene": "compaction_table",
+   "do": [
+    "highlight: row2 @word=misses",
+    "label: prefix cache invalidated @word=breakpoint"
+   ],
+   "delivery": "normal",
+   "sfx": "error"
+  },
+  {
+   "text": "Cutting five hundred tokens out of a twenty-thousand-token history can force you to reprocess almost the whole prefix.",
+   "scene": "compaction_table",
+   "do": [
+    "count: 500 -> 20000 token prefix @word=twenty-thousand-token",
+    "badge: net token loss @word=force"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "Until you save enough tokens over remaining turns to break even, leaving the cached prefix untouched costs less.",
+   "scene": "compaction_table",
+   "do": [
+    "row: Turn 6 | Re-cached summary | Hit (87%) | 2,100 @word=save",
+    "highlight: row3 @word=less."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "To keep coding agents fast and cheap, follow three strict prefix preservation rules in production.",
+   "scene": "steps_rules",
+   "do": [
+    "title: Three *Prefix* Invariants @word=fast",
+    "step: Keep initial tool schemas and order static @word=three"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "First: keep your initial tool schemas and order static, and load new tools append-only instead of mutating them.",
+   "scene": "steps_rules",
+   "do": [
+    "badge: stable schemas @word=static,",
+    "badge: append-only tools @word=mutating"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Second: move volatile metadata like dynamic timestamps after the cached prefix rather than at the top.",
+   "scene": "steps_rules",
+   "do": [
+    "step: Move volatile metadata after the prefix @word=Second:",
+    "badge: static system block @word=prefix"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Third: append new messages and tool outputs rather than editing earlier turns until compaction truly pays off.",
+   "scene": "steps_rules",
+   "do": [
+    "step: Append new turns; avoid mid-run edits @word=Third:",
+    "badge: append-only history @word=turns"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "When you preserve that prefix intact, multi-turn agents can exceed a ninety percent cache hit rate across turns.",
+   "scene": "steps_rules",
+   "do": [
+    "row: Append Turn -> Retain Prefix -> 90%+ Cache Hit @word=preserve",
+    "count: 0 -> 90 percent hit rate @word=ninety"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Your prefix stays hot, your agent replies faster, and your context window works without exploding your bill.",
+   "scene": "final_title",
+   "do": [
+    "title: Protect the *Prefix* @word=prefix",
+    "card: Protect the Prefix sub=Static schemas · Stable headers · Append-only history color=cyan @word=works"
+   ],
+   "delivery": "punch",
+   "sfx": "ding"
+  }
+ ]
+}
