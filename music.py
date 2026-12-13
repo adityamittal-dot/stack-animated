@@ -27,9 +27,10 @@ CREDIT = ('"{title}" Kevin MacLeod (incompetech.com)\n'
 # No energetic candidate sat cleanly under speech, so Crypto also covers drive until a better CC BY track is found.
 TRACKS = [
     ("Ambiment.mp3", "Ambiment", ["focus"]),
-    ("Floating Cities.mp3", "Floating Cities", ["focus"]),
+    ("Floating Cities.mp3", "Floating Cities", ["focus", "drive"]),   # 120 BPM: also drive, so drive is not always Crypto
     ("Late Night Radio.mp3", "Late Night Radio", ["focus"]),
     ("Crypto.mp3", "Crypto", ["drive", "tension"]),
+    ("Ossuary 1 - A Beginning.mp3", "Ossuary 1 - A Beginning", ["tension"]),   # dark ambient drone, no stings (agy listen 2026-12-13)
 ]
 MOODS = ["focus", "drive", "tension"]
 REPO_DIR = os.path.abspath(os.path.dirname(__file__))
