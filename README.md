@@ -15,25 +15,42 @@ Animated explainers on system design, networking, databases, algorithms and deve
   `~/stack-animated-research/notes/` (start with `docs/HANDOFF.md`); `docs/` and `research/` link to them locally.
 
 ## How a video gets made (no manual steps)
-1. **Local producer**, a systemd user timer (`stack-animated.timer`, hourly) on the maintainer's machine, keeps a buffer of
-   scripts ready. Four lanes run at the same time:
-   - **Write:** free AI models pick topics and write scripts (one job for longs, one for Shorts). Every technical statement needs
-     a source and an exact quote. They see only the public files of this repo.
-   - **Fact-check:** a different AI than the writer checks every statement against the official documentation and corrects or cuts it.
-   - **Render:** locally, followed by technical checks (black frames, silence, loudness, length).
-   - **Visual review:** contact sheets of the finished video. Serious problems are fixed and reviewed again, small ones are fixed once.
+**Cadence:** one Short every day, a long (6-10 min) every Monday, Wednesday and Friday. A long gives up to two Shorts: each is a
+standalone 9:16 video built on one beat of the long and reuses its checked claims.
 
-   Scripts too similar to a recent video (title, first line, order of scenes) are rejected. Whatever fails is held back;
-   whatever passes is pushed to `scripts/backlog/` with its notes in `notes/`. Without a connection to GitHub the work goes on and
-   is pushed later.
-2. **GitHub Actions** (`.github/workflows/render.yml`, every 6 hours) moves scripts that are due to `scripts/queue/`, renders them,
-   uploads them to YouTube and moves them to `scripts/done/` with the video link.
-3. The repo variable `PUBLISH_MODE` decides visibility: `private` (now), `schedule` (goes public at the slots in
-   `channel.json`) or `public`.
+1. **Local producer**, a systemd user timer (`stack-animated.timer`, hourly) on the maintainer's machine, keeps about a week of
+   scripts ready. Lanes run at the same time:
+   - **Topics:** one AI request plans 40 topics, a second judges them. Inputs: the Hacker News and Lobsters front pages, the
+     channel's own analytics (`insights.py`) and YouTube search suggestions, which give each topic a demand score. Longs with more
+     demand go first, and at least half of the long titles name plainly what people search for.
+   - **Write:** one plain request per script (no agent session: that used ~50x more tokens). The producer fetches the official
+     pages itself and gives the model the relevant paragraphs; demo commands (`curl`, `sqlite3`, `git`...) run in a sandbox and
+     their real output is shown in terminal scenes. Every technical statement needs a source and an exact quote, checked by script
+     against the live page.
+   - **Fact-check:** a different AI than the writer checks every line against the documentation and corrects, cuts or holds it.
+   - **Render:** locally, followed by technical checks (black frames, silence, loudness, length).
+   - **Visual review:** contact sheets of the finished video. Serious problems are fixed and reviewed again, small ones once.
+
+   Models (all free): free OpenCode models write; Gemini's free tier answers when they are used up; Antigravity (agy) checks
+   facts and pictures, and Gemini takes over the checks when agy's weekly quota is at 15% or less.
+
+   Scripts too similar to a recent video (title, first line, order of scenes) are rejected, as are comments, descriptions or lines
+   that promise a "next video". Whatever fails is held back; whatever passes is pushed to `scripts/backlog/` with its notes in
+   `notes/`. Without a connection to GitHub the work goes on and is pushed later. After pushing, the producer starts the render
+   workflow itself when something is due (GitHub runs scheduled workflows late), and it shares its drafts in `data/pipeline.json`.
+2. **GitHub Actions** (`.github/workflows/render.yml`, every 6 hours and on demand) moves scripts that are due to `scripts/queue/`,
+   renders them, uploads them to YouTube and moves them to `scripts/done/` with the video link. It also writes a dev.to article
+   draft and an X post for each published video into `promo/` (`promo.py`; dev.to only if the `DEVTO_API_KEY` secret is set).
+3. The repo variable `PUBLISH_MODE` decides visibility: `schedule` (now: public at the slots in `channel.json`, one Short a day at
+   13:30 UTC, longs at 14:30 UTC), `private` or `public`.
+4. **Weekly analytics** (`insights.py`, Mondays 07:00 by a systemd timer): views, retention, traffic sources and search terms per
+   video, watch hours against the 4,000-hour goal; a short summary feeds the topic planner.
+
+Music: CC BY tracks by Kevin MacLeod, chosen by mood and rotated by date; credits are added to each description automatically.
 
 The producer's code, settings, log and held scripts are outside this repo, in `~/stack-animated-research/auto/` on that machine:
-`produce.py`, `boost.py`, `produce.log`, `STATUS.txt`, `topics.json`, `held/`. Everything runs on free tools and free quotas, so the
-number of videos per day depends on those limits.
+`produce.py`, `v2.py`, `boost.py`, `produce.log`, `STATUS.txt`, `topics.json`, `held/`. Everything runs on free tools and free
+quotas, so the number of videos per day depends on those limits.
 
 `/stack-boost` in Claude Code on that machine adds about two days of work in one session: it fact-checks waiting scripts, writes new
 ones and reviews rendered videos. `boost.py` reserves the videos it takes, so it can run next to the producer.
@@ -44,7 +61,9 @@ ones and reviews rendered videos. `boost.py` reserves the videos it takes, so it
 | Follow the producer | `tail -f ~/stack-animated-research/auto/produce.log` |
 | Hold new AI jobs for a moment (e.g. to switch Wi-Fi) | `touch ~/stack-animated-research/auto/PAUSE`, then `rm` it |
 | Pause / resume it | `systemctl --user disable --now stack-animated.timer` / `enable --now` |
-| Let videos go public on schedule | `gh variable set PUBLISH_MODE --body schedule` |
+| Stop videos going public | `gh variable set PUBLISH_MODE --body private` |
+| Fill the buffer with Claude | Actions > `claude-fill-buffer`, or `/fill-buffer 3` in Claude Code |
+| Weekly numbers | `~/lorevid-audio-lab/.venv/bin/python insights.py` (report in the private notes) |
 | Sign in to YouTube again | `~/lorevid-audio-lab/.venv/bin/python auth.py`, then `gh secret set YT_TOKEN < yt_token.json` |
 
 ## Fill the buffer with Claude (on demand)
