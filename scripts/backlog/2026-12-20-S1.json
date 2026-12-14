@@ -1,0 +1,348 @@
+{
+ "id": "2026-12-20-S1",
+ "format": "short",
+ "from_long": "2026-12-11-L",
+ "beat": "L50-L64: CrashLoopBackOff vs Missing",
+ "title": "Why CrashLoopBackOff Doesn't Replace the Pod",
+ "topic": "Why a crashing container triggers local kubelet backoff instead of a ReplicaSet replacement pod",
+ "playlist": "Operating Systems",
+ "music_mood": "tension",
+ "hook_text": "Your container crashes again. Why no new pod?",
+ "description": "When a container crashes in Kubernetes, many expect a new pod to spin up immediately. Instead, kubelet restarts it locally with exponential backoff, kubectl displays CrashLoopBackOff, and the ReplicaSet leaves the three-pod count alone because the Pod object still exists.",
+ "tags": [
+  "kubernetes",
+  "crashloopbackoff",
+  "k8s",
+  "devops",
+  "containers",
+  "system design",
+  "docker",
+  "cloud native",
+  "software engineering"
+ ],
+ "hashtags": [
+  "#kubernetes",
+  "#devops",
+  "#cloudnative"
+ ],
+ "comment": "Have you ever waited for a ReplicaSet to fix a crash that was actually stuck in CrashLoopBackOff?",
+ "related_long": "2026-12-11-L",
+ "sources": [
+  "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+  "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+  "https://kubernetes.io/docs/concepts/workloads/pods/",
+  "https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/",
+  "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+  "https://raw.githubusercontent.com/kubernetes/kubernetes/master/pkg/controller/controller_utils.go"
+ ],
+ "claims": [
+  {
+   "line": 0,
+   "claim": "Containers exceeding memory limits can be terminated by the kernel with an OOM kill (OOMKilled).",
+   "source": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+   "quote": "memory limits are enforced by the kernel with out of memory (OOM) kills. When a container uses more than its memory limit, the kernel may terminate it."
+  },
+  {
+   "line": 0,
+   "claim": "Kubernetes reports OOM-killed containers with reason OOMKilled.",
+   "source": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/",
+   "quote": "The output shows that the Container was killed because it is out of memory (OOM):"
+  },
+  {
+   "line": 1,
+   "claim": "Scheduling selects a Node for a Pod; Kubernetes manages Pods rather than managing containers directly.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/",
+   "quote": "you can think of a Pod as a wrapper around a single container; Kubernetes manages Pods rather than managing the containers directly."
+  },
+  {
+   "line": 2,
+   "claim": "When a container inside a Pod exits, kubelet restarts it in the same Pod rather than scheduling a new Pod on another node.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "that only applies to restarts that make replacement containers inside the same Pod and running on the same node."
+  },
+  {
+   "line": 3,
+   "claim": "A Pod wraps one or more containers with shared networking and storage resources.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/",
+   "quote": "Pods natively provide two kinds of shared resources for their constituent containers: networking and storage."
+  },
+  {
+   "line": 4,
+   "claim": "Deployments only allow restartPolicy: Always, restarting failed containers inside the same Pod.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "Deployments typically use restartPolicy: Always (the only allowed value) to keep applications running continuously"
+  },
+  {
+   "line": 4,
+   "claim": "The kubelet attempts an immediate restart on the initial container crash.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "Initial crash: Kubernetes attempts an immediate restart based on the Pod restartPolicy."
+  },
+  {
+   "line": 5,
+   "claim": "Restarting a container creates a replacement container in the same Pod while preserving Pod UID, IP, network namespace, Pod sandbox, and volumes.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "Pod UID, IP address, and network namespace"
+  },
+  {
+   "line": 5,
+   "claim": "The Pod sandbox and its environment persist until the Pod object is deleted.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/",
+   "quote": "Restarting a container in a Pod should not be confused with restarting a Pod. A Pod is not a process, but an environment for running container(s). A Pod persists until it is deleted."
+  },
+  {
+   "line": 6,
+   "claim": "Repeated container exits trigger an exponential backoff delay (10s, 20s, 40s, …), capped by default at 300 seconds.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "After containers in a Pod exit, the kubelet restarts them with an exponential backoff delay (10s, 20s, 40s, …), that is capped at 300 seconds (5 minutes)."
+  },
+  {
+   "line": 6,
+   "claim": "Since v1.35 nodes can configure maxContainerRestartPeriod, though delays still start at 10s, double by 2x, and default to a 300s cap.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "delays on that node will still start at 10s and increase exponentially by 2x"
+  },
+  {
+   "line": 7,
+   "claim": "CrashLoopBackOff appears in the kubectl Status field when a pod fails to start repeatedly.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "When a pod is failing to start repeatedly, CrashLoopBackOff may appear in the Status field of some kubectl commands."
+  },
+  {
+   "line": 7,
+   "claim": "Container states in Kubernetes are Waiting, Running, and Terminated (not Paused).",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "There are three possible container states: Waiting, Running, and Terminated."
+  },
+  {
+   "line": 8,
+   "claim": "A ReplicaSet only creates or deletes Pods when the active Pod count differs from desired replicas.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+   "quote": "A ReplicaSet then fulfills its purpose by creating and deleting Pods as needed to reach the desired number."
+  },
+  {
+   "line": 9,
+   "claim": "A ReplicaSet is linked to its Pods via each Pod's metadata.ownerReferences field.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+   "quote": "A ReplicaSet is linked to its Pods via the Pods' metadata.ownerReferences field, which specifies what resource the current object is owned by."
+  },
+  {
+   "line": 10,
+   "claim": "A Pod that has not reached Succeeded or Failed phase and has no DeletionTimestamp is still counted as active.",
+   "source": "https://raw.githubusercontent.com/kubernetes/kubernetes/master/pkg/controller/controller_utils.go",
+   "quote": "return v1.PodSucceeded != p.Status.Phase && v1.PodFailed != p.Status.Phase && p.DeletionTimestamp == nil"
+  },
+  {
+   "line": 11,
+   "claim": "A ReplicaSet creates and deletes Pods as needed to reach its specified .spec.replicas count.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+   "quote": "A ReplicaSet then fulfills its purpose by creating and deleting Pods as needed to reach the desired number."
+  },
+  {
+   "line": 12,
+   "claim": "Container restarts inside an existing Pod must not be confused with replacing a deleted Pod.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/",
+   "quote": "Restarting a container in a Pod should not be confused with restarting a Pod. A Pod is not a process, but an environment for running container(s). A Pod persists until it is deleted."
+  },
+  {
+   "line": 13,
+   "claim": "A Pod is never rescheduled; it can only be replaced by a new Pod with a new UID after deletion or eviction.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "A given Pod (as defined by a UID) is never \"rescheduled\" to a different node; instead, that Pod can be replaced by a new, near-identical Pod."
+  },
+  {
+   "line": 13,
+   "claim": "Eviction terminates a Pod so a controller can replace it.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "quote": "A Pod won't survive an eviction due to a lack of resources or Node maintenance."
+  }
+ ],
+ "scenes": {
+  "pod_view": {
+   "kind": "network",
+   "nodes": [
+    "node",
+    "kubelet",
+    "container"
+   ],
+   "labels": {
+    "node": "Node 3",
+    "kubelet": "kubelet",
+    "container": "web container"
+   }
+  },
+  "table_view": {
+   "kind": "table",
+   "columns": [
+    "NAME",
+    "READY",
+    "STATUS",
+    "RESTARTS"
+   ]
+  },
+  "cluster_view": {
+   "kind": "network",
+   "nodes": [
+    "replicaset",
+    "pod1",
+    "pod2",
+    "pod3"
+   ],
+   "labels": {
+    "replicaset": "ReplicaSet",
+    "pod1": "web-1 (OK)",
+    "pod2": "web-2 (OK)",
+    "pod3": "web-3 (Crash)"
+   }
+  }
+ },
+ "lines": [
+  {
+   "text": "Your web container hits an out-of-memory kill and crashes.",
+   "scene": "pod_view",
+   "do": [
+    "title: Container *Failure* @word=Your",
+    "focus: container @word=web",
+    "badge: OOMKilled @word=out-of-memory",
+    "strike: container @word=crashes."
+   ],
+   "delivery": "punch",
+   "sfx": "pop"
+  },
+  {
+   "text": "You wait for Kubernetes to schedule a brand-new replacement pod.",
+   "scene": "pod_view",
+   "do": [
+    "focus: node @word=wait",
+    "card: Waiting for Pod... color=amber @word=schedule",
+    "badge: 0 New Pods @word=replacement"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Nothing appears. The cluster does not launch a fourth pod at all.",
+   "scene": "pod_view",
+   "do": [
+    "focus: all @word=Nothing",
+    "badge: No Pod Scheduled @word=launch",
+    "label: no 4th pod created @word=fourth"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Because a pod is not a container; it wraps your container's network and volumes.",
+   "scene": "pod_view",
+   "do": [
+    "title: Pod vs *Container* @word=Because",
+    "row: Pod -> NetNS + Volumes @word=wraps",
+    "focus: all @word=network"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Since Deployments use restartPolicy Always, the local kubelet intervenes first.",
+   "scene": "pod_view",
+   "do": [
+    "badge: restartPolicy: Always @word=Deployments",
+    "focus: kubelet @word=kubelet",
+    "packet: kubelet -> container label=restart @word=intervenes"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "It keeps the existing pod sandbox alive and starts a fresh container inside.",
+   "scene": "pod_view",
+   "do": [
+    "focus: container @word=sandbox",
+    "label: same Pod UID + IP @word=alive",
+    "badge: new container @word=fresh"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Crash again, and kubelet waits ten, twenty, doubling up to three hundred by default.",
+   "scene": "pod_view",
+   "do": [
+    "title: Exponential *Backoff* @word=Crash",
+    "focus: kubelet @word=waits",
+    "row: 10s -> 20s -> 40s -> ... -> 300s @word=twenty,",
+    "count: 10 -> 300 seconds @word=doubling"
+   ],
+   "delivery": "normal",
+   "sfx": "ding"
+  },
+  {
+   "text": "During that backoff wait, kubectl lists the status as CrashLoopBackOff.",
+   "scene": "table_view",
+   "do": [
+    "title: kubectl *Status* @word=During",
+    "row: web-3 | 0/1 | CrashLoopBackOff | 3 @word=During",
+    "badge: Waiting state @word=backoff",
+    "mark: CrashLoopBackOff @word=CrashLoopBackOff."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Yet the ReplicaSet still does nothing. Look at all three existing Pods.",
+   "scene": "table_view",
+   "do": [
+    "row: web-1 | 1/1 | Running | 0 @word=ReplicaSet",
+    "row: web-2 | 1/1 | Running | 0 @word=nothing.",
+    "highlight: row1 @word=Pods."
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "Three separate pod objects exist right now, each pointing to the same owner reference.",
+   "scene": "cluster_view",
+   "do": [
+    "title: Desired vs *Actual* @word=Three",
+    "badge: ownerReferences @word=pointing",
+    "focus: replicaset @word=owner"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Two pods are healthy, and the failing pod still counts as the third.",
+   "scene": "cluster_view",
+   "do": [
+    "focus: pod1 pod2 @word=healthy,",
+    "focus: pod3 @word=third.",
+    "label: web-3 still exists @word=failing"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The ReplicaSet spec asks for three pods, and it observes three pods.",
+   "scene": "cluster_view",
+   "do": [
+    "count: 0 -> 3 replicas @word=three",
+    "row: Desired: 3 == Actual: 3 @word=observes",
+    "card: Desired == Actual color=cyan @word=pods."
+   ],
+   "delivery": "punch",
+   "sfx": "ding"
+  },
+  {
+   "text": "A crash loop is an internal failure, not a missing pod.",
+   "scene": "cluster_view",
+   "do": [
+    "title: Key *Takeaway* @word=A",
+    "badge: Not Missing @word=failure,",
+    "focus: pod3 @word=missing"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Until that pod is deleted or evicted, the ReplicaSet still counts all three.",
+   "scene": "cluster_view",
+   "do": [
+    "focus: pod3 @word=deleted",
+    "strike: pod3 @word=evicted,",
+    "card: 3 of 3 Pods sub=Delete to spawn replacement color=amber @word=three."
+   ],
+   "delivery": "punch"
+  }
+ ]
+}
