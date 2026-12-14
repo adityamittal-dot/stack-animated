@@ -16,13 +16,18 @@
    "title": "How Does Raft Keep Nodes Agreeing When Leaders Die?",
    "from_long": null
   },
-  "2026-12-20-S1": {
-   "title": "Why CrashLoopBackOff Doesn't Replace the Pod",
-   "from_long": "2026-12-11-L"
+  "2026-12-21-S1": {
+   "title": "Why One Timestamp Kills Your AI Prompt Cache",
+   "from_long": "2026-12-16-L"
+  },
+  "2026-12-22-L": {
+   "title": "Why Can't You Jump to Character 100 in UTF-8?",
+   "from_long": null
+  },
+  "2026-12-22-S1": {
+   "title": "How Does an AI Agent Discover Tools Over MCP?",
+   "from_long": null
   }
  },
- "claimed": [
-  "2026-12-22-L",
-  "2026-12-22-S1"
- ]
+ "claimed": []
 }
