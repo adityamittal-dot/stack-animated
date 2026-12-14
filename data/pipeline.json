@@ -1,17 +1,28 @@
 {
  "drafts": {
-  "2026-12-18-S1": {
-   "title": "How Packets Cross into a Docker Container",
-   "from_long": "2026-12-17-L"
+  "2026-12-15-L": {
+   "title": "How Does Kafka Deliver Disk Logs at Network Speed?",
+   "from_long": null
   },
-  "2026-12-19-S1": {
-   "title": "Why Docker Leaves a Mystery Shim Process Running",
-   "from_long": "2026-12-17-L"
+  "2026-12-18-L": {
+   "title": "How Does TCP Find Your Bandwidth Limit?",
+   "from_long": null
+  },
+  "2026-12-19-L": {
+   "title": "Why Do React Server Components Never Ship to Your Browser?",
+   "from_long": null
+  },
+  "2026-12-20-L": {
+   "title": "How Does Raft Keep Nodes Agreeing When Leaders Die?",
+   "from_long": null
   },
   "2026-12-20-S1": {
    "title": "Why CrashLoopBackOff Doesn't Replace the Pod",
    "from_long": "2026-12-11-L"
   }
  },
- "claimed": []
+ "claimed": [
+  "2026-12-22-L",
+  "2026-12-22-S1"
+ ]
 }
