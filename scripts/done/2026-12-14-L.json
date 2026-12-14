@@ -1,0 +1,1279 @@
+{
+  "id": "2026-12-14-L",
+  "format": "long",
+  "title": "How Did One Command Take Facebook Offline for Six Hours?",
+  "topic": "The mechanics of the October 4, 2021 Facebook outage: backbone command audit bug, BGP withdrawal of authoritative DNS, resolver SERVFAIL retries, and physical datacenter recovery",
+  "playlist": "Networking",
+  "music_mood": "tension",
+  "description": "On October 4, 2021, a routine backbone maintenance command took down Facebook, Instagram, and WhatsApp for nearly six hours. This animated breakdown traces the exact networking cascade: how a command audit tool bug severed global datacenter links, why healthy edge DNS servers withdrew their BGP prefixes, how public resolvers absorbed 30x DNS query surges, and why strict physical and system security slowed recovery.",
+  "tags": [
+    "facebook outage",
+    "bgp explained",
+    "dns outage",
+    "border gateway protocol",
+    "computer networks",
+    "system design",
+    "meta outage 2021",
+    "autonomous systems",
+    "networking protocols",
+    "cloud infrastructure"
+  ],
+  "comment": "When edge DNS servers lose contact with core data centers, should they withdraw their BGP prefixes—or stay reachable in a degraded state?",
+  "thumbnail": {
+    "text": "The BGP Blackout"
+  },
+  "sources": [
+    "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+    "https://engineering.fb.com/2021/10/04/networking-traffic/outage/",
+    "https://blog.cloudflare.com/october-2021-facebook-outage/",
+    "https://labs.ripe.net/author/alun_davies/facebook-down-and-out-in-bgplay/",
+    "https://krebsonsecurity.com/2021/10/what-happened-to-facebook-instagram-whatsapp/",
+    "https://datatracker.ietf.org/doc/html/rfc4271",
+    "https://datatracker.ietf.org/doc/html/rfc4786",
+    "https://rdap.db.ripe.net/ip/185.89.218.12",
+    "https://rdap.arin.net/registry/ip/157.240.22.35"
+  ],
+  "chapters": [
+    {
+      "line": 0,
+      "title": "15:51 UTC: Facebook Vanishes"
+    },
+    {
+      "line": 12,
+      "title": "Two Tiers of Facilities"
+    },
+    {
+      "line": 26,
+      "title": "Why Healthy DNS Withdrew BGP"
+    },
+    {
+      "line": 42,
+      "title": "The Resolver SERVFAIL Storm"
+    },
+    {
+      "line": 54,
+      "title": "Locked Out of the Data Centers"
+    },
+    {
+      "line": 64,
+      "title": "Power Dips and Staged Recovery"
+    }
+  ],
+  "claims": [
+    {
+      "line": 0,
+      "claim": "Cloudflare opened an internal incident at 15:51 UTC on October 4, 2021 because DNS lookups for Facebook returned SERVFAIL.",
+      "source": "https://blog.cloudflare.com/october-2021-facebook-outage/",
+      "quote": "Today at 15:51 UTC, we opened an internal incident entitled \"Facebook DNS lookup returning SERVFAIL\" because we were worried that something was wrong with our DNS resolver 1.1.1.1."
+    },
+    {
+      "line": 1,
+      "claim": "Facebook, WhatsApp, and Instagram all went down and dig against 1.1.1.1 returned SERVFAIL.",
+      "source": "https://blog.cloudflare.com/october-2021-facebook-outage/",
+      "quote": "Facebook and its affiliated services WhatsApp and Instagram were, in fact, all down."
+    },
+    {
+      "line": 1,
+      "claim": "Cloudflare's dig query to 1.1.1.1 for facebook.com returned status: SERVFAIL.",
+      "source": "https://blog.cloudflare.com/october-2021-facebook-outage/",
+      "quote": "opcode: QUERY, status: SERVFAIL, id: 31322"
+    },
+    {
+      "line": 2,
+      "claim": "Kentik tracked Facebook's BGP route update starting at approximately 15:39 UTC.",
+      "source": "https://krebsonsecurity.com/2021/10/what-happened-to-facebook-instagram-whatsapp/",
+      "quote": "Madory said at approximately 11:39 a.m. ET today (15:39 UTC), someone at Facebook caused an update to be made to the company’s Border Gateway Protocol (BGP) records."
+    },
+    {
+      "line": 2,
+      "claim": "The outage was triggered by the system managing Facebook's global backbone network capacity.",
+      "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+      "quote": "This outage was triggered by the system that manages our global backbone network capacity."
+    },
+    {
+      "line": 4,
+      "claim": "A routine maintenance command meant to assess global backbone capacity unintentionally took down all backbone connections and disconnected Facebook data centers globally.",
+      "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+      "quote": "During one of these routine maintenance jobs, a command was issued with the intention to assess the availability of global backbone capacity, which unintentionally took down all the connections in our backbone network, effectively disconnecting Facebook data centers globally."
+    },
+    {
+      "line": 7,
+      "claim": "A bug in the command audit tool prevented it from properly stopping the faulty command.",
+      "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+      "quote": "Our systems are designed to audit commands like these to prevent mistakes like this, but a bug in that audit tool prevented it from properly stopping the command."
+    },
+    {
+      "line": 14,
+      "claim": "Facebook splits its facilities into massive core buildings housing millions of machines and smaller edge facilities connecting its backbone to the internet.",
+      "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+      "quote": "Some are massive buildings that house millions of machines that store data and run the heavy computational loads that keep our platforms running, and others are smaller facilities that connect our backbone network to the broader internet and the people using our platforms."
+    },
+    {
+      "line": 16,
+      "claim": "The backbone network consists of tens of thousands of miles of fiber-optic cables crossing the globe and linking all data centers.",
+      "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+      "quote": "The backbone is the network Facebook has built to connect all our computing facilities together, which consists of tens of thousands of miles of fiber-optic cables crossing the globe and linking all our data centers."
+    },
+    {
+      "line": 18,
+      "claim": "App requests travel from a device to the nearest facility, which communicates across the backbone to a larger data center.",
+      "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+      "quote": "When you open one of our apps and load up your feed or messages, the app’s request for data travels from your device to the nearest facility, which then communicates directly over our backbone network to a larger data center."
+    },
+    {
+      "line": 19,
+      "claim": "The larger data center retrieves and processes the information needed by the app and sends it back over the network to the user's phone.",
+      "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+      "quote": "That’s where the information needed by your app gets retrieved and processed, and sent back over the network to your phone."
+    },
+    {
+      "line": 20,
+      "claim": "Smaller edge facilities respond to DNS queries, which translate web names into server IP addresses.",
+      "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+      "quote": "One of the jobs performed by our smaller facilities is to respond to DNS queries. DNS is the address book of the internet, enabling the simple web names we type into browsers to be translated into specific server IP addresses."
+    },
+    {
+      "line": 21,
+      "claim": "157.240.22.35 lies inside Facebook's allocated 157.240.0.0/16 block (NET-157-240-0-0-1).",
+      "source": "https://rdap.arin.net/registry/ip/157.240.22.35",
+      "quote": "NET-157-240-0-0-1"
+    },
+    {
+      "line": 23,
+      "claim": "Authoritative name servers occupy well-known IP addresses advertised to the rest of the internet via BGP.",
+      "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+      "quote": "Those translation queries are answered by our authoritative name servers that occupy well known IP addresses themselves, which in turn are advertised to the rest of the internet via another protocol called the border gateway protocol (BGP)."
+    },
+    {
+      "line": 27,
+      "claim": "BGP UPDATE messages either advertise feasible routes or withdraw unfeasible routes from service per RFC 4271.",
+      "source": "https://datatracker.ietf.org/doc/html/rfc4271",
+      "quote": "An UPDATE message is used to advertise feasible routes that share common path attributes to a peer, or to withdraw multiple unfeasible routes from service (see 3.1)."
+    },
+    {
+      "line": 28,
+      "claim": "Facebook's affected autonomous system number is AS32934.",
+      "source": "https://blog.cloudflare.com/october-2021-facebook-outage/",
+      "quote": "We can also see another side effect of this unreachability in our WARP traffic to and from Facebook's affected ASN 32934."
+    },
+    {
+      "line": 30,
+      "claim": "Cloudflare saw a peak of routing changes from Facebook around 15:40 UTC and noticed at 15:58 UTC that Facebook had stopped announcing routes to its DNS prefixes.",
+      "source": "https://blog.cloudflare.com/october-2021-facebook-outage/",
+      "quote": "But at around 15:40 UTC we saw a peak of routing changes from Facebook. That’s when the trouble began."
+    },
+    {
+      "line": 30,
+      "claim": "At 15:58 UTC Cloudflare noticed Facebook had stopped announcing the routes to their DNS prefixes.",
+      "source": "https://blog.cloudflare.com/october-2021-facebook-outage/",
+      "quote": "At 15:58 UTC we noticed that Facebook had stopped announcing the routes to their DNS prefixes."
+    },
+    {
+      "line": 31,
+      "claim": "RIPE BGPlay observed routes to 129.134.30.0/24 begin changing around 15:42 UTC until all RIS links disappeared by 15:53:47 UTC.",
+      "source": "https://labs.ripe.net/author/alun_davies/facebook-down-and-out-in-bgplay/",
+      "quote": "at 15:53:47 (UTC), all the links are gone. At that time, the Internet no longer had any routes to the prefix 129.134.30.0/24"
+    },
+    {
+      "line": 32,
+      "claim": "RouteViews showed 185.89.218.0/23 and 129.134.30.0/23 absent from the table while covering prefix 129.134.0.0/17 remained routed.",
+      "source": "https://blog.cloudflare.com/october-2021-facebook-outage/",
+      "quote": "Meanwhile, other Facebook IP addresses remained routed but weren’t particularly useful since without DNS Facebook and related services were effectively unavailable"
+    },
+    {
+      "line": 32,
+      "claim": "Cloudflare's RouteViews dump showed 129.134.0.0/17 remained routed via AS path 3303 6453 32934.",
+      "source": "https://blog.cloudflare.com/october-2021-facebook-outage/",
+      "quote": "BGP routing table entry for 129.134.0.0/17"
+    },
+    {
+      "line": 32,
+      "claim": "The observed AS path to 129.134.0.0/17 in Cloudflare's RouteViews dump was 3303 6453 32934.",
+      "source": "https://blog.cloudflare.com/october-2021-facebook-outage/",
+      "quote": "3303 6453 32934"
+    },
+    {
+      "line": 34,
+      "claim": "Facebook's 185.89.218.0/23 DNS prefix is registered in RIPE as glb-external-dns-anycast.",
+      "source": "https://rdap.db.ripe.net/ip/185.89.218.12",
+      "quote": "glb-external-dns-anycast"
+    },
+    {
+      "line": 34,
+      "claim": "RFC 4786 defines anycast as advertising reachability to a shared set of IP addresses from multiple independent nodes.",
+      "source": "https://datatracker.ietf.org/doc/html/rfc4786",
+      "quote": "To distribute a service using anycast, the service is first associated with a stable set of IP addresses, and reachability to those addresses is advertised in a routing system from multiple, independent service nodes."
+    },
+    {
+      "line": 36,
+      "claim": "RFC 4786 describes coupling routing advertisements to service availability so non-availability triggers a route withdrawal.",
+      "source": "https://datatracker.ietf.org/doc/html/rfc4786",
+      "quote": "Where a routing advertisement from a node corresponds to a single Service Address, this coupling might be such that availability of the service triggers the route advertisement, and non-availability of the service triggers a route withdrawal."
+    },
+    {
+      "line": 37,
+      "claim": "Facebook's DNS servers disable their BGP advertisements if they cannot speak to data centers.",
+      "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+      "quote": "To ensure reliable operation, our DNS servers disable those BGP advertisements if they themselves can not speak to our data centers, since this is an indication of an unhealthy network connection."
+    },
+    {
+      "line": 39,
+      "claim": "RFC 4271 defines BGP message type 2 as UPDATE with a 2-octet Withdrawn Routes Length field and a 2-octet Total Path Attribute Length field.",
+      "source": "https://datatracker.ietf.org/doc/html/rfc4271",
+      "quote": "Withdrawn Routes Length:"
+    },
+    {
+      "line": 39,
+      "claim": "Removing the entire backbone caused all edge DNS locations to declare themselves unhealthy and withdraw BGP advertisements.",
+      "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+      "quote": "In the recent outage the entire backbone was removed from operation, making these locations declare themselves unhealthy and withdraw those BGP advertisements."
+    },
+    {
+      "line": 41,
+      "claim": "The DNS servers remained operational while becoming unreachable from the rest of the internet.",
+      "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+      "quote": "The end result was that our DNS servers became unreachable even though they were still operational."
+    },
+    {
+      "line": 45,
+      "claim": "Major public DNS resolvers timed out on expired TTLs against the 10-second DNS timeout limit and started issuing and caching SERVFAIL responses.",
+      "source": "https://blog.cloudflare.com/october-2021-facebook-outage/",
+      "quote": "Consequently, 1.1.1.1, 8.8.8.8, and other major public DNS resolvers started issuing (and caching) SERVFAIL responses."
+    },
+    {
+      "line": 47,
+      "claim": "Applications aggressively retried failed DNS lookups and end users repeatedly reloaded pages or killed and relaunched apps.",
+      "source": "https://blog.cloudflare.com/october-2021-facebook-outage/",
+      "quote": "This happened in part because apps won't accept an error for an answer and start retrying, sometimes aggressively, and in part because end-users also won't take an error for an answer and start reloading the pages, or killing and relaunching their apps, sometimes also aggressively."
+    },
+    {
+      "line": 48,
+      "claim": "DNS resolvers worldwide handled 30x more queries than usual during the outage.",
+      "source": "https://blog.cloudflare.com/october-2021-facebook-outage/",
+      "quote": "So now, because Facebook and their sites are so big, we have DNS resolvers worldwide handling 30x more queries than usual and potentially causing latency and timeout issues to other platforms."
+    },
+    {
+      "line": 49,
+      "claim": "Cloudflare kept resolving the vast majority of its DNS requests in under 10ms while a small fraction at p95 and p99 saw increased response times due to the 10-second DNS timeout.",
+      "source": "https://blog.cloudflare.com/october-2021-facebook-outage/",
+      "quote": "The vast majority of our DNS requests kept resolving in under 10ms. At the same time, a minimal fraction of p95 and p99 percentiles saw increased response times, probably due to expired TTLs having to resort to the Facebook nameservers and timeout. The 10 seconds DNS timeout limit is well known amongst engineers."
+    },
+    {
+      "line": 50,
+      "claim": "Cloudflare observed increased DNS queries to Twitter, Signal, and other messaging and social media platforms.",
+      "source": "https://blog.cloudflare.com/october-2021-facebook-outage/",
+      "quote": "When Facebook became unreachable, we started seeing increased DNS queries to Twitter, Signal and other messaging and social media platforms."
+    },
+    {
+      "line": 56,
+      "claim": "Both primary and out-of-band network access went down, forcing Facebook to send engineers onsite to data centers.",
+      "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+      "quote": "Our primary and out-of-band network access was down, so we sent engineers onsite to the data centers to have them debug the issue and restart the systems."
+    },
+    {
+      "line": 57,
+      "claim": "The loss of DNS broke many internal engineering tools, along with Workplace and company email.",
+      "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+      "quote": "second, the total loss of DNS broke many of the internal tools we’d normally use to investigate and resolve outages like this."
+    },
+    {
+      "line": 57,
+      "claim": "Internal tools and communication platforms including Workplace and company email were down because they depended on the stranded domains.",
+      "source": "https://krebsonsecurity.com/2021/10/what-happened-to-facebook-instagram-whatsapp/",
+      "quote": "Not only are Facebook’s services and apps down for the public, its internal tools and communications platforms, including Workplace, are out as well"
+    },
+    {
+      "line": 58,
+      "claim": "The New York Times reported Facebook employees had trouble entering buildings because their employee badges stopped working.",
+      "source": "https://krebsonsecurity.com/2021/10/what-happened-to-facebook-instagram-whatsapp/",
+      "quote": "Sheera Frenkel with The New York Times tweeted that Facebook employees told her they were having trouble accessing Facebook buildings because their employee badges no longer worked."
+    },
+    {
+      "line": 60,
+      "claim": "Data centers are hard to enter, hardware and routers resist local modification even with physical access, and activating secure access protocols took extra time.",
+      "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+      "quote": "But this took time, because these facilities are designed with high levels of physical and system security in mind. They’re hard to get into, and once you’re inside, the hardware and routers are designed to be difficult to modify even when you have physical access to them. So it took extra time to activate the secure access protocols needed to get people onsite and able to work on the servers."
+    },
+    {
+      "line": 65,
+      "claim": "Individual data centers reported power usage dips in the tens of megawatts, and reversing them suddenly risked electrical systems and caches.",
+      "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+      "quote": "Individual data centers were reporting dips in power usage in the range of tens of megawatts, and suddenly reversing such a dip in power consumption could put everything from electrical systems to caches at risk."
+    },
+    {
+      "line": 68,
+      "claim": "Storm exercises take a service, data center, or entire region offline to stress-test infrastructure and recovery procedures.",
+      "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+      "quote": "In a storm exercise, we simulate a major system failure by taking a service, data center, or entire region offline, stress testing all the infrastructure and software involved."
+    },
+    {
+      "line": 69,
+      "claim": "Facebook had never previously run a storm exercise simulating its global backbone going offline.",
+      "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+      "quote": "And while we’ve never previously run a storm that simulated our global backbone being taken offline, we’ll certainly be looking for ways to simulate events like this moving forward."
+    },
+    {
+      "line": 70,
+      "claim": "Renewed BGP activity began around 21:00 UTC and peaked at 21:17 UTC.",
+      "source": "https://blog.cloudflare.com/october-2021-facebook-outage/",
+      "quote": "At around 21:00 UTC we saw renewed BGP activity from Facebook's network which peaked at 21:17 UTC."
+    },
+    {
+      "line": 71,
+      "claim": "facebook.com stopped being available on 1.1.1.1 around 15:50 UTC and returned at 21:20 UTC.",
+      "source": "https://blog.cloudflare.com/october-2021-facebook-outage/",
+      "quote": "It stopped being available at around 15:50 UTC and returned at 21:20 UTC."
+    },
+    {
+      "line": 72,
+      "claim": "As of 21:28 UTC, Facebook appeared reconnected to the global internet with DNS working again while services took further time to stabilize.",
+      "source": "https://blog.cloudflare.com/october-2021-facebook-outage/",
+      "quote": "Undoubtedly Facebook, WhatsApp and Instagram services will take further time to come online but as of 21:28 UTC Facebook appears to be reconnected to the global Internet and DNS working again."
+    }
+  ],
+  "scenes": {
+    "audit_term": {
+      "kind": "terminal",
+      "prompt": "ops@resolver-check:~$ "
+    },
+    "audit_flow": {
+      "kind": "network",
+      "nodes": [
+        "maint_job",
+        "audit_tool",
+        "backbone",
+        "core_dc"
+      ],
+      "labels": {
+        "maint_job": "Capacity Job",
+        "audit_tool": "Command Audit Tool",
+        "backbone": "Global Backbone",
+        "core_dc": "Data Centers"
+      },
+      "show_all": true
+    },
+    "backbone_topo": {
+      "kind": "network",
+      "nodes": [
+        "core_dc",
+        "backbone_router",
+        "edge_pop",
+        "internet"
+      ],
+      "labels": {
+        "core_dc": "Core Data Center",
+        "backbone_router": "Backbone Router",
+        "edge_pop": "Smaller Edge Facility",
+        "internet": "Global Internet"
+      },
+      "show_all": true
+    },
+    "bgp_seq": {
+      "kind": "sequence",
+      "actors": [
+        "edge_dns",
+        "edge_router",
+        "transit_isp",
+        "resolver"
+      ],
+      "labels": {
+        "edge_dns": "Edge DNS",
+        "edge_router": "Edge Router",
+        "transit_isp": "Transit ISP",
+        "resolver": "Public Resolver"
+      }
+    },
+    "routes_tbl": {
+      "kind": "table",
+      "columns": [
+        "Prefix",
+        "Origin ASN",
+        "AS Path",
+        "State"
+      ]
+    },
+    "health_steps": {
+      "kind": "steps",
+      "title": "Anycast Edge Health Check"
+    },
+    "bgp_payload": {
+      "kind": "code",
+      "lang": "yaml",
+      "title": "Decoded RFC 4271 BGP UPDATE",
+      "source": "Message Type: 2 (UPDATE)\nWithdrawn Routes Length: 8 octets\nWithdrawn Routes:\n  - 129.134.30.0/23\n  - 185.89.218.0/23\nTotal Path Attribute Length: 0 octets"
+    },
+    "resolver_net": {
+      "kind": "network",
+      "nodes": [
+        "client",
+        "resolver",
+        "edge_dns",
+        "other_sites"
+      ],
+      "labels": {
+        "client": "End User Apps",
+        "resolver": "Resolver 1.1.1.1",
+        "edge_dns": "Authoritative DNS",
+        "other_sites": "Rival Platforms"
+      },
+      "show_all": true
+    },
+    "lockout_net": {
+      "kind": "network",
+      "nodes": [
+        "engineer",
+        "internal_tools",
+        "oob_switch",
+        "core_router"
+      ],
+      "labels": {
+        "engineer": "Field Engineer",
+        "internal_tools": "Internal Tools & DNS",
+        "oob_switch": "Out-of-Band Access",
+        "core_router": "Data Center Router"
+      },
+      "show_all": true
+    },
+    "power_tbl": {
+      "kind": "table",
+      "columns": [
+        "Risk Area",
+        "Observed State",
+        "Failure Risk",
+        "Recovery Approach"
+      ]
+    },
+    "restore_steps": {
+      "kind": "steps",
+      "title": "Staged Recovery Sequence"
+    },
+    "summary_title": {
+      "kind": "title",
+      "text": "The Circular Trap",
+      "sub": "When defensive automation isolates an entire network"
+    }
+  },
+  "lines": [
+    {
+      "text": "At 15:51 UTC on October 4, 2021, Cloudflare opened an internal incident because facebook.com lookups suddenly returned SERVFAIL.",
+      "scene": "audit_term",
+      "do": [
+        "title: 15:51 UTC *Incident* @word=At",
+        "badge: 15:51 UTC @word=15:51",
+        "type: dig @1.1.1.1 facebook.com @word=Cloudflare",
+        "press: enter @word=because",
+        "card: SERVFAIL sub=Resolver Alert color=amber @word=SERVFAIL."
+      ],
+      "delivery": "punch",
+      "sfx": "error"
+    },
+    {
+      "text": "Their 1.1.1.1 resolver was completely healthy, yet Facebook, Instagram, and WhatsApp were unreachable across the entire internet.",
+      "scene": "audit_term",
+      "do": [
+        "label: out ;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL @word=Their",
+        "badge: 1.1.1.1 healthy @word=healthy,",
+        "focus: terminal @word=unreachable"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Minutes earlier, around 15:39 UTC, a routine maintenance job ran on the system managing Facebook's global backbone capacity.",
+      "scene": "audit_flow",
+      "do": [
+        "title: The Backbone *Disconnect* @word=Minutes",
+        "badge: ~15:39 UTC @word=15:39",
+        "focus: maint_job @word=routine",
+        "packet: maint_job -> audit_tool label=Assess Capacity @word=global"
+      ],
+      "delivery": "normal",
+      "sfx": "tick"
+    },
+    {
+      "text": "The command was meant to check how much global backbone capacity remained available across data center links.",
+      "scene": "audit_flow",
+      "do": [
+        "focus: backbone core_dc @word=The",
+        "label: assess global capacity @word=available"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Instead, it unintentionally severed every connection in the backbone network, disconnecting Facebook's data centers globally.",
+      "scene": "audit_flow",
+      "do": [
+        "strike: backbone -> ALL LINKS DOWN @word=severed",
+        "label: backbone connections severed @word=network,",
+        "card: Backbone Links Down color=amber style=beat @word=disconnecting",
+        "badge: global disconnect @word=globally."
+      ],
+      "delivery": "punch",
+      "sfx": "error"
+    },
+    {
+      "text": "Facebook builds automated audit tools specifically to check maintenance commands and block catastrophic mistakes.",
+      "scene": "audit_flow",
+      "do": [
+        "clear: stage @0",
+        "title: Broken *Guardrails* @0.01",
+        "packet: maint_job -> audit_tool label=Maintenance Cmd @0.02",
+        "focus: audit_tool @word=audit",
+        "label: audit_tool Inspects Commands @word=check",
+        "badge: command audit check @word=block"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Normally, that audit step catches a destructive command before it can bring down production links.",
+      "scene": "audit_flow",
+      "do": [
+        "packet: maint_job -> audit_tool label=Safety Audit @word=audit",
+        "label: catches destructive commands @word=catches"
+      ],
+      "delivery": "normal",
+      "sfx": "pop"
+    },
+    {
+      "text": "That day, a bug in the audit tool prevented it from properly stopping the faulty command.",
+      "scene": "audit_flow",
+      "do": [
+        "strike: audit_tool -> check failed @word=bug",
+        "label: audit check bypassed @word=faulty",
+        "badge: audit tool bug @word=stopping"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "The bad change propagated straight to Facebook's backbone routers and tore down inter-datacenter links.",
+      "scene": "audit_flow",
+      "do": [
+        "focus: all @word=bad",
+        "packet: audit_tool -> backbone label=Faulty Config @word=propagated",
+        "packet: backbone -> core_dc label=Drop Links @word=tore",
+        "label: propagating to backbone @word=routers"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Very quickly, tens of thousands of miles of fiber-optic cables linking the facilities stopped passing traffic.",
+      "scene": "audit_flow",
+      "do": [
+        "strike: backbone -> ALL LINKS DOWN @word=stopped",
+        "badge: tens of thousands mi @word=miles",
+        "label: inter-DC traffic stopped @word=cables",
+        "badge: backbone dark @word=traffic."
+      ],
+      "delivery": "punch",
+      "sfx": "whoosh"
+    },
+    {
+      "text": "No excavator cut a single physical cable, yet no packet could route between Facebook's data centers.",
+      "scene": "audit_flow",
+      "do": [
+        "label: fiber intact; routing broken @word=physical",
+        "focus: all @word=route"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Still, an internal backbone outage alone should not make facebook.com disappear from public DNS.",
+      "scene": "audit_flow",
+      "do": [
+        "focus: all @word=Still,",
+        "label: internal outage vs public DNS @word=public",
+        "badge: why did DNS vanish? @word=disappear"
+      ],
+      "delivery": "aside"
+    },
+    {
+      "text": "To see how an internal disconnect erased the public site, look at Facebook's network topology.",
+      "scene": "backbone_topo",
+      "do": [
+        "title: Two Tiers of *Facilities* @word=To",
+        "focus: core_dc backbone_router @word=topology."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Facebook—now Meta—organizes its physical infrastructure into two main tiers of computing facilities.",
+      "scene": "backbone_topo",
+      "do": [
+        "badge: two facility tiers @word=two",
+        "focus: all @word=facilities."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "First are massive core data centers housing millions of machines that store data and run heavy compute workloads.",
+      "scene": "backbone_topo",
+      "do": [
+        "focus: core_dc @word=First",
+        "label: core_dc Millions of Machines @word=millions",
+        "badge: core data centers @word=compute"
+      ],
+      "delivery": "normal",
+      "sfx": "pop"
+    },
+    {
+      "text": "Second are smaller edge facilities worldwide that connect Facebook's network to the broader internet and its users.",
+      "scene": "backbone_topo",
+      "do": [
+        "focus: edge_pop internet @word=Second",
+        "label: edge_pop Edge PoP @word=edge",
+        "packet: edge_pop -> internet label=peering @word=connect",
+        "badge: smaller edge facilities @word=worldwide"
+      ],
+      "delivery": "normal",
+      "sfx": "tick"
+    },
+    {
+      "text": "A private backbone of tens of thousands of miles of fiber-optic cables ties all those facilities together.",
+      "scene": "backbone_topo",
+      "do": [
+        "focus: backbone_router @word=private",
+        "packet: core_dc -> backbone_router label=fiber @word=backbone",
+        "packet: backbone_router -> edge_pop label=fiber @word=ties",
+        "badge: private backbone @word=together."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "When you open Instagram on your phone, your app does not connect straight to a distant core data center.",
+      "scene": "backbone_topo",
+      "do": [
+        "focus: internet @word=When",
+        "label: phone -> nearest edge @word=connect",
+        "packet: internet -> edge_pop label=user request @word=app"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Your request travels to the nearest edge facility, which communicates directly across the backbone to a larger data center.",
+      "scene": "backbone_topo",
+      "do": [
+        "focus: edge_pop core_dc @word=nearest",
+        "packet: edge_pop -> backbone_router label=relay @word=communicates",
+        "label: edge -> backbone -> core @word=backbone",
+        "packet: backbone_router -> core_dc label=relay @word=center."
+      ],
+      "delivery": "normal",
+      "sfx": "ding"
+    },
+    {
+      "text": "That larger data center retrieves and processes your feed or messages, then sends the response back to your phone.",
+      "scene": "backbone_topo",
+      "do": [
+        "packet: core_dc -> backbone_router label=process @word=retrieves",
+        "label: response sent back to phone @word=messages,",
+        "packet: backbone_router -> edge_pop label=response @word=sends",
+        "packet: edge_pop -> internet label=feed data @word=phone."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Crucially, one of the jobs performed by those smaller edge facilities is answering DNS queries.",
+      "scene": "backbone_topo",
+      "do": [
+        "focus: edge_pop @word=Crucially,",
+        "label: edge_pop Answers DNS @word=DNS",
+        "badge: edge DNS authority @word=answering"
+      ],
+      "delivery": "normal",
+      "sfx": "pop"
+    },
+    {
+      "text": "DNS is the internet's address book, translating human-readable names like facebook.com into specific server IP addresses.",
+      "scene": "backbone_topo",
+      "do": [
+        "row: facebook.com -> 157.240.22.35 @word=translating",
+        "label: name resolution @word=addresses."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Facebook's authoritative name servers occupy well-known IP addresses so recursive resolvers always know where to query.",
+      "scene": "backbone_topo",
+      "do": [
+        "badge: well-known DNS IPs @word=occupy",
+        "packet: internet -> edge_pop label=a.ns.facebook.com @word=query."
+      ],
+      "delivery": "normal",
+      "sfx": "tick"
+    },
+    {
+      "text": "To tell the rest of the internet how to reach those addresses, edge routers advertise them via BGP.",
+      "scene": "backbone_topo",
+      "do": [
+        "focus: edge_pop internet @word=reach",
+        "packet: edge_pop -> internet label=BGP Announce @word=advertise",
+        "row: Edge DNS -> BGP Advertise -> Global Internet @word=advertise",
+        "label: advertising DNS prefixes @word=internet",
+        "badge: Border Gateway Protocol @word=BGP."
+      ],
+      "delivery": "normal",
+      "sfx": "pop"
+    },
+    {
+      "text": "Without those BGP advertisements, outside networks have no route to locate Facebook's authoritative DNS servers.",
+      "scene": "backbone_topo",
+      "do": [
+        "strike: edge_pop -> unroutable @word=advertisements,",
+        "row: No BGP Route -> DNS Unreachable @word=no",
+        "label: no route to edge DNS @word=outside",
+        "badge: no BGP = no route @word=locate"
+      ],
+      "delivery": "punch",
+      "sfx": "error"
+    },
+    {
+      "text": "And that is where a deliberate reliability safeguard turned an internal disconnect into a total public blackout.",
+      "scene": "backbone_topo",
+      "do": [
+        "focus: all @word=deliberate",
+        "card: The Trap Triggered color=amber style=beat @word=blackout."
+      ],
+      "delivery": "punch"
+    },
+    {
+      "text": "BGP peers exchange routing reachability between autonomous systems using UPDATE messages defined in RFC 4271.",
+      "scene": "bgp_seq",
+      "do": [
+        "title: The Protocol of the *Internet* @word=BGP",
+        "arrow: edge_router -> transit_isp label=BGP Session (OPEN) @word=autonomous",
+        "badge: RFC 4271 @word=messages"
+      ],
+      "delivery": "normal",
+      "sfx": "pop"
+    },
+    {
+      "text": "An UPDATE message can advertise feasible routes to a peer, or withdraw unfeasible routes from service.",
+      "scene": "bgp_seq",
+      "do": [
+        "arrow: edge_router -> transit_isp label=UPDATE (Advertise 129.134.30.0/23) @word=advertise",
+        "arrow: transit_isp -> resolver label=Propagate Prefix @word=peer,"
+      ],
+      "delivery": "normal",
+      "sfx": "tick"
+    },
+    {
+      "text": "Under normal conditions, edge routers advertise Facebook's IP prefixes originating from autonomous system AS32934.",
+      "scene": "bgp_seq",
+      "do": [
+        "badge: AS32934 @word=conditions,",
+        "arrow: edge_router -> transit_isp label=Origin AS32934 Prefixes @word=advertise",
+        "label: AS32934 prefixes advertised @word=autonomous",
+        "focus: all @word=AS32934."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Public resolvers send DNS queries to those advertised prefixes, and authoritative edge servers answer with IP records.",
+      "scene": "bgp_seq",
+      "do": [
+        "arrow: resolver -> edge_dns label=DNS Query (facebook.com) @word=queries",
+        "arrow: edge_dns -> resolver label=DNS Answer @word=answer"
+      ],
+      "delivery": "normal",
+      "sfx": "pop"
+    },
+    {
+      "text": "Starting around 15:40 UTC, Facebook's BGP updates spiked, and by 15:58 UTC Cloudflare confirmed the DNS prefixes were withdrawn.",
+      "scene": "bgp_seq",
+      "do": [
+        "badge: 15:40 UTC BGP spike @word=15:40",
+        "arrow: edge_router -> transit_isp label=UPDATE (Withdraw 129.134.30.0/23) @word=spiked,",
+        "badge: 15:58 UTC withdrawn @word=15:58",
+        "arrow: transit_isp -> resolver label=Route Unreachable @word=Cloudflare",
+        "card: Routes Withdrawn color=amber @word=prefixes"
+      ],
+      "delivery": "punch",
+      "sfx": "error"
+    },
+    {
+      "text": "To internet providers worldwide, Facebook's DNS prefixes had simply vanished from global BGP routing tables.",
+      "scene": "routes_tbl",
+      "do": [
+        "title: Global Routing *Table* @word=To",
+        "row: 129.134.30.0/23 | AS32934 | (not in table) | WITHDRAWN @word=providers",
+        "highlight: 129.134.30.0/23 @word=vanished",
+        "badge: status: unroutable @word=tables."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "While broader Facebook address blocks stayed routed, why did healthy edge routers withdraw their own DNS routes?",
+      "scene": "routes_tbl",
+      "do": [
+        "row: 185.89.218.0/23 | AS32934 | (not in table) | WITHDRAWN @word=broader",
+        "highlight: 185.89.218.0/23 @word=withdraw",
+        "row: 129.134.0.0/17 | AS32934 | 3303 6453 32934 | ROUTED @word=stayed"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "The answer lies in how anycast service availability checks couple BGP routing to backend health.",
+      "scene": "health_steps",
+      "do": [
+        "title: The *Health Check* Rule @word=The",
+        "step: Monitor Core Reachability @word=answer",
+        "badge: Anycast Safety @word=anycast"
+      ],
+      "delivery": "normal",
+      "sfx": "pop"
+    },
+    {
+      "text": "Facebook uses anycast for external DNS, announcing shared covering IP prefixes from multiple locations globally.",
+      "scene": "health_steps",
+      "do": [
+        "step: Announce Shared Anycast Prefix @word=Facebook",
+        "badge: glb-external-dns-anycast @word=external",
+        "highlight: step2 @word=multiple"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "If one edge site loses contact with core data centers, it can no longer behave like a healthy facility.",
+      "scene": "health_steps",
+      "do": [
+        "step: Detect Lost Core Path @word=loses",
+        "badge: isolated PoP hazard @word=healthy"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Per RFC 4786, coupling route advertisements to service health lets BGP automatically steer traffic to healthy anycast nodes.",
+      "scene": "health_steps",
+      "do": [
+        "step: Trigger Failover via Withdrawal @word=RFC",
+        "highlight: step4 @word=health",
+        "badge: RFC 4786 BGP steering @word=steer"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "So Facebook's DNS servers disable their BGP advertisements whenever they cannot speak to the data centers.",
+      "scene": "health_steps",
+      "do": [
+        "step: Withdraw BGP Prefix Automatically @word=DNS",
+        "badge: withdraw rule armed @word=cannot"
+      ],
+      "delivery": "punch",
+      "sfx": "whoosh"
+    },
+    {
+      "text": "That failover design protects against a single-building outage, letting other healthy edge facilities take over.",
+      "scene": "bgp_payload",
+      "do": [
+        "title: The RFC 4271 *UPDATE* @word=That",
+        "focus: code @word=failover",
+        "mark: Withdrawn Routes @word=single-building",
+        "badge: built for local failover @word=over."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Because the backbone outage cut off every facility at once, every DNS location declared itself unhealthy.",
+      "scene": "bgp_payload",
+      "do": [
+        "badge: all edge sites isolated @word=every",
+        "highlight: L2 @word=once,",
+        "card: Worldwide BGP Tear-Down color=amber style=beat @word=unhealthy."
+      ],
+      "delivery": "punch",
+      "sfx": "error"
+    },
+    {
+      "text": "Within minutes, BGP route withdrawals erased Facebook's authoritative DNS prefixes from global routing tables.",
+      "scene": "bgp_payload",
+      "do": [
+        "badge: DNS prefixes withdrawn @word=minutes,",
+        "highlight: L3-L5 @word=erased",
+        "mark: 129.134.30.0/23 @word=prefixes"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Those DNS servers were still operational, yet the rest of the internet had no network path to reach them.",
+      "scene": "bgp_payload",
+      "do": [
+        "label: alive, yet unroutable @word=operational,",
+        "focus: code @word=reach"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Now a massive secondary shockwave swept across public recursive DNS resolvers worldwide.",
+      "scene": "resolver_net",
+      "do": [
+        "title: The Resolver *Avalanche* @word=Now",
+        "focus: resolver @word=secondary",
+        "badge: secondary wave @word=worldwide."
+      ],
+      "delivery": "punch",
+      "sfx": "whoosh"
+    },
+    {
+      "text": "Phones, browsers, and apps constantly send lookup queries to public resolvers like Cloudflare's 1.1.1.1 and Google's 8.8.8.8.",
+      "scene": "resolver_net",
+      "do": [
+        "packet: client -> resolver label=Query: facebook.com @word=constantly",
+        "packet: client -> resolver label=Query: whatsapp.com @word=public",
+        "badge: 1.1.1.1 and 8.8.8.8 @word=1.1.1.1"
+      ],
+      "delivery": "normal",
+      "sfx": "tick"
+    },
+    {
+      "text": "Once cached entries expired, resolvers trying to reach Facebook's nameservers had no BGP route left.",
+      "scene": "resolver_net",
+      "do": [
+        "strike: edge_dns -> no route @word=expired,",
+        "packet: resolver -> edge_dns label=No Route @word=reach",
+        "badge: route missing @word=left."
+      ],
+      "delivery": "normal",
+      "sfx": "error"
+    },
+    {
+      "text": "Unanswered queries hit the 10-second DNS timeout, so major public resolvers started issuing and caching SERVFAIL responses.",
+      "scene": "resolver_net",
+      "do": [
+        "packet: resolver -> client label=SERVFAIL @word=issuing",
+        "count: 0 -> 10 s DNS timeout @word=10-second",
+        "card: SERVFAIL Storm color=amber @word=SERVFAIL"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "When apps receive an error instead of an IP address, many refuse to back off.",
+      "scene": "resolver_net",
+      "do": [
+        "focus: client @word=receive",
+        "badge: aggressive retry loops @word=back"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Apps retried aggressively on their own, while users repeatedly reloaded pages and killed and relaunched apps.",
+      "scene": "resolver_net",
+      "do": [
+        "packet: client -> resolver label=App Retry @word=retried",
+        "packet: client -> resolver label=User Reload @word=reloaded",
+        "packet: client -> resolver label=Relaunch App @word=relaunched"
+      ],
+      "delivery": "normal",
+      "sfx": "tick"
+    },
+    {
+      "text": "Cloudflare saw DNS resolvers worldwide handling thirty times more queries than usual during the disruption.",
+      "scene": "resolver_net",
+      "do": [
+        "count: 1 -> 30 x query load @word=thirty",
+        "badge: 30x query surge @word=queries",
+        "focus: resolver @word=disruption."
+      ],
+      "delivery": "punch",
+      "sfx": "pop"
+    },
+    {
+      "text": "Even while Cloudflare served most queries under ten milliseconds, its slow tail latencies jumped on expired Facebook lookups.",
+      "scene": "resolver_net",
+      "do": [
+        "packet: client -> resolver label=Retry Wave @word=queries",
+        "badge: <10 ms median; p95/p99 spike @word=slow"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "At the same time, locked-out users flocked to rival platforms like Twitter, Signal, and Telegram.",
+      "scene": "resolver_net",
+      "do": [
+        "focus: other_sites @word=At",
+        "packet: client -> other_sites label=Spillover traffic @word=Twitter,"
+      ],
+      "delivery": "normal",
+      "sfx": "ding"
+    },
+    {
+      "text": "Queries for those platforms jumped, risking latency and timeout issues on external services too.",
+      "scene": "resolver_net",
+      "do": [
+        "badge: spillover load @word=jumped,",
+        "packet: resolver -> other_sites label=Resolve Rival DNS @word=external"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Meanwhile, inside Facebook, engineers were racing to figure out what happened and reverse the damage.",
+      "scene": "resolver_net",
+      "do": [
+        "title: The Fallout *Spreads* @word=Meanwhile,",
+        "focus: all @word=inside",
+        "badge: engineers investigating @word=racing",
+        "row: DNS Unreachable -> Engineers Investigating @word=reverse",
+        "label: inside Facebook: tracing outage @word=damage."
+      ],
+      "delivery": "aside"
+    },
+    {
+      "text": "That is when they ran into the third obstacle: they could not reach their own data centers remotely.",
+      "scene": "resolver_net",
+      "do": [
+        "badge: remote access lost @word=third",
+        "label: data centers unreachable remotely @word=reach",
+        "card: Locked Out color=amber style=beat @word=remotely."
+      ],
+      "delivery": "punch",
+      "sfx": "error"
+    },
+    {
+      "text": "Normally, when a configuration breaks production routing, engineers log in over separate out-of-band management networks.",
+      "scene": "lockout_net",
+      "do": [
+        "title: The Internal *Lockout* @word=Normally,",
+        "focus: engineer oob_switch @word=out-of-band",
+        "badge: OOB management @word=networks."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Out-of-band access is meant to provide a fallback management channel when the primary data network goes down.",
+      "scene": "lockout_net",
+      "do": [
+        "packet: engineer -> oob_switch label=Fallback Admin @word=fallback",
+        "label: separate fallback channel @word=channel",
+        "focus: oob_switch @word=primary"
+      ],
+      "delivery": "normal",
+      "sfx": "pop"
+    },
+    {
+      "text": "During the October 4 outage, both Facebook's primary network access and its out-of-band access went down.",
+      "scene": "lockout_net",
+      "do": [
+        "focus: all @word=During",
+        "strike: oob_switch @word=out-of-band",
+        "label: primary and OOB access down @word=access",
+        "badge: primary & OOB down @word=down."
+      ],
+      "delivery": "normal",
+      "sfx": "error"
+    },
+    {
+      "text": "On top of that, losing DNS and internal networks broke internal tools engineers rely on, along with Workplace and company email.",
+      "scene": "lockout_net",
+      "do": [
+        "focus: all @word=internal",
+        "strike: internal_tools -> DNS broken @word=DNS",
+        "row: Internal DNS Down -> Tools & Workplace Offline @word=Workplace,",
+        "label: internal tools & email offline @word=email."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Engineers could not reach data centers through normal remote channels, and some staff could not even badge into office buildings.",
+      "scene": "lockout_net",
+      "do": [
+        "focus: all @word=Engineers",
+        "strike: engineer -> remote blocked @word=remote",
+        "badge: remote & badge failures @word=badge",
+        "label: badge access also failed @word=buildings."
+      ],
+      "delivery": "punch"
+    },
+    {
+      "text": "With remote remediation impossible, Facebook dispatched engineers physically onsite to data centers to debug and restart systems.",
+      "scene": "lockout_net",
+      "do": [
+        "clear: stage @0",
+        "title: Onsite *Dispatch* @0.01",
+        "packet: engineer -> core_router label=Onsite Dispatch @0.02",
+        "focus: engineer core_router @word=onsite",
+        "badge: onsite dispatch required @word=debug",
+        "label: dispatching engineers physically onsite @word=systems."
+      ],
+      "delivery": "normal",
+      "sfx": "pop"
+    },
+    {
+      "text": "Even after teams arrived, getting inside took time because data centers are built with high physical security.",
+      "scene": "lockout_net",
+      "do": [
+        "focus: core_router @word=arrived,",
+        "label: strict physical security @word=time",
+        "lock: core_router @word=physical",
+        "badge: high physical security @word=security."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Once engineers got inside, the routers and server hardware were designed to resist modification even with physical access.",
+      "scene": "lockout_net",
+      "do": [
+        "focus: core_router @word=Once",
+        "label: hardened local hardware @word=modification",
+        "badge: tamper-resistant hardware @word=resist"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "It took extra time to activate strict secure access protocols before engineers could work on the routers directly.",
+      "scene": "lockout_net",
+      "do": [
+        "focus: engineer core_router @word=extra",
+        "label: activating secure access protocols @word=protocols",
+        "packet: engineer -> core_router label=Secure Access Protocol @word=activate",
+        "badge: security protocols cleared @word=directly."
+      ],
+      "delivery": "normal",
+      "sfx": "pop"
+    },
+    {
+      "text": "Only then could onsite teams confirm the root cause and bring the global backbone network back online.",
+      "scene": "lockout_net",
+      "do": [
+        "title: Manual *Intervention* @word=Only",
+        "focus: all @word=confirm",
+        "packet: engineer -> core_router label=Restore Backbone @word=bring",
+        "label: backbone brought back online @word=back",
+        "badge: backbone restored @word=online."
+      ],
+      "delivery": "reveal",
+      "sfx": "ding"
+    },
+    {
+      "text": "Once backbone connectivity returned across regions, Facebook faced another hazard: turning services back on all at once.",
+      "scene": "power_tbl",
+      "do": [
+        "title: The Cold-Start *Surge* @word=Once",
+        "row: Backbone Links | Connectivity restored | Instant load spike | Phased bring-up @word=another",
+        "highlight: Backbone Links @word=once."
+      ],
+      "delivery": "normal",
+      "sfx": "pop"
+    },
+    {
+      "text": "While traffic was stopped, individual data centers reported dips in power consumption in the range of tens of megawatts.",
+      "scene": "power_tbl",
+      "do": [
+        "row: Electrical Systems | Tens of MW dip | Sudden power draw risk | Gradual load ramp @word=While",
+        "badge: tens of MW dip @word=dips",
+        "highlight: Electrical Systems @word=megawatts."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Suddenly reversing such a large power drop could put everything from electrical systems to caches at risk.",
+      "scene": "power_tbl",
+      "do": [
+        "row: Caches & Services | Reduced / cold caches | New round of crashes | Controlled restart @word=electrical",
+        "highlight: Caches & Services @word=risk."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Flipping every platform back online together risked a traffic surge that could trigger a second wave of crashes.",
+      "scene": "power_tbl",
+      "do": [
+        "row: Service Traffic | Pent-up demand | Cascading overload | Managed load steps @word=surge",
+        "highlight: Service Traffic @word=crashes."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Fortunately, Facebook had years of experience from storm drills that deliberately take a service, data center, or region offline.",
+      "scene": "restore_steps",
+      "do": [
+        "title: Safe *Recovery* Protocol @word=Fortunately,",
+        "step: Apply Storm Drill Playbooks @word=storm",
+        "badge: storm drills applied @word=region"
+      ],
+      "delivery": "punch",
+      "sfx": "whoosh"
+    },
+    {
+      "text": "Even though Facebook had never drilled a total global backbone shutdown, those playbooks guided a careful load ramp.",
+      "scene": "restore_steps",
+      "do": [
+        "step: Manage Increasing Traffic Loads @word=never",
+        "badge: careful load management @word=ramp."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Around 21:00 UTC, over five hours after BGP withdrawals began, Cloudflare saw renewed BGP activity from Facebook.",
+      "scene": "restore_steps",
+      "do": [
+        "step: Re-advertise BGP Prefixes @word=21:00",
+        "count: 0 -> 5 hrs+ offline @word=five",
+        "badge: ~21:00 UTC BGP resume @word=renewed"
+      ],
+      "delivery": "normal",
+      "sfx": "pop"
+    },
+    {
+      "text": "That BGP activity peaked at 21:17 UTC, and facebook.com became reachable again on 1.1.1.1 at 21:20 UTC.",
+      "scene": "restore_steps",
+      "do": [
+        "step: BGP Announcements Peak @word=peaked",
+        "badge: 21:17 UTC BGP Peak @word=21:17",
+        "highlight: step4 @word=reachable",
+        "badge: 21:20 UTC DNS Return @word=21:20"
+      ],
+      "delivery": "normal",
+      "sfx": "tick"
+    },
+    {
+      "text": "By 21:28 UTC, Facebook appeared reconnected to the global internet with DNS working again while services slowly stabilized.",
+      "scene": "restore_steps",
+      "do": [
+        "step: Global DNS Reconnected @word=21:28",
+        "highlight: step5 @word=reconnected",
+        "badge: 21:28 UTC Reconnected @word=global",
+        "badge: services stabilizing @word=stabilized."
+      ],
+      "delivery": "reveal",
+      "sfx": "ding"
+    },
+    {
+      "text": "Nearly six hours of downtime came down to automated safeguards reacting exactly as they were designed to react.",
+      "scene": "summary_title",
+      "do": [
+        "title: Cascading *Autonomous* Failure @word=Nearly",
+        "badge: ~6h downtime @word=downtime",
+        "badge: cascading defense @word=safeguards",
+        "label: safeguards reacted as designed @word=designed"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "An audit bug broke the backbone, a health check withdrew working DNS routes, and strict facility security slowed recovery.",
+      "scene": "summary_title",
+      "do": [
+        "mark: Circular Trap @word=audit",
+        "row: Audit Bug -> BGP Withdrawal -> Security Delay @word=health",
+        "focus: title @word=slowed",
+        "label: three-stage outage cascade @word=recovery."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "When your recovery path depends on the very network it monitors, one bad command can lock out the entire organization.",
+      "scene": "summary_title",
+      "do": [
+        "card: Circular Dependency Trap color=amber style=beat @word=recovery",
+        "badge: isolate out-of-band @word=entire",
+        "row: Isolate Recovery -> Break Circular Dependency @word=organization."
+      ],
+      "delivery": "punch",
+      "sfx": "whoosh"
+    }
+  ],
+  "published": {
+    "video_id": "kmN7Uhb60E4",
+    "publish_at": "2026-12-15T14:30:00Z",
+    "url": "https://youtu.be/kmN7Uhb60E4",
+    "comment": "When edge DNS servers lose contact with core data centers, should they withdraw their BGP prefixes—or stay reachable in a degraded state?",
+    "comment_posted": false
+  }
+}
