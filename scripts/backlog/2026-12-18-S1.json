@@ -1,0 +1,235 @@
+{
+ "id": "2026-12-18-S1",
+ "format": "short",
+ "from_long": "2026-12-17-L",
+ "beat": "L57-L65: virtual ethernet bridge",
+ "title": "How Packets Cross into a Docker Container",
+ "topic": "How Docker connects containers using network namespaces, veth pairs, docker0 bridge, and iptables NAT",
+ "playlist": "Networking",
+ "music_mood": "drive",
+ "hook_text": "Port 8080 is open. Where is the interface?",
+ "description": "When you run docker run -p 8080:80 nginx, your host machine has no nginx network interface. Here is how Linux connects the container: isolated network namespaces, virtual Ethernet pairs (veth), the docker0 bridge, and iptables DNAT.",
+ "tags": [
+  "docker networking",
+  "veth pair",
+  "docker0",
+  "iptables",
+  "network namespaces",
+  "linux networking",
+  "containers",
+  "system design",
+  "devops"
+ ],
+ "hashtags": [
+  "#docker",
+  "#networking",
+  "#linux",
+  "#devops"
+ ],
+ "comment": "Did you know container traffic uses virtual patch cables instead of virtual network cards?",
+ "related_long": null,
+ "sources": [
+  "https://docs.docker.com/engine/network/port-publishing/",
+  "https://docs.docker.com/engine/network/drivers/bridge/",
+  "https://docs.docker.com/engine/network/packet-filtering-firewalls/",
+  "https://docs.docker.com/engine/network/firewall-iptables/",
+  "https://man7.org/linux/man-pages/man4/veth.4.html"
+ ],
+ "claims": [
+  {
+   "line": 2,
+   "claim": "Without -p, container ports on a bridge are inaccessible from outside the Docker host.",
+   "source": "https://docs.docker.com/engine/network/port-publishing/",
+   "quote": "Ports are not accessible from outside the host or, with the default configuration, from containers in other networks."
+  },
+  {
+   "line": 3,
+   "claim": "veth devices are interconnected virtual Ethernet pairs bridging network namespaces.",
+   "source": "https://man7.org/linux/man-pages/man4/veth.4.html",
+   "quote": "The veth devices are virtual Ethernet devices. They can act as tunnels between network namespaces to create a bridge to a physical network device in another namespace, but can also be used as standalone network devices."
+  },
+  {
+   "line": 4,
+   "claim": "Containers without --network attach to the default bridge network (docker0).",
+   "source": "https://docs.docker.com/engine/network/drivers/bridge/",
+   "quote": "When you start Docker, a default bridge network (also called bridge) is created automatically, and newly-started containers connect to it unless otherwise specified."
+  },
+  {
+   "line": 5,
+   "claim": "Containers on the default bridge receive an IP from 172.17.0.0/16 such as 172.17.0.2.",
+   "source": "https://docs.docker.com/engine/network/drivers/bridge/",
+   "quote": "The output shows both containers connected, with their assigned IP addresses (172.17.0.2 for alpine1 and 172.17.0.3 for alpine2)."
+  },
+  {
+   "line": 6,
+   "claim": "Docker Engine creates firewall rules using iptables by default.",
+   "source": "https://docs.docker.com/engine/network/packet-filtering-firewalls/",
+   "quote": "By default, Docker Engine creates its firewall rules using iptables, see Docker with iptables."
+  },
+  {
+   "line": 7,
+   "claim": "In iptables nat table, Docker creates chain DOCKER and adds rules to implement masquerading and port-mapping (DNAT).",
+   "source": "https://docs.docker.com/engine/network/firewall-iptables/",
+   "quote": "In the nat table, Docker creates chain DOCKER and adds rules to implement masquerading and port-mapping."
+  },
+  {
+   "line": 7,
+   "claim": "-p 8080:80 maps host port 8080 to container port 80 via NAT.",
+   "source": "https://docs.docker.com/engine/network/port-publishing/",
+   "quote": "For example, docker run -p 8080:80 [...] creates a mapping between port 8080 on any address on the Docker host, and the container's port 80."
+  }
+ ],
+ "scenes": {
+  "overview": {
+   "kind": "network",
+   "nodes": [
+    "client",
+    "host",
+    "container"
+   ]
+  },
+  "bridge_net": {
+   "kind": "network",
+   "nodes": [
+    "host",
+    "bridge",
+    "container"
+   ]
+  },
+  "nat_rules": {
+   "kind": "table",
+   "columns": [
+    "Chain",
+    "Port",
+    "Destination"
+   ]
+  },
+  "routing": {
+   "kind": "sequence",
+   "actors": [
+    "client",
+    "host",
+    "container"
+   ]
+  }
+ },
+ "lines": [
+  {
+   "text": "You publish port 8080 to a container, but your host never creates an nginx interface.",
+   "scene": "overview",
+   "do": [
+    "title: Container *Networking* @word=You",
+    "badge: -p 8080:80 @word=publish",
+    "focus: host @word=host",
+    "label: host no eth_nginx @word=interface."
+   ],
+   "delivery": "punch",
+   "sfx": "tick"
+  },
+  {
+   "text": "Your container gets its own isolated network namespace, cut off from the host stack.",
+   "scene": "overview",
+   "do": [
+    "focus: container @word=container",
+    "badge: netns isolated @word=isolated",
+    "row: Host Stack != Container NetNS @word=cut"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Without explicit ports published, nobody outside your physical machine can reach that service.",
+   "scene": "overview",
+   "do": [
+    "focus: client @word=nobody",
+    "packet: client -> host label=blocked @word=reach",
+    "card: Inbound Blocked sub=No published port color=amber @word=service."
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "To connect them, the Linux kernel builds a veth pair: two virtual interfaces acting like a patch cable.",
+   "scene": "bridge_net",
+   "do": [
+    "title: Virtual *Ethernet* Pair @word=To",
+    "badge: veth pair @word=veth",
+    "count: 0 -> 2 interfaces @word=two",
+    "focus: host container @word=cable."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "One end plugs into the host bridge named docker0, while the other end enters the container as eth0.",
+   "scene": "bridge_net",
+   "do": [
+    "focus: bridge @word=bridge",
+    "label: bridge docker0 @word=docker0,",
+    "focus: container @word=container",
+    "label: container eth0 @word=eth0."
+   ],
+   "delivery": "normal",
+   "sfx": [
+    "tick@0.5",
+    "tick@1.8"
+   ]
+  },
+  {
+   "text": "Docker assigns the container a private IP, typically from the seventeen-two dot seventeen subnet.",
+   "scene": "bridge_net",
+   "do": [
+    "focus: container @word=Docker",
+    "badge: 172.17.0.2 @word=private",
+    "row: docker0 -> 172.17.0.0/16 @word=subnet."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "When inbound traffic arrives at port 8080, host iptables rules catch the packet.",
+   "scene": "nat_rules",
+   "do": [
+    "title: Host *NAT* Redirection @word=When",
+    "row: PREROUTING | 8080 | DOCKER @word=inbound",
+    "highlight: row0 @word=rules",
+    "badge: iptables @word=iptables"
+   ],
+   "delivery": "normal",
+   "sfx": "ding"
+  },
+  {
+   "text": "The DOCKER NAT chain rewrites that destination port directly to container port 80.",
+   "scene": "nat_rules",
+   "do": [
+    "row: DOCKER | 8080 | 172.17.0.2:80 @word=DOCKER",
+    "highlight: row1 @word=rewrites",
+    "mark: 172.17.0.2:80 @word=80."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The packet crosses through the virtual Ethernet tunnel, and your container answers directly.",
+   "scene": "routing",
+   "do": [
+    "title: Packet *Roundtrip* @word=The",
+    "arrow: client -> host label=GET :8080 @word=packet",
+    "arrow: host -> container label=DNAT :80 (veth) @word=tunnel,",
+    "arrow: container -> host label=200 OK (veth) @word=answers"
+   ],
+   "delivery": "reveal",
+   "sfx": [
+    "tick@0.4",
+    "tick@1.2",
+    "pop@2.0"
+   ]
+  },
+  {
+   "text": "No second network card, no hypervisor: just virtual cable pairs and kernel routing tables.",
+   "scene": "routing",
+   "do": [
+    "focus: all @word=No",
+    "arrow: host -> client label=HTTP 200 OK @word=hypervisor",
+    "card: Linux Kernel Only sub=veth + bridge + iptables color=cyan @word=tables."
+   ],
+   "delivery": "punch"
+  }
+ ]
+}
