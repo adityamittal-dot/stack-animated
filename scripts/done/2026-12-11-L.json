@@ -1407,6 +1407,6 @@
     "publish_at": "2026-12-14T14:30:00Z",
     "url": "https://youtu.be/Gnw0_jcmsQo",
     "comment": "The surprise for most engineers is that CrashLoopBackOff does not create a new pod. The kubelet restarts the container inside the same pod; a ReplicaSet replaces a pod when it is deleted or fails for good, for example after an eviction.",
-    "comment_posted": false
+    "comment_posted": true
   }
 }
