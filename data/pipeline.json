@@ -1,5 +1,9 @@
 {
  "drafts": {
+  "2026-12-18-S1": {
+   "title": "How Packets Cross into a Docker Container",
+   "from_long": "2026-12-17-L"
+  },
   "2026-12-19-S1": {
    "title": "Why Docker Leaves a Mystery Shim Process Running",
    "from_long": "2026-12-17-L"
