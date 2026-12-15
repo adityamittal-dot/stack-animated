@@ -1,0 +1,984 @@
+{
+ "id": "2026-12-27-L",
+ "format": "long",
+ "title": "How Does HTTPS Prove You Reached the Real Server?",
+ "topic": "How a browser knows a site is genuine before it sends any request data: the TLS 1.3 handshake, the certificate chain to a root in the trust store, the CertificateVerify signature, and why a copied certificate is useless without the private key",
+ "playlist": "Networking",
+ "music_mood": "focus",
+ "thumbnail": {
+  "text": "Real Server?"
+ },
+ "description": "A server says it is example.com. How does your browser know? We follow one real handshake with OpenSSL 4.1.1 and TLS 1.3 (RFC 8446): the certificate chain up to a root in the trust store (RFC 5280), the name check, and CertificateVerify, a signature over the handshake made with the server's private key. We also see why an attacker who copies the certificate fails, and what this does not prove.",
+ "tags": [
+  "https explained",
+  "tls 1.3 handshake",
+  "certificate chain",
+  "certificateverify",
+  "how https works",
+  "tls certificate",
+  "root ca trust store",
+  "openssl s_client",
+  "public key cryptography",
+  "man in the middle",
+  "rfc 8446",
+  "web security"
+ ],
+ "hashtags": [
+  "#https",
+  "#tls",
+  "#security"
+ ],
+ "chapters": [
+  {
+   "line": 0,
+   "title": "The Claim"
+  },
+  {
+   "line": 4,
+   "title": "Why a Certificate Is Not Proof"
+  },
+  {
+   "line": 12,
+   "title": "The TLS 1.3 Handshake"
+  },
+  {
+   "line": 17,
+   "title": "The Chain to a Root"
+  },
+  {
+   "line": 31,
+   "title": "The Signature"
+  },
+  {
+   "line": 39,
+   "title": "The Copied Certificate"
+  },
+  {
+   "line": 46,
+   "title": "What It Does Not Prove"
+  }
+ ],
+ "sources": [
+  "https://www.rfc-editor.org/rfc/rfc8446.html",
+  "https://www.rfc-editor.org/rfc/rfc5280.html",
+  "https://www.rfc-editor.org/rfc/rfc9525.html",
+  "https://developer.mozilla.org/en-US/docs/Web/Security/Transport_Layer_Security",
+  "https://letsencrypt.org/certificates/"
+ ],
+ "claims": [
+  {
+   "line": 0,
+   "claim": "TLS always authenticates the server side of the channel.",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "Authentication: The server side of the channel is always authenticated"
+  },
+  {
+   "line": 4,
+   "claim": "A certificate binds the website's public key to its domain name so the browser knows which site it is connecting to.",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/Security/Transport_Layer_Security",
+   "quote": "This binds the website's keys to their domain name"
+  },
+  {
+   "line": 5,
+   "claim": "A website's certificate contains a digitally signed copy of the public key that is the counterpart of the website's private key.",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/Security/Transport_Layer_Security",
+   "quote": "which contains a digitally signed copy of the public key which is the counterpart of the website's private key"
+  },
+  {
+   "line": 10,
+   "claim": "Authentication is listed by TLS as a separate property from the secure channel (inference: key agreement alone does not identify the peer).",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "Authentication: The server side of the channel is always authenticated"
+  },
+  {
+   "line": 12,
+   "claim": "The ClientHello contains a random nonce (ClientHello.random) and key shares.",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "which contains a random nonce (ClientHello.random)"
+  },
+  {
+   "line": 13,
+   "claim": "In TLS 1.3 all handshake messages after the ServerHello are encrypted.",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "All handshake messages after the ServerHello are now encrypted."
+  },
+  {
+   "line": 14,
+   "claim": "The full handshake figure shows EncryptedExtensions, Certificate, CertificateVerify and Finished sent in braces (encrypted with handshake traffic keys).",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "{} Indicates messages protected using keys derived from a [ sender ]_handshake_traffic_secret."
+  },
+  {
+   "line": 15,
+   "claim": "Certificate carries the endpoint certificate; CertificateVerify is a signature over the entire handshake with the private key matching the public key in Certificate.",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "CertificateVerify: A signature over the entire handshake using the private key corresponding to the public key in the Certificate message."
+  },
+  {
+   "line": 15,
+   "claim": "Finished is a MAC over the entire handshake, binding the endpoint's identity to the exchanged keys.",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "Finished: A MAC (Message Authentication Code) over the entire handshake."
+  },
+  {
+   "line": 18,
+   "claim": "The server's end-entity certificate comes first in the Certificate message and each following certificate should directly certify the one before it.",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "Each following certificate SHOULD directly certify the one immediately preceding it."
+  },
+  {
+   "line": 19,
+   "claim": "Depth, subject and issuer lines come from a local run of openssl s_client against example.com (OpenSSL 4.1.1, 2026-12-15). Each certificate certifies the one below it.",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "Each following certificate SHOULD directly certify the one immediately preceding it."
+  },
+  {
+   "line": 20,
+   "claim": "The CA's signature is computed over the DER-encoded tbsCertificate.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5280.html",
+   "quote": "The signatureValue field contains a digital signature computed upon the ASN.1 DER encoded tbsCertificate."
+  },
+  {
+   "line": 22,
+   "claim": "Let's Encrypt keeps root key material offline and issues end-entity certificates from intermediates.",
+   "source": "https://letsencrypt.org/certificates/",
+   "quote": "Our root key material is kept safely offline."
+  },
+  {
+   "line": 23,
+   "claim": "The choice of trust anchor is a matter of policy.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5280.html",
+   "quote": "The selection of a trust anchor is a matter of policy"
+  },
+  {
+   "line": 23,
+   "claim": "Roots and trust stores are decided by root programs: they may trust a root beyond its notAfter date or end trust earlier.",
+   "source": "https://letsencrypt.org/certificates/",
+   "quote": "Root Programs and Trust Stores may decide to trust a Root CA beyond that date, or terminate trust in it before that date."
+  },
+  {
+   "line": 25,
+   "claim": "A certificate that specifies a trust anchor may be omitted from the chain if peers are known to hold it.",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "a certificate that specifies a trust anchor MAY be omitted from the chain"
+  },
+  {
+   "line": 25,
+   "claim": "Path validation requires each certificate in the path to be valid at the time in question.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5280.html",
+   "quote": "the certificate was valid at the time in question"
+  },
+  {
+   "line": 27,
+   "claim": "A subject alternative name extension binds identities such as DNS names to the certificate subject; the client checks its reference identifiers against the server's presented identifiers.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9525.html",
+   "quote": "The client checks each of its reference identifiers against the server's presented identifiers for the purpose of finding a match."
+  },
+  {
+   "line": 27,
+   "claim": "DNS names are checked via the subjectAltName dNSName entry.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9525.html",
+   "quote": "Only check DNS domain names via the subjectAltName extension designed for that purpose: dNSName."
+  },
+  {
+   "line": 28,
+   "claim": "If Key Usage is present, the server certificate must allow signing (digitalSignature bit).",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "the digitalSignature bit MUST be set if the Key Usage extension is present"
+  },
+  {
+   "line": 29,
+   "claim": "The primary goal of path validation is to verify the binding between a subject name and a subject public key based on the trust anchor's public key.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5280.html",
+   "quote": "The primary goal of path validation is to verify the binding between a subject distinguished name or a subject alternative name and subject public key"
+  },
+  {
+   "line": 31,
+   "claim": "The server's CertificateVerify signature covers Transcript-Hash(Handshake Context, Certificate).",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "CertificateVerify: A signature over the value Transcript-Hash(Handshake Context, Certificate)."
+  },
+  {
+   "line": 32,
+   "claim": "The server end-entity certificate's public key must be compatible with the selected authentication algorithm from the client's signature_algorithms extension.",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "MUST be compatible with the selected authentication algorithm from the client's \"signature_algorithms\" extension"
+  },
+  {
+   "line": 34,
+   "claim": "For a server signature the handshake context runs from ClientHello through EncryptedExtensions/CertificateRequest, and the content signed is the transcript hash through Certificate.",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "ClientHello ... later"
+  },
+  {
+   "line": 34,
+   "claim": "ClientHello carries a random nonce (inference: the transcript hash therefore depends on a per-connection value).",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "which contains a random nonce (ClientHello.random)"
+  },
+  {
+   "line": 35,
+   "claim": "The signed content starts with 64 bytes of 0x20, the context string 'TLS 1.3, server CertificateVerify', a zero byte, and the hashed content.",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "The context string for a server signature is \"TLS 1.3, server CertificateVerify\"."
+  },
+  {
+   "line": 35,
+   "claim": "The context string separates signatures made in different contexts.",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "It is used to provide separation between signatures made in different contexts"
+  },
+  {
+   "line": 36,
+   "claim": "The verifier takes the content covered by the signature, the public key in the end-entity certificate, and the signature.",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "The public key contained in the end-entity certificate found in the associated Certificate message"
+  },
+  {
+   "line": 37,
+   "claim": "If verification fails the receiver must terminate the handshake with a decrypt_error alert.",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "If the verification fails, the receiver MUST terminate the handshake with a \"decrypt_error\" alert."
+  },
+  {
+   "line": 39,
+   "claim": "The certificate type must be X.509v3 and the sender's certificate comes first in the Certificate message (copying it is possible because it is just the DER certificate).",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "The sender's certificate MUST come in the first CertificateEntry in the list."
+  },
+  {
+   "line": 41,
+   "claim": "CertificateVerify is checked against the public key in the end-entity certificate, so a signature from another key fails.",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "The public key contained in the end-entity certificate found in the associated Certificate message"
+  },
+  {
+   "line": 44,
+   "claim": "After sending and validating Finished, a side may begin sending application data; 0-RTT data is the exception.",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "it may begin to send and receive Application Data over the connection"
+  },
+  {
+   "line": 44,
+   "claim": "Finished binds the endpoint's identity to the exchanged keys.",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "binds the endpoint's identity to the exchanged keys"
+  },
+  {
+   "line": 45,
+   "claim": "There are settings in which data may be sent prior to the peer's Finished (0-RTT).",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "There are two settings in which it is permitted to send data prior to receiving the peer's Finished"
+  },
+  {
+   "line": 46,
+   "claim": "The client constructs reference identifiers from the source domain it expects and compares them with the certificate's presented identifiers.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9525.html",
+   "quote": "The client constructs a list of reference identifiers it would find acceptable based on the source domain"
+  },
+  {
+   "line": 47,
+   "claim": "The choice of trust anchor is a matter of policy.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5280.html",
+   "quote": "The selection of a trust anchor is a matter of policy"
+  },
+  {
+   "line": 51,
+   "claim": "The CertificateVerify signature uses the private key corresponding to the public key in the Certificate message.",
+   "source": "https://www.rfc-editor.org/rfc/rfc8446.html",
+   "quote": "using the private key corresponding to the public key in the Certificate message"
+  }
+ ],
+ "scenes": {
+  "hook": {
+   "kind": "network",
+   "nodes": [
+    "browser",
+    "server",
+    "imposter"
+   ],
+   "labels": {
+    "browser": "browser",
+    "server": "example.com?",
+    "imposter": "impostor"
+   },
+   "show_all": true
+  },
+  "naive": {
+   "kind": "sequence",
+   "actors": [
+    "browser",
+    "server",
+    "imposter"
+   ],
+   "labels": {
+    "browser": "browser",
+    "server": "real server",
+    "imposter": "impostor"
+   }
+  },
+  "flow": {
+   "kind": "sequence",
+   "actors": [
+    "browser",
+    "server"
+   ]
+  },
+  "flow2": {
+   "kind": "sequence",
+   "actors": [
+    "browser",
+    "server"
+   ]
+  },
+  "term": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "chain": {
+   "kind": "network",
+   "nodes": [
+    "root",
+    "transit",
+    "issuing",
+    "leaf"
+   ],
+   "labels": {
+    "root": "SSL.com root",
+    "transit": "SSL.com transit CA",
+    "issuing": "Cloudflare issuing CA",
+    "leaf": "example.com"
+   },
+   "show_all": true
+  },
+  "leaf": {
+   "kind": "table",
+   "title": "Leaf certificate, one run",
+   "columns": [
+    "Field",
+    "Value"
+   ]
+  },
+  "sig": {
+   "kind": "code",
+   "lang": "text",
+   "title": "CertificateVerify, simplified",
+   "source": "# RFC 8446 section 4.4.3\ncontent =\n  0x20 repeated 64 times\n  + \"TLS 1.3, server CertificateVerify\"\n  + 0x00 + Transcript-Hash(\n      ClientHello ... Certificate)\nsignature = Sign(private_key, content)"
+  },
+  "verify": {
+   "kind": "steps",
+   "title": "What the browser does"
+  },
+  "attack": {
+   "kind": "sequence",
+   "actors": [
+    "browser",
+    "fake"
+   ],
+   "labels": {
+    "browser": "browser",
+    "fake": "impostor"
+   }
+  },
+  "limits": {
+   "kind": "table",
+   "title": "Limits",
+   "columns": [
+    "Case",
+    "What happens"
+   ]
+  },
+  "recap_title": {
+   "kind": "title",
+   "text": "Back to example.com",
+   "sub": "chain, signature, name"
+  },
+  "recap": {
+   "kind": "table",
+   "title": "Three proofs",
+   "columns": [
+    "Check",
+    "What it shows"
+   ]
+  }
+ },
+ "lines": [
+  {
+   "text": "A server says it is example.com. Why would your browser believe it before sending a single byte?",
+   "scene": "hook",
+   "do": [
+    "packet: server -> browser label=I am example.com",
+    "badge: I am example.com @word=says",
+    "focus: browser @word=browser",
+    "badge: believe it? @word=believe"
+   ],
+   "delivery": "punch",
+   "sfx": "tick@0.3"
+  },
+  {
+   "text": "Anyone can answer on that port, and anyone can claim that name. So whatever proof the browser asks for has to be something an impostor cannot fake.",
+   "scene": "hook",
+   "do": [
+    "focus: imposter @word=Anyone",
+    "packet: imposter -> browser label=I am example.com @word=claim",
+    "badge: cannot be faked @word=cannot",
+    "focus: all @word=fake."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "We will follow one real site, example.com, through a TLS 1.3 handshake, and watch the browser check three things: a certificate chain, a signature, and a name.",
+   "scene": "hook",
+   "do": [
+    "focus: server @word=follow",
+    "label: server example.com @word=real",
+    "badge: TLS 1.3 @word=TLS",
+    "focus: all @word=name."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "By the end you will see why an attacker who copies the server's certificate still gets nowhere.",
+   "scene": "hook",
+   "do": [
+    "focus: imposter @word=attacker",
+    "badge: copied certificate @word=copies",
+    "badge: still fails @word=nowhere.",
+    "focus: all @word=nowhere."
+   ],
+   "delivery": "reveal",
+   "sfx": "ding"
+  },
+  {
+   "text": "The obvious answer is the certificate. The server sends one, it names example.com, and the browser sees the name it asked for.",
+   "scene": "naive",
+   "do": [
+    "arrow: browser -> server label=ClientHello @word=server",
+    "arrow: server -> browser label=Certificate: example.com @word=sends",
+    "focus: browser server @word=names",
+    "badge: name matches @word=sees"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "But a certificate is just a file. It holds a name and a public key, and a server hands it to any client that connects.",
+   "scene": "naive",
+   "do": [
+    "badge: just a file @word=file.",
+    "focus: server @word=name",
+    "badge: name + public key @word=public",
+    "focus: all @word=connects."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So an impostor can download the real certificate and present it word for word. The name matches. The signature on the file is genuine. Every check on the file itself passes.",
+   "scene": "naive",
+   "do": [
+    "clear: stage @word=impostor",
+    "arrow: imposter -> browser label=Certificate: example.com (copy) @word=present",
+    "badge: name matches @word=matches.",
+    "badge: signature genuine @word=genuine.",
+    "label: every file check passes @word=passes."
+   ],
+   "delivery": "normal",
+   "sfx": "tick@5.0"
+  },
+  {
+   "text": "That is not a flaw in certificates. They were never meant to be secret, because a public key is the part you can hand to anyone.",
+   "scene": "naive",
+   "do": [
+    "badge: public by design @word=secret,",
+    "label: public key: hand it to anyone @word=public",
+    "focus: all @word=anyone."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The file shows who a key is supposed to belong to. It does not show that the machine in front of you holds that key.",
+   "scene": "naive",
+   "do": [
+    "clear: stage @word=file",
+    "badge: who the key belongs to @word=supposed",
+    "badge: who holds it? @word=holds"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "The rest of the handshake exists to prove that second part.",
+   "scene": "naive",
+   "do": [
+    "focus: server @word=rest",
+    "label: proof of holding the key @word=prove",
+    "focus: all @word=part."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Encryption alone does not settle it either. You can agree on a secret key with a stranger as easily as with the real server.",
+   "scene": "naive",
+   "do": [
+    "clear: stage @word=Encryption",
+    "arrow: browser -> imposter label=key exchange @word=agree",
+    "badge: secret key with a stranger @word=stranger"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Then everything you send stays private from everyone except the stranger.",
+   "scene": "naive",
+   "do": [
+    "badge: private from everyone else @word=private",
+    "badge: except the stranger @word=except",
+    "focus: all @word=stranger."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Here is the handshake from RFC 8446. The browser opens with a ClientHello, which carries a fresh random value and a key share for the key exchange.",
+   "scene": "flow",
+   "do": [
+    "title: The *handshake* @word=handshake",
+    "arrow: browser -> server label=ClientHello + random + key_share @word=ClientHello,",
+    "badge: random per connection @word=random"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The server replies with a ServerHello. The key exchange is done at that point, and every handshake message after the ServerHello is encrypted.",
+   "scene": "flow",
+   "do": [
+    "arrow: server -> browser label=ServerHello + key_share @word=ServerHello.",
+    "lock: connection @word=encrypted.",
+    "badge: encrypted from here @word=after"
+   ],
+   "delivery": "normal",
+   "sfx": "pop@6.0"
+  },
+  {
+   "text": "Inside that encrypted flight come four messages: EncryptedExtensions, Certificate, CertificateVerify, and Finished.",
+   "scene": "flow2",
+   "do": [
+    "arrow: server -> browser label=EncryptedExtensions @word=EncryptedExtensions,",
+    "arrow: server -> browser label=Certificate @word=Certificate,",
+    "arrow: server -> browser label=CertificateVerify @word=CertificateVerify,",
+    "arrow: server -> browser label=Finished @word=Finished."
+   ],
+   "delivery": "normal",
+   "sfx": [
+    "tick@2.0",
+    "tick@4.0",
+    "tick@5.5",
+    "tick@7.0"
+   ]
+  },
+  {
+   "text": "Certificate carries the chain. CertificateVerify carries a signature. Finished is a message authentication code over the whole handshake. Those three are where identity gets checked.",
+   "scene": "flow2",
+   "do": [
+    "badge: Certificate: the chain @word=chain.",
+    "badge: CertificateVerify: a signature @word=signature.",
+    "label: Finished: MAC over the handshake @word=Finished",
+    "focus: browser server @word=checked."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "We take them one at a time, and for each one we ask the same question: what would an impostor need in order to pass?",
+   "scene": "flow2",
+   "do": [
+    "clear: stage @word=take",
+    "label: three checks, one at a time @word=one",
+    "badge: what must an impostor have? @word=impostor",
+    "focus: all @word=pass"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "First, the real thing. This command connects to example.com, asks for TLS 1.3, and keeps only the lines about the chain, the signature type, and the verdict.",
+   "scene": "term",
+   "do": [
+    "title: A *real* handshake @word=real",
+    "type: openssl s_client -connect example.com:443 -tls1_3 </dev/null 2>&1 | grep -E '^(depth|Verification|Peer signature)' @word=command",
+    "press: enter @word=connects",
+    "badge: OpenSSL 4.1.1 @word=asks",
+    "badge: keeps chain, signature, verdict @word=keeps"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Four certificates came back, numbered by depth. Depth zero is the leaf, the one that names example.com. The signature type is ECDSA, and OpenSSL's verdict is OK.",
+   "scene": "term",
+   "do": [
+    "label: out depth=3 C=US, O=SSL Corporation, CN=SSL.com TLS ECC Root CA 2022 @word=Four",
+    "label: out depth=2 C=US, O=SSL Corporation, CN=SSL.com TLS Transit ECC CA R2 @word=numbered",
+    "label: out depth=1 C=US, O=SSL Corporation, CN=Cloudflare TLS Issuing ECC CA 3 @word=Depth",
+    "label: out depth=0 CN=example.com @word=leaf,",
+    "label: out Peer signature type: ecdsa_secp256r1_sha256 @word=ECDSA,",
+    "label: out Verification: OK @word=OK."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Read it from the bottom up. A Cloudflare issuing CA signed the example.com certificate. A SSL.com intermediate signed that one, and an SSL.com root signed the intermediate.",
+   "scene": "chain",
+   "do": [
+    "packet: root -> transit label=signs @word=SSL.com",
+    "packet: transit -> issuing label=signs @word=intermediate",
+    "packet: issuing -> leaf label=signs @word=signed",
+    "focus: leaf @word=Cloudflare"
+   ],
+   "delivery": "normal",
+   "sfx": [
+    "tick@3.0",
+    "tick@6.0",
+    "tick@8.0"
+   ]
+  },
+  {
+   "text": "To check one link, the browser takes the issuer's public key and verifies the signature on the certificate below it.",
+   "scene": "chain",
+   "do": [
+    "focus: issuing leaf @word=check",
+    "packet: issuing -> leaf label=verify with issuer key @word=issuer",
+    "badge: one link at a time @word=link,",
+    "label: signature checks out @word=below"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "RFC 5280 says that signature is computed over the encoded body of the certificate.",
+   "scene": "chain",
+   "do": [
+    "badge: signature over the body @word=computed",
+    "label: DER-encoded tbsCertificate @word=encoded",
+    "focus: all @word=certificate."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Why the extra layers? Let's Encrypt, for one, keeps its root key offline and issues site certificates from intermediates, so the root key is not signing every site.",
+   "scene": "chain",
+   "do": [
+    "focus: root @word=offline",
+    "badge: root key offline @word=offline",
+    "focus: issuing @word=intermediates,",
+    "badge: intermediates sign sites @word=site"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The root is the end of the road, and nobody above it signs it.",
+   "scene": "chain",
+   "do": [
+    "focus: root @word=root",
+    "badge: nobody above it @word=nobody",
+    "label: self-signed @word=signs"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Your browser or operating system keeps a list of roots it has chosen to trust, a trust store, and the chain has to end in one of them.",
+   "scene": "chain",
+   "do": [
+    "label: your trust store @word=list",
+    "badge: chosen roots @word=chosen",
+    "focus: root @word=end",
+    "focus: all @word=them."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The server may even leave the root out, since the client already holds it.",
+   "scene": "chain",
+   "do": [
+    "badge: root may be omitted @word=leave",
+    "label: client already holds it @word=holds"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "And every certificate has to be valid at the time of the check, which brings us to the leaf.",
+   "scene": "chain",
+   "do": [
+    "badge: valid now? @word=valid",
+    "focus: leaf @word=leaf.",
+    "label: check the dates @word=time"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Here is that leaf from the run. The name example.com sits in the subject alternative name field, and the browser compares it with the name you typed.",
+   "scene": "leaf",
+   "do": [
+    "title: The *leaf* @word=leaf",
+    "row: Subject alt name | DNS:example.com, DNS:*.example.com @word=subject",
+    "highlight: row1 @word=compares",
+    "badge: name you typed @word=typed."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Key usage says digital signature, which is what a server key needs in order to sign CertificateVerify. The dates cover about ninety days, November 24 to February 22.",
+   "scene": "leaf",
+   "do": [
+    "row: Key usage | Digital Signature @word=Key",
+    "highlight: row2 @word=sign",
+    "row: Valid from | Nov 24 2026 @word=dates",
+    "row: Valid until | Feb 22 2027 @word=February",
+    "highlight: row3 @word=ninety"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The last field names the issuer, and the issuer's signature covers all of it. So passing this proves one thing: a CA vouched that this public key belongs to this name.",
+   "scene": "leaf",
+   "do": [
+    "row: Issuer | Cloudflare TLS Issuing ECC CA 3 @word=issuer",
+    "highlight: row5 @word=signature",
+    "badge: CA vouches: key belongs to name @word=vouched",
+    "focus: all @word=name."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "It says nothing yet about who is holding the matching private key right now. For that, the server has to sign something.",
+   "scene": "leaf",
+   "do": [
+    "clear: stage @word=nothing",
+    "badge: private key: unproven @word=private",
+    "badge: so the server signs @word=sign"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "That is CertificateVerify. The server hashes the handshake so far and signs the hash with its private key, using the algorithm it announced.",
+   "scene": "sig",
+   "do": [
+    "title: Certificate*Verify* @word=CertificateVerify.",
+    "highlight: L7 @word=signs",
+    "badge: private key signs @word=private"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The key has to fit the algorithms your ClientHello listed.",
+   "scene": "sig",
+   "do": [
+    "badge: key fits the client's list @word=fit",
+    "highlight: L7 @word=algorithms",
+    "label: signature_algorithms @word=listed."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "In this run the server signed with ECDSA on the P-256 curve with SHA-256, which is what OpenSSL printed as the peer signature type.",
+   "scene": "sig",
+   "do": [
+    "badge: ecdsa_secp256r1_sha256 @word=ECDSA",
+    "highlight: L7 @word=signed",
+    "label: P-256 + SHA-256 @word=curve",
+    "focus: all @word=type."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The hash covers every message from the ClientHello through the Certificate. That includes the random value your browser picked for this very connection.",
+   "scene": "sig",
+   "do": [
+    "highlight: L5 @word=hash",
+    "mark: L6:ClientHello @word=ClientHello",
+    "badge: includes your random value @word=random"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A fixed context string sits in front of it, so signatures made for different roles cannot be swapped. A signature for another connection would not match this one.",
+   "scene": "sig",
+   "do": [
+    "highlight: L4 @word=context",
+    "badge: server role only @word=roles",
+    "badge: not reusable @word=swapped.",
+    "focus: all @word=match"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Now the browser verifies. It rebuilds the same content from its own copy of the handshake, takes the public key from the leaf, and checks the signature.",
+   "scene": "verify",
+   "do": [
+    "step: rebuild the signed content @word=rebuilds",
+    "step: take the leaf's public key @word=takes",
+    "step: verify the signature @word=checks",
+    "label: no private key needed @word=public"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "If the check fails, RFC 8446 says the receiver must terminate the handshake with a decrypt error alert. There is no partial credit.",
+   "scene": "verify",
+   "do": [
+    "step: failure: decrypt_error alert @word=fails,",
+    "badge: handshake ends @word=terminate",
+    "focus: all @word=credit."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The two parts now lock together. The chain says this public key belongs to example.com. The signature says whoever is talking to you holds the matching private key.",
+   "scene": "verify",
+   "do": [
+    "clear: stage @word=lock",
+    "badge: chain: key belongs to the name @word=chain",
+    "badge: signature: sender holds the key @word=signature",
+    "focus: all @word=key."
+   ],
+   "delivery": "reveal",
+   "sfx": "ding"
+  },
+  {
+   "text": "Back to the impostor with a copied certificate. The browser sends its ClientHello, and the impostor answers with the real certificate, byte for byte.",
+   "scene": "attack",
+   "do": [
+    "title: The *copied* certificate @word=copied",
+    "arrow: browser -> fake label=ClientHello @word=ClientHello,",
+    "arrow: fake -> browser label=Certificate (copy) @word=real"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The chain checks out. The name matches. Then comes CertificateVerify, and the impostor has to sign this connection's handshake with a key it does not have.",
+   "scene": "attack",
+   "do": [
+    "badge: chain OK @word=chain",
+    "badge: name OK @word=name",
+    "arrow: fake -> browser label=CertificateVerify: ??? @word=CertificateVerify,",
+    "focus: fake @word=impostor"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "It can sign with its own key, but that does not match the public key in the copied certificate.",
+   "scene": "attack",
+   "do": [
+    "clear: stage @word=sign",
+    "badge: own key: wrong public key @word=own",
+    "label: public key mismatch @word=match"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "It can replay an old signature, but that one covered a different ClientHello. Either way the check fails.",
+   "scene": "attack",
+   "do": [
+    "badge: old signature: other ClientHello @word=replay",
+    "badge: decrypt_error @word=fails.",
+    "focus: browser @word=check"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "That is why a leaked certificate file is not a breach by itself. A leaked private key is, because that key is the one thing the server signs with.",
+   "scene": "attack",
+   "do": [
+    "clear: stage @word=leaked",
+    "badge: certificate: public @word=certificate",
+    "badge: private key: the secret @word=private",
+    "focus: all @word=signs"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "In a full handshake, application data waits for the Finished messages. Finished is a MAC over the handshake that binds the endpoint's identity to the exchanged keys.",
+   "scene": "attack",
+   "do": [
+    "clear: stage @word=full",
+    "badge: Finished: MAC @word=Finished",
+    "label: binds identity to the keys @word=binds",
+    "focus: all @word=keys."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So your request goes out only after the server has shown it holds the key for example.com. Resumed connections and zero round trip data work differently, and we skip them here.",
+   "scene": "attack",
+   "do": [
+    "badge: request sent after proof @word=request",
+    "badge: resumption: different @word=Resumed",
+    "focus: all @word=skip"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The limits are worth knowing. A valid certificate for another name passes its own checks, but the browser compares the name with the one you typed, so it fails for this site.",
+   "scene": "limits",
+   "do": [
+    "title: What this *proves* @word=limits",
+    "row: Other name's cert | passes for its own name only @word=another",
+    "row: Name check | must match what you typed @word=compares",
+    "highlight: row2 @word=typed,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "And the trust store is a policy choice.",
+   "scene": "limits",
+   "do": [
+    "row: Trust store | policy: which roots to accept @word=policy",
+    "highlight: row3 @word=trust"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "RFC 5280 says selecting a trust anchor is a matter of policy, so the handshake is only as strong as the roots your system accepts.",
+   "scene": "limits",
+   "do": [
+    "badge: RFC 5280: a matter of policy @word=policy,",
+    "badge: only as strong as the roots @word=strong",
+    "focus: all @word=accepts."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Back to example.com. The chain ties a name to a public key, up through issuers to a root you already trust.",
+   "scene": "recap_title",
+   "do": [
+    "title: Back to *example.com* @word=Back",
+    "badge: chain: name to key @word=chain",
+    "badge: ends at a trusted root @word=root"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Each check stops a different lie. The name check stops a certificate for the wrong site. The chain stops a key nobody vouched for. CertificateVerify stops a copied certificate.",
+   "scene": "recap_title",
+   "do": [
+    "badge: wrong site: name check @word=name",
+    "badge: unvouched key: chain @word=chain",
+    "badge: copied certificate: signature @word=CertificateVerify",
+    "focus: all @word=certificate."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "CertificateVerify shows that the server holds the private key for that public key, on this connection. Finished covers the whole handshake.",
+   "scene": "recap",
+   "do": [
+    "row: Chain | name -> public key -> trusted root @word=public",
+    "row: CertificateVerify | private key signs this handshake @word=holds",
+    "row: Finished | MAC over the whole handshake @word=Finished"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The certificate is what a server claims. The signature is how it proves the claim, every time you connect.",
+   "scene": "recap",
+   "do": [
+    "focus: all @word=claims.",
+    "row: Name check | matches the name you typed @word=certificate",
+    "card: signed, not just shown color=cyan @word=signature"
+   ],
+   "delivery": "slow"
+  }
+ ]
+}

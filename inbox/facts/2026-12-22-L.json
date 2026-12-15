@@ -1,0 +1,955 @@
+{
+ "id": "2026-12-22-L",
+ "format": "long",
+ "title": "Why Can't You Jump to Character 100 in UTF-8?",
+ "topic": "Why UTF-8 strings cannot be indexed by character in constant time: 1-4 byte sequences, leading and continuation byte bit patterns, ASCII compatibility, finding a boundary from any byte, and how Rust, Go and Python handle it, plus code points vs user-perceived characters",
+ "playlist": "Developer Tools",
+ "music_mood": "drive",
+ "thumbnail": {
+  "text": "Character 100?"
+ },
+ "description": "Why you cannot jump straight to character 100 in a UTF-8 string. We follow one string, café plus a thumbs-up with a skin tone, through its bytes: how leading and continuation bytes encode length, how to find a character boundary from any byte, what Rust, Go and Python do about indexing, and why code points are not always what a reader sees as characters.",
+ "tags": [
+  "utf-8 explained",
+  "utf-8 indexing",
+  "unicode code points",
+  "string indexing",
+  "continuation bytes",
+  "rust char_indices",
+  "go runes",
+  "python pep 393",
+  "grapheme clusters",
+  "rfc 3629",
+  "text encoding",
+  "programming"
+ ],
+ "hashtags": [
+  "#utf8",
+  "#unicode",
+  "#programming"
+ ],
+ "chapters": [
+  {
+   "line": 0,
+   "title": "Six Characters, Thirteen Bytes"
+  },
+  {
+   "line": 5,
+   "title": "The Bit Patterns"
+  },
+  {
+   "line": 10,
+   "title": "Our String in Bytes"
+  },
+  {
+   "line": 16,
+   "title": "No Jump, but a Safe Landing"
+  },
+  {
+   "line": 26,
+   "title": "What Languages Do"
+  },
+  {
+   "line": 37,
+   "title": "One Thumb, Two Code Points"
+  },
+  {
+   "line": 43,
+   "title": "Recap"
+  }
+ ],
+ "sources": [
+  "https://www.rfc-editor.org/rfc/rfc3629",
+  "https://doc.rust-lang.org/std/string/struct.String.html",
+  "https://peps.python.org/pep-0393/",
+  "https://go.dev/blog/strings",
+  "https://www.cl.cam.ac.uk/~mgk25/ucs/utf-8-history.txt",
+  "https://www.unicode.org/reports/tr29/",
+  "https://www.unicode.org/reports/tr51/"
+ ],
+ "claims": [
+  {
+   "line": 0,
+   "claim": "Computed locally with python3 3.15: len(\"café👍🏽\") is 6 and len of its UTF-8 encoding is 13.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "characters from the U+0000..U+10FFFF range (the UTF-16 accessible range) are encoded using sequences of 1 to 4 octets"
+  },
+  {
+   "line": 4,
+   "claim": "US-ASCII characters are encoded in one octet with their normal value, so ASCII-only text takes one byte per character.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "US-ASCII characters are encoded in one octet having the normal US-ASCII value"
+  },
+  {
+   "line": 5,
+   "claim": "Characters in the U+0000..U+10FFFF range are encoded using sequences of 1 to 4 octets.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "characters from the U+0000..U+10FFFF range (the UTF-16 accessible range) are encoded using sequences of 1 to 4 octets"
+  },
+  {
+   "line": 6,
+   "claim": "US-ASCII characters are encoded in one octet with the normal US-ASCII value, per the RFC table row 0xxxxxxx for U+0000-U+007F.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "US-ASCII characters are encoded in one octet having the normal US-ASCII value"
+  },
+  {
+   "line": 6,
+   "claim": "Table row for the one-byte range is 0xxxxxxx.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "0000 0000-0000 007F | 0xxxxxxx"
+  },
+  {
+   "line": 7,
+   "claim": "The RFC's table shows 110xxxxx for two-byte, 1110xxxx for three-byte and 11110xxx for four-byte sequences.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "0001 0000-0010 FFFF | 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx"
+  },
+  {
+   "line": 7,
+   "claim": "Two-byte row.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "0000 0080-0000 07FF | 110xxxxx 10xxxxxx"
+  },
+  {
+   "line": 7,
+   "claim": "Three-byte row.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "0000 0800-0000 FFFF | 1110xxxx 10xxxxxx 10xxxxxx"
+  },
+  {
+   "line": 8,
+   "claim": "Following octets have the high bit set to 1 and the next bit set to 0 (the 10xxxxxx pattern).",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "The following octet(s) all have the higher-order bit set to 1 and the following bit set to 0"
+  },
+  {
+   "line": 9,
+   "claim": "The first byte of a multi-byte sequence tells how long it is.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "The first octet of a multi-octet sequence indicates the number of octets in the sequence."
+  },
+  {
+   "line": 10,
+   "claim": "Computed locally with python3 3.15: c, a, f encode to 63, 61, 66 (one byte each, matching the 0xxxxxxx row).",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "0000 0000-0000 007F | 0xxxxxxx"
+  },
+  {
+   "line": 11,
+   "claim": "Computed locally with python3 3.15: é (U+00E9) encodes to c3 a9; 0x80-0x7FF is the two-byte range.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "0000 0080-0000 07FF | 110xxxxx 10xxxxxx"
+  },
+  {
+   "line": 12,
+   "claim": "A two-byte sequence has a leading byte (110xxxxx) and a continuation byte (10xxxxxx), so a lone continuation byte is only part of a character.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "0000 0080-0000 07FF | 110xxxxx 10xxxxxx"
+  },
+  {
+   "line": 13,
+   "claim": "Computed locally with python3 3.15: U+1F44D encodes to f0 9f 91 8d; U+10000..U+10FFFF is the four-byte range.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "0001 0000-0010 FFFF | 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx"
+  },
+  {
+   "line": 14,
+   "claim": "Computed locally with python3 3.15: U+1F3FD encodes to f0 9f 8f bd.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "0001 0000-0010 FFFF | 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx"
+  },
+  {
+   "line": 14,
+   "claim": "U+1F3FD is an emoji modifier, which modifies a preceding emoji (Unicode lists it as EMOJI MODIFIER FITZPATRICK TYPE-4, CLDR name medium skin tone).",
+   "source": "https://www.unicode.org/reports/tr51/",
+   "quote": "A character that can be used to modify the appearance of a preceding emoji in an emoji modifier sequence."
+  },
+  {
+   "line": 15,
+   "claim": "Computed locally with python3 3.15: Byte offsets of code points c,a,f,é,👍,🏽 are 0,1,2,3,5,9 within 13 bytes (1+1+1+2+4+4).",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "The first octet of a multi-octet sequence indicates the number of octets in the sequence."
+  },
+  {
+   "line": 16,
+   "claim": "Because each sequence's length is given only by its first byte, the program must read each leading byte to learn how far to skip (derived from the RFC rule).",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "The first octet of a multi-octet sequence indicates the number of octets in the sequence."
+  },
+  {
+   "line": 17,
+   "claim": "Only byte indices provide constant time indexing for UTF-8 strings.",
+   "source": "https://doc.rust-lang.org/std/string/struct.String.html",
+   "quote": "because of UTF-8 encoding, only byte indices would provide constant time indexing."
+  },
+  {
+   "line": 18,
+   "claim": "Character boundaries are easily found from anywhere in an octet stream.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "Character boundaries are easily found from anywhere in an octet stream."
+  },
+  {
+   "line": 19,
+   "claim": "Continuation octets have high bits 10.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "The following octet(s) all have the higher-order bit set to 1 and the following bit set to 0"
+  },
+  {
+   "line": 20,
+   "claim": "Computed locally with python3 3.15: Byte 4 is a9 = 10101001, a continuation byte; max sequence length is 4 octets, so at most 3 continuation bytes precede a leading byte.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "characters from the U+0000..U+10FFFF range (the UTF-16 accessible range) are encoded using sequences of 1 to 4 octets"
+  },
+  {
+   "line": 21,
+   "claim": "Computed locally with python3 3.15: Byte 3 is c3 = 11000011, a two-byte leading byte, followed by a9.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "0000 0080-0000 07FF | 110xxxxx 10xxxxxx"
+  },
+  {
+   "line": 22,
+   "claim": "Computed locally with python3 3.15: start_of reads only b[i] and earlier bytes within the same sequence.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "Character boundaries are easily found from anywhere in an octet stream."
+  },
+  {
+   "line": 23,
+   "claim": "Computed locally with python3 3.15: start_of over the 13 bytes returns [0,1,2,3,3,5,5,5,5,9,9,9,9].",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "Character boundaries are easily found from anywhere in an octet stream."
+  },
+  {
+   "line": 24,
+   "claim": "Pike says UTF-8 was designed on a placemat in a New Jersey diner around September 1992.",
+   "source": "https://www.cl.cam.ac.uk/~mgk25/ucs/utf-8-history.txt",
+   "quote": "UTF-8 was designed, in front of my eyes, on a placemat in a New Jersey diner one night in September or so 1992."
+  },
+  {
+   "line": 25,
+   "claim": "Pike said the earlier FSS/UTF lacked the ability to synchronize a byte stream picked up mid-run.",
+   "source": "https://www.cl.cam.ac.uk/~mgk25/ucs/utf-8-history.txt",
+   "quote": "FSS/UTF was lacking at least one - the ability to synchronize a byte stream picked up mid-run,"
+  },
+  {
+   "line": 26,
+   "claim": "Strings are always valid UTF-8.",
+   "source": "https://doc.rust-lang.org/std/string/struct.String.html",
+   "quote": "are always valid UTF-8."
+  },
+  {
+   "line": 26,
+   "claim": "Indexing with a usize is forbidden.",
+   "source": "https://doc.rust-lang.org/std/string/struct.String.html",
+   "quote": "Due to these ambiguities/restrictions, indexing with a `usize` is simply forbidden:"
+  },
+  {
+   "line": 27,
+   "claim": "Slicing takes byte indices and panics if they are not character boundaries.",
+   "source": "https://doc.rust-lang.org/std/string/struct.String.html",
+   "quote": "Note this will panic if the byte indices provided are not character boundaries"
+  },
+  {
+   "line": 27,
+   "claim": "Computed locally with python3 3.15: Bytes 0..4 of the string end after the leading byte c3 of é, so byte 4 is not a boundary (b[:4].decode() fails: unexpected end of data).",
+   "source": "https://doc.rust-lang.org/std/string/struct.String.html",
+   "quote": "Note this will panic if the byte indices provided are not character boundaries"
+  },
+  {
+   "line": 28,
+   "claim": "Strings are always valid UTF-8 and slicing panics off a character boundary.",
+   "source": "https://doc.rust-lang.org/std/string/struct.String.html",
+   "quote": "Note this will panic if the byte indices provided are not character boundaries"
+  },
+  {
+   "line": 29,
+   "claim": "char_indices iterates over code points along with byte indices.",
+   "source": "https://doc.rust-lang.org/std/string/struct.String.html",
+   "quote": "To iterate over codepoints along with byte indices, use [`char_indices`]."
+  },
+  {
+   "line": 29,
+   "claim": "Computed locally with python3 3.15: Code point byte offsets are 0,1,2,3,5,9.",
+   "source": "https://doc.rust-lang.org/std/string/struct.String.html",
+   "quote": "To iterate over codepoints along with byte indices, use [`char_indices`]."
+  },
+  {
+   "line": 30,
+   "claim": "A Go string is a read-only slice of bytes.",
+   "source": "https://go.dev/blog/strings",
+   "quote": "In Go, a string is in effect a read-only slice of bytes."
+  },
+  {
+   "line": 30,
+   "claim": "Indexing yields bytes.",
+   "source": "https://go.dev/blog/strings",
+   "quote": "Strings are built from bytes so indexing them yields bytes, not characters."
+  },
+  {
+   "line": 31,
+   "claim": "Computed locally with python3 3.15: b[3] of the encoded string is c3 (195).",
+   "source": "https://go.dev/blog/strings",
+   "quote": "Strings are built from bytes so indexing them yields bytes, not characters."
+  },
+  {
+   "line": 32,
+   "claim": "for range decodes one UTF-8-encoded rune per iteration.",
+   "source": "https://go.dev/blog/strings",
+   "quote": "A `for` `range` loop, by contrast, decodes one UTF-8-encoded rune on each iteration."
+  },
+  {
+   "line": 32,
+   "claim": "Unicode uses code point for the item represented by a single value; Go defines rune as an alias for int32.",
+   "source": "https://go.dev/blog/strings",
+   "quote": "The Unicode standard uses the term \"code point\" to refer to the item represented by a single value."
+  },
+  {
+   "line": 33,
+   "claim": "PEP 393 chooses 1, 2 or 4 bytes per character by the largest code point.",
+   "source": "https://peps.python.org/pep-0393/",
+   "quote": "The Unicode string type is changed to support multiple internal representations, depending on the character with the largest Unicode ordinal (1, 2, or 4 bytes)."
+  },
+  {
+   "line": 34,
+   "claim": "PEP 393 keeps indexing efficient even for non-BMP characters by using 4 bytes per character in such strings.",
+   "source": "https://peps.python.org/pep-0393/",
+   "quote": "while still allowing efficient indexing of strings containing non-BMP characters (as strings containing them will use 4 bytes per character)."
+  },
+  {
+   "line": 35,
+   "claim": "Uniform width per string allows efficient indexing.",
+   "source": "https://peps.python.org/pep-0393/",
+   "quote": "while still allowing efficient indexing of strings containing non-BMP characters (as strings containing them will use 4 bytes per character)."
+  },
+  {
+   "line": 36,
+   "claim": "Computed locally with python3 3.15: The string has 6 code points and U+1F44D is above U+FFFF, so the 4-bytes-per-character width gives 6*4=24 bytes of character data (arithmetic from the PEP's width rule).",
+   "source": "https://peps.python.org/pep-0393/",
+   "quote": "as strings containing them will use 4 bytes per character"
+  },
+  {
+   "line": 37,
+   "claim": "Computed locally with python3 3.15: s[4:] is the two-code-point string U+1F44D U+1F3FD.",
+   "source": "https://www.unicode.org/reports/tr51/",
+   "quote": "A character that can be used to modify the appearance of a preceding emoji in an emoji modifier sequence."
+  },
+  {
+   "line": 38,
+   "claim": "Computed locally with python3 3.15: len(s[4:]) is 2.",
+   "source": "https://www.unicode.org/reports/tr51/",
+   "quote": "A character that can be used to modify the appearance of a preceding emoji in an emoji modifier sequence."
+  },
+  {
+   "line": 39,
+   "claim": "User-perceived characters correspond to grapheme clusters.",
+   "source": "https://www.unicode.org/reports/tr29/",
+   "quote": "the notion of user-perceived characters corresponds to the concept of grapheme clusters."
+  },
+  {
+   "line": 40,
+   "claim": "A G plus grave accent is one user-perceived character represented by two code points.",
+   "source": "https://www.unicode.org/reports/tr29/",
+   "quote": "“G” + grave-accent is a user-perceived character"
+  },
+  {
+   "line": 40,
+   "claim": "Users think of it as a single character but it is two code points.",
+   "source": "https://www.unicode.org/reports/tr29/",
+   "quote": "users think of it as a single character, yet is actually represented by two Unicode code points."
+  },
+  {
+   "line": 41,
+   "claim": "The Rust documentation lists byte indices and char indices as options and says only byte indices give constant time indexing.",
+   "source": "https://doc.rust-lang.org/std/string/struct.String.html",
+   "quote": "because of UTF-8 encoding, only byte indices would provide constant time indexing."
+  },
+  {
+   "line": 42,
+   "claim": "A user-perceived character corresponds to a grapheme cluster, which can be several code points.",
+   "source": "https://www.unicode.org/reports/tr29/",
+   "quote": "the notion of user-perceived characters corresponds to the concept of grapheme clusters."
+  },
+  {
+   "line": 44,
+   "claim": "Continuation bytes begin 10, and boundaries are easily found from anywhere.",
+   "source": "https://www.rfc-editor.org/rfc/rfc3629",
+   "quote": "Character boundaries are easily found from anywhere in an octet stream."
+  },
+  {
+   "line": 45,
+   "claim": "Rust uses byte indices; Go indexing yields bytes; PEP 393 uses a uniform width per string.",
+   "source": "https://doc.rust-lang.org/std/string/struct.String.html",
+   "quote": "because of UTF-8 encoding, only byte indices would provide constant time indexing."
+  }
+ ],
+ "scenes": {
+  "term": {
+   "kind": "terminal",
+   "prompt": ">>> "
+  },
+  "bits": {
+   "kind": "table",
+   "title": "UTF-8 byte patterns",
+   "columns": [
+    "Code points",
+    "Bytes",
+    "Pattern"
+   ]
+  },
+  "ex": {
+   "kind": "table",
+   "title": "Our string, byte by byte",
+   "columns": [
+    "Char",
+    "Code point",
+    "UTF-8 bytes"
+   ]
+  },
+  "walk": {
+   "kind": "sequence",
+   "actors": [
+    "you",
+    "bytes"
+   ],
+   "labels": {
+    "you": "your loop",
+    "bytes": "the 13 bytes"
+   }
+  },
+  "sync": {
+   "kind": "steps",
+   "title": "Landing on any byte"
+  },
+  "fn": {
+   "kind": "code",
+   "lang": "python",
+   "title": "start_of.py",
+   "source": "def start_of(b, i):\n    # b is bytes, i is any byte offset\n    while b[i] & 0xC0 == 0x80:\n        i -= 1\n    return i"
+  },
+  "rust": {
+   "kind": "code",
+   "lang": "rust",
+   "title": "main.rs",
+   "source": "let s = \"café👍🏽\";\n// let c = s[4];  // error: forbidden\nfor (i, c) in s.char_indices() {\n    println!(\"{i} {c}\");\n}"
+  },
+  "go": {
+   "kind": "code",
+   "lang": "go",
+   "title": "main.go",
+   "source": "s := \"café👍🏽\"\nb := s[3]   // a byte, not é\nfor i, r := range s {\n    fmt.Println(i, r)\n}"
+  },
+  "py": {
+   "kind": "table",
+   "title": "PEP 393 widths",
+   "columns": [
+    "Largest code point",
+    "Bytes per character"
+   ]
+  },
+  "term2": {
+   "kind": "terminal",
+   "prompt": ">>> "
+  },
+  "recap_title": {
+   "kind": "title",
+   "text": "Which Hundredth?",
+   "sub": "bytes, code points, graphemes"
+  },
+  "recap": {
+   "kind": "table",
+   "title": "What UTF-8 trades",
+   "columns": [
+    "Topic",
+    "Result"
+   ]
+  }
+ },
+ "lines": [
+  {
+   "text": "In Python, café plus a thumbs-up with a skin tone has length six. Encoded as UTF-8, it takes thirteen bytes.",
+   "scene": "term",
+   "do": [
+    "type: s = \"café👍🏽\" @word=café",
+    "press: enter @word=plus",
+    "type: len(s) @word=skin",
+    "press: enter @word=length",
+    "label: out 6 @word=six.",
+    "type: len(s.encode()) @word=Encoded",
+    "press: enter @word=UTF-8,",
+    "label: out 13 @word=thirteen"
+   ],
+   "delivery": "punch",
+   "sfx": "tick@0.3"
+  },
+  {
+   "text": "Same text, two counts. Now suppose you stored those thirteen bytes, and someone asks for the character at index four.",
+   "scene": "term",
+   "do": [
+    "badge: 6 code points, 13 bytes @word=counts",
+    "label: out character at index 4? @word=index",
+    "focus: all @word=and"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Which byte do you read?",
+   "scene": "term",
+   "do": [
+    "focus: all @word=byte",
+    "badge: which byte? @word=Which"
+   ],
+   "delivery": "slow"
+  },
+  {
+   "text": "With an array of equal-sized items, you would multiply and jump. Here, you can't, and this video shows why, using only this one string of thirteen bytes.",
+   "scene": "term",
+   "do": [
+    "label: out no multiply-and-jump @word=multiply",
+    "badge: no jump @word=can't,",
+    "label: out only this one string @word=string."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "You might guess that character one hundred sits at byte one hundred. For plain English that is true. Add one accented letter before it, and the guess is off.",
+   "scene": "term",
+   "do": [
+    "label: out 100th char = byte 100? @word=guess",
+    "badge: true only for ASCII @word=English",
+    "badge: one accent breaks it @word=accented",
+    "label: out +1 accent = off by one @word=off."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "UTF-8 stores each Unicode code point as one to four bytes. RFC 3629 says characters up to U plus ten FFFF are encoded using sequences of one to four octets.",
+   "scene": "bits",
+   "do": [
+    "title: UTF-8 *byte patterns* @word=UTF-8",
+    "row: 0 to 7F | 1 | 0xxxxxxx @word=one",
+    "row: 80 to 7FF | 2 | 110xxxxx 10xxxxxx @word=four",
+    "badge: 1 to 4 bytes @word=octets.",
+    "focus: all @word=ten"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A code point below 128 takes one byte, starting with a zero bit. RFC 3629 says US-ASCII keeps its normal value, so English text is unchanged, byte for byte.",
+   "scene": "bits",
+   "do": [
+    "highlight: row1 @word=zero",
+    "badge: below 128 = 1 byte @word=128",
+    "badge: same as ASCII @word=English",
+    "mark: 0xxxxxxx @word=unchanged,",
+    "highlight: row1 @word=value"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Larger code points start with a leading byte. Its first bits give the length: one one zero means two bytes, one one one zero three, one one one one zero four.",
+   "scene": "bits",
+   "do": [
+    "highlight: row2 @word=two",
+    "row: 800 to FFFF | 3 | 1110xxxx 10xxxxxx 10xxxxxx @word=three",
+    "row: 10000 to 10FFFF | 4 | 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx @word=four.",
+    "highlight: row4 @word=four.",
+    "focus: all @word=first"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Every byte after the first is a continuation byte, and it always starts with the bits one zero. The leading byte never does, so the two kinds cannot be confused.",
+   "scene": "bits",
+   "do": [
+    "mark: 10xxxxxx @word=continuation hold",
+    "badge: continuation = 10xxxxxx @word=one",
+    "badge: leader never starts 10 @word=never",
+    "focus: all @word=and"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "RFC 3629 puts it plainly: the first octet of a multi-octet sequence indicates the number of octets in the sequence. That one rule is what makes counting hard.",
+   "scene": "bits",
+   "do": [
+    "focus: row2 row3 row4 @word=first",
+    "badge: first byte gives the length @word=indicates",
+    "highlight: row4 @word=hard.",
+    "focus: all @word=That"
+   ],
+   "delivery": "reveal",
+   "sfx": "ding"
+  },
+  {
+   "text": "Now apply that to our string. The letters c, a and f are one byte each, and their values are 63, 61 and 66 in hex.",
+   "scene": "ex",
+   "do": [
+    "title: Our string, byte by byte @word=apply",
+    "row: c | U+0063 | 63 @word=c,",
+    "row: a | U+0061 | 61 @word=a",
+    "row: f | U+0066 | 66 @word=f",
+    "focus: all @word=in"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The e with an acute accent is code point E9. That falls in the two-byte range, so it becomes C3 A9.",
+   "scene": "ex",
+   "do": [
+    "row: é | U+00E9 | C3 A9 @word=accent",
+    "highlight: row4 @word=two-byte"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Neither C3 nor A9 is the letter e on its own. A byte from the middle of a sequence is only a piece of a character.",
+   "scene": "ex",
+   "do": [
+    "highlight: row4 @word=Neither",
+    "badge: bytes are pieces @word=piece",
+    "focus: all @word=A"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The thumbs-up is code point 1F44D, which needs four bytes: F0, 9F, 91, 8D.",
+   "scene": "ex",
+   "do": [
+    "row: 👍 | U+1F44D | F0 9F 91 8D @word=thumbs-up",
+    "highlight: row5 @word=four"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The skin tone is its own code point, 1F3FD, and it takes four more bytes: F0, 9F, 8F, BD. Two code points, eight bytes, one thumb on screen.",
+   "scene": "ex",
+   "do": [
+    "row: 🏽 | U+1F3FD | F0 9F 8F BD @word=skin",
+    "highlight: row6 @word=four",
+    "focus: all @word=on"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So index four, the thumbs-up, starts at byte five. The e before it spans bytes three and four. Every earlier length shifts the answer.",
+   "scene": "ex",
+   "do": [
+    "focus: row5 @word=thumbs-up",
+    "badge: index 4 = byte 5 @word=five",
+    "badge: e = bytes 3 and 4 @word=three"
+   ],
+   "delivery": "reveal",
+   "sfx": "ding"
+  },
+  {
+   "text": "To find index one hundred, you would start at byte zero, read a leading byte, learn the length, skip ahead, and repeat a hundred times.",
+   "scene": "walk",
+   "do": [
+    "title: Walking to *index 100* @word=find",
+    "arrow: you -> bytes label=read byte 0 @word=start",
+    "arrow: bytes -> you label=C = 1 byte @word=length",
+    "arrow: you -> bytes label=skip, read next @word=skip"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The work grows with the index. Rust's documentation says this directly: only byte indices would provide constant time indexing.",
+   "scene": "walk",
+   "do": [
+    "badge: cost grows with the index @word=grows",
+    "mark: byte indices @word=byte"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "But UTF-8 has a trick. You can land on any byte, anywhere in the data, and still work out where you are.",
+   "scene": "sync",
+   "do": [
+    "title: Landing on *any byte* @word=trick",
+    "step: look at the top two bits @word=byte",
+    "focus: all @word=where"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "If the top two bits are one zero, it is a continuation byte, so step back one byte and look again.",
+   "scene": "sync",
+   "do": [
+    "step: bits 10? step back one byte @word=continuation",
+    "highlight: step2 @word=step"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A sequence has at most four bytes, so you step back at most three times. Land on byte four, which is A9, and you see one zero, continuation.",
+   "scene": "sync",
+   "do": [
+    "step: at most 3 steps back @word=three",
+    "badge: byte 4 = A9 = 10101001 @word=A9",
+    "focus: all @word=so"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Step back to byte three, C3. Its bits are one one zero, a leading byte. That is where the e starts.",
+   "scene": "sync",
+   "do": [
+    "clear: stage @word=Step",
+    "step: byte 3 = C3 = 11000011 @word=C3",
+    "step: leading byte, start of é @word=leading"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Notice what this needs. No index, no table, and no scan from the start of the data. Only the byte you landed on, and at most three bytes before it.",
+   "scene": "fn",
+   "do": [
+    "highlight: L3 @word=index",
+    "highlight: L4 @word=bytes",
+    "focus: all @word=data"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That is the code. Run it on every byte of our string, and the starts it returns are zero, one, two, three, three, five, five, five, five, nine, nine, nine, nine.",
+   "scene": "fn",
+   "do": [
+    "highlight: L2 @word=Run",
+    "highlight: L3 @word=starts",
+    "focus: all @word=nine"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Rob Pike, one of the designers, wrote that UTF-8 was designed on a placemat in a New Jersey diner in September or so, 1992.",
+   "scene": "fn",
+   "do": [
+    "badge: Rob Pike, 2003 email @word=Pike",
+    "card: A diner placemat sub=Pike, 2003 color=amber @word=placemat"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "He also listed what the earlier format lacked: the ability to synchronize a byte stream picked up mid-run. That is the landing trick you just saw.",
+   "scene": "fn",
+   "do": [
+    "mark: while @word=synchronize",
+    "badge: sync mid-stream @word=picked",
+    "highlight: L3 @word=landing"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So what do languages do? Rust's String is always valid UTF-8, and its documentation says indexing with a number is simply forbidden.",
+   "scene": "rust",
+   "do": [
+    "title: *Rust*: byte offsets @word=Rust",
+    "badge: s[4] does not compile @word=forbidden",
+    "focus: all @word=and"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Slicing with a range is allowed, using byte indices. It panics if those bytes are not character boundaries. Cut at byte four of our string, and you split the e in half.",
+   "scene": "rust",
+   "do": [
+    "badge: &s[0..4] panics @word=panics",
+    "mark: char_boundary @word=boundaries",
+    "focus: all @word=in"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That panic is a useful guard. Because a String is always valid UTF-8, the language refuses to hand you half of an e and call it text.",
+   "scene": "rust",
+   "do": [
+    "focus: all @word=guard",
+    "badge: no half characters @word=half",
+    "focus: all @word=UTF-8"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "To get code points together with their byte offsets, call char_indices. For our string, those offsets are zero, one, two, three, five and nine.",
+   "scene": "rust",
+   "do": [
+    "highlight: L3 @word=offsets",
+    "badge: 0 1 2 3 5 9 @word=zero"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Go takes a similar road. A string is in effect a read-only slice of bytes, so indexing it yields bytes, not characters.",
+   "scene": "go",
+   "do": [
+    "title: *Go*: bytes, then runes @word=Go",
+    "highlight: L2 @word=indexing",
+    "focus: all @word=in"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "On our string, s at index three is the byte C3. That is half of the e, not the e. Indexing in Go is a byte operation, every time.",
+   "scene": "go",
+   "do": [
+    "badge: s[3] = 0xC3 @word=C3",
+    "highlight: L2 @word=half",
+    "focus: all @word=every"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A for range loop is different. It decodes one UTF-8 rune on each iteration, and a rune is Go's name for a single code point value.",
+   "scene": "go",
+   "do": [
+    "highlight: L4 @word=range",
+    "badge: range = runes @word=rune",
+    "focus: all @word=point"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Python took a third road. Since PEP 393, a string uses one, two or four bytes per character, depending on the largest code point inside it.",
+   "scene": "py",
+   "do": [
+    "title: *Python*: widen the string @word=Python",
+    "row: only ASCII or Latin-1 | 1 @word=one",
+    "row: up to U+FFFF | 2 @word=two",
+    "row: beyond U+FFFF | 4 @word=four",
+    "focus: all @word=inside"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Every character in one string then has the same width, so indexing stays efficient. The PEP says so even for strings with characters outside the basic plane.",
+   "scene": "py",
+   "do": [
+    "highlight: row3 @word=indexing",
+    "badge: efficient indexing @word=efficient",
+    "focus: all @word=basic"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That fixes the lookup. Index four is just four times the width, a single jump, because every character in the string is the same size.",
+   "scene": "py",
+   "do": [
+    "highlight: row3 @word=jump",
+    "badge: one jump @word=single",
+    "focus: all @word=just"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The cost is memory, and the arithmetic is simple. Our thumbs-up is beyond U plus FFFF, so under that scheme all six code points would use four bytes each, twenty-four in all.",
+   "scene": "py",
+   "do": [
+    "count: 13 -> 24 bytes @word=twenty-four",
+    "badge: 6 x 4 bytes @word=four",
+    "focus: all @word=beyond"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Even if you could jump to code point four, is it the character you mean? Ask Python for everything from index four on.",
+   "scene": "term2",
+   "do": [
+    "type: s[4:] @word=Ask",
+    "press: enter @word=on",
+    "label: out 👍🏽 @word=index",
+    "focus: all @word=four"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A reader sees one thumb. Python sees two code points, because the skin tone modifier changes the look of the emoji before it.",
+   "scene": "term2",
+   "do": [
+    "type: len(s[4:]) @word=two",
+    "press: enter @word=because",
+    "label: out 2 @word=modifier"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Unicode Standard Annex 29 calls what a person sees a user-perceived character, and says it corresponds to a grapheme cluster.",
+   "scene": "term2",
+   "do": [
+    "badge: user-perceived character @word=user-perceived",
+    "mark: grapheme @word=grapheme"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Its own example is a G with a grave accent. Users think of it as one character, yet it is represented by two code points.",
+   "scene": "term2",
+   "do": [
+    "label: out G + grave accent = 2 code points @word=two",
+    "badge: 1 seen, 2 stored @word=one",
+    "focus: all @word=grave"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So character one hundred can mean the hundredth byte, the hundredth code point, or the hundredth thing a reader sees. UTF-8 gives you the first almost free.",
+   "scene": "term2",
+   "do": [
+    "label: out byte, code point, or grapheme? @word=byte",
+    "focus: all @word=free",
+    "focus: all @word=a"
+   ],
+   "delivery": "reveal",
+   "sfx": "ding"
+  },
+  {
+   "text": "Counting what the reader sees takes more than leading bytes. You need the grapheme rules, and our thumbs-up with its skin tone is the case they exist for.",
+   "scene": "term2",
+   "do": [
+    "badge: grapheme rules needed @word=grapheme",
+    "focus: all @word=skin",
+    "focus: all @word=than"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Back to index four. UTF-8 gives each code point one to four bytes, and the leading byte says how many.",
+   "scene": "recap_title",
+   "do": [
+    "title: Four Bytes, One *Rule* @word=index",
+    "badge: 1 to 4 bytes @word=one",
+    "badge: leading byte = length @word=leading"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Continuation bytes begin with one zero, so from any byte you can step back at most three bytes and find a boundary.",
+   "scene": "recap",
+   "do": [
+    "title: What UTF-8 trades @word=Continuation",
+    "row: Variable length | no jump to index N @word=Continuation",
+    "row: Continuation bytes | find a boundary from any byte @word=boundary",
+    "focus: all @word=can"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Rust and Go count bytes, Python widens the whole string, and a reader's character can still be more than one code point.",
+   "scene": "recap",
+   "do": [
+    "row: Rust, Go | byte offsets @word=Rust",
+    "row: Python | same width per string @word=widens",
+    "row: Reader | grapheme cluster @word=reader"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So the hundredth character is a question with a real cost. Before you write the loop, decide which hundredth you mean.",
+   "scene": "recap",
+   "do": [
+    "focus: all @word=hundredth",
+    "card: Which hundredth? color=cyan @word=decide",
+    "focus: all @word=real"
+   ],
+   "delivery": "slow"
+  }
+ ]
+}

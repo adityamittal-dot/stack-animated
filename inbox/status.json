@@ -1,0 +1,376 @@
+{
+ "updated": "2026-12-15T15:16",
+ "open_slots_next_days": {
+  "long": [],
+  "short": []
+ },
+ "long_days": "Mon, Wed, Fri (UTC dates); one Short every day",
+ "drafts": {
+  "2026-12-15-L": {
+   "title": "How Does Kafka Deliver Disk Logs at Network Speed?",
+   "writer": "claude",
+   "facts_checked": true
+  },
+  "2026-12-18-L": {
+   "title": "How Does TCP Find Your Bandwidth Limit?",
+   "writer": "claude",
+   "facts_checked": true
+  },
+  "2026-12-19-L": {
+   "title": "Why Do React Server Components Never Ship to Your Browser?",
+   "writer": "claude",
+   "facts_checked": true
+  },
+  "2026-12-20-L": {
+   "title": "How Does Raft Keep Nodes Agreeing When Leaders Die?",
+   "writer": "claude",
+   "facts_checked": true
+  },
+  "2026-12-21-L": {
+   "title": "How Does Rust Manage Memory Without a Garbage Collector?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2026-12-21-S1": {
+   "title": "Why One Timestamp Kills Your AI Prompt Cache",
+   "writer": "gemini",
+   "facts_checked": false
+  },
+  "2026-12-22-L": {
+   "title": "Why Can't You Jump to Character 100 in UTF-8?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2026-12-22-S1": {
+   "title": "How Does an AI Agent Discover Tools Over MCP?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2026-12-23-L": {
+   "title": "Why Don't Postgres Readers and Writers Block Each Other?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2026-12-23-S1": {
+   "title": "Why Does JavaScript Claim null Is an Object?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2026-12-24-L": {
+   "title": "How Does Virtual Memory Give Each Program Its Own RAM?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2026-12-24-S1": {
+   "title": "How Does Vite Start Without Bundling Your App First?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2026-12-25-L": {
+   "title": "How Does One Redis Thread Serve So Many Clients?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2026-12-25-S1": {
+   "title": "How Can a Bloom Filter Rule Out a Key It Never Stored?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2026-12-26-L": {
+   "title": "How Does Git Store Every Version Without Copying It All?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2026-12-26-S1": {
+   "title": "Why Does React Lose Your Component State?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2026-12-27-L": {
+   "title": "How Does HTTPS Prove You Reached the Real Server?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2026-12-27-S1": {
+   "title": "Why Does 0.1 + 0.2 Break in Almost Every Language?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2026-12-28-L": {
+   "title": "How Does a Database Index Find One Row Among Millions?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2026-12-28-S1": {
+   "title": "Why Can Postgres Block Writes at 2 Billion Transactions?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2026-12-29-S1": {
+   "title": "How Does Linux Fork a Huge Process Without Copying RAM?",
+   "writer": "claude",
+   "facts_checked": false
+  }
+ },
+ "unused_topics": {
+  "long": 0,
+  "short": 0
+ },
+ "topics_wanted": {
+  "long": 15,
+  "short": 15
+ },
+ "all_titles_used_or_planned": [
+  "How Does Kubernetes Heal Crashed Pods Without Scripts?",
+  "How Do GitHub Actions Deploy Without Cloud API Keys?",
+  "How Did One Regex Take Down Cloudflare Worldwide?",
+  "Why Do TypeScript Types Vanish at Runtime?",
+  "How Did One Command Take Facebook Offline for Six Hours?",
+  "Why Does One Lost Packet Freeze Every Stream on HTTP/2?",
+  "Why Doesn't rm in a New Layer Shrink a Docker Image?",
+  "Why Do Coding Agents Burn Through Context Windows So Fast?",
+  "What Happens When You Type a URL?",
+  "What Happens Inside docker run",
+  "Why Does WHERE col != 'foo' Drop NULL Rows in SQL?",
+  "How Packets Cross into a Docker Container",
+  "Why Docker Leaves a Mystery Shim Process Running",
+  "Why CrashLoopBackOff Doesn't Replace the Pod",
+  "How Does Kafka Deliver Disk Logs at Network Speed?",
+  "How Does TCP Find Your Bandwidth Limit?",
+  "Why Do React Server Components Never Ship to Your Browser?",
+  "How Does Raft Keep Nodes Agreeing When Leaders Die?",
+  "How Does Rust Manage Memory Without a Garbage Collector?",
+  "Why One Timestamp Kills Your AI Prompt Cache",
+  "Why Can't You Jump to Character 100 in UTF-8?",
+  "How Does an AI Agent Discover Tools Over MCP?",
+  "Why Don't Postgres Readers and Writers Block Each Other?",
+  "Why Does JavaScript Claim null Is an Object?",
+  "How Does Virtual Memory Give Each Program Its Own RAM?",
+  "How Does Vite Start Without Bundling Your App First?",
+  "How Does One Redis Thread Serve So Many Clients?",
+  "How Can a Bloom Filter Rule Out a Key It Never Stored?",
+  "How Does Git Store Every Version Without Copying It All?",
+  "Why Does React Lose Your Component State?",
+  "How Does HTTPS Prove You Reached the Real Server?",
+  "Why Does 0.1 + 0.2 Break in Almost Every Language?",
+  "How Does a Database Index Find One Row Among Millions?",
+  "Why Can Postgres Block Writes at 2 Billion Transactions?",
+  "How Does Linux Fork a Huge Process Without Copying RAM?",
+  "How Does Kubernetes Heal Crashed Pods Without Scripts?",
+  "How Did One Command Take Facebook Offline for Six Hours?",
+  "Why Do Coding Agents Burn Through Context Windows So Fast?",
+  "How Did One Extra Field Crash Windows Worldwide?",
+  "How Does Kafka Deliver Disk Logs at Network Speed?",
+  "How Does TCP Find Your Bandwidth Limit?",
+  "Why Do React Server Components Never Ship to Your Browser?",
+  "How Does Raft Keep Nodes Agreeing When Leaders Die?",
+  "How Does Rust Manage Memory Without a Garbage Collector?",
+  "Why Can't You Jump to Character 100 in UTF-8?",
+  "Why Don't Postgres Readers and Writers Block Each Other?",
+  "How Does Virtual Memory Give Each Program Its Own RAM?",
+  "How Does One Redis Thread Serve So Many Clients?",
+  "How Does Git Store Every Version Without Copying It All?",
+  "How Do GitHub Actions Deploy Without Cloud API Keys?",
+  "How Did One Regex Take Down Cloudflare Worldwide?",
+  "Why Do TypeScript Types Vanish at Runtime?",
+  "Why Does One Lost Packet Freeze Every Stream on HTTP/2?",
+  "Why Doesn't rm in a New Layer Shrink a Docker Image?",
+  "Why Does WHERE col != 'foo' Drop NULL Rows in SQL?",
+  "Why Did AI Agents Need MCP Instead of Plain APIs?",
+  "Why Does JavaScript Claim null Is an Object?",
+  "How Does Vite Start Without Bundling Your App First?",
+  "How Can a Bloom Filter Rule Out a Key It Never Stored?",
+  "Why Does React Lose Your Component State?",
+  "Why Does 0.1 + 0.2 Break in Almost Every Language?",
+  "Why Can Postgres Block Writes at 2 Billion Transactions?",
+  "How Does Linux Fork a Huge Process Without Copying RAM?",
+  "How Does HTTPS Prove You Reached the Real Server?",
+  "How Does a Database Index Find One Row Among Millions?"
+ ],
+ "recent_videos": [
+  {
+   "title": "Why Does JavaScript Claim null Is an Object?",
+   "first_line": "Null is not an object, yet JavaScript says it is.",
+   "music_mood": "drive",
+   "scene_kinds": [
+    "terminal",
+    "code",
+    "table",
+    "terminal"
+   ]
+  },
+  {
+   "title": "How Does Virtual Memory Give Each Program Its Own RAM?",
+   "first_line": "Run the same program twice at the same time, and both copies print the exact same memory address.",
+   "music_mood": "tension",
+   "scene_kinds": [
+    "terminal",
+    "code",
+    "network",
+    "table",
+    "table",
+    "network",
+    "steps",
+    "sequence",
+    "table",
+    "table",
+    "table"
+   ]
+  },
+  {
+   "title": "How Does Vite Start Without Bundling Your App First?",
+   "first_line": "Some dev servers bundle your whole app before they serve a single page. Vite doesn't.",
+   "music_mood": "drive",
+   "scene_kinds": [
+    "table",
+    "network",
+    "sequence"
+   ]
+  },
+  {
+   "title": "How Does One Redis Thread Serve So Many Clients?",
+   "first_line": "Redis accepts ten thousand client connections by default, and a single thread serves every one of them.",
+   "music_mood": "tension",
+   "scene_kinds": [
+    "network",
+    "sequence",
+    "steps",
+    "sequence",
+    "terminal",
+    "sequence",
+    "table",
+    "code",
+    "network",
+    "table",
+    "network",
+    "code",
+    "title",
+    "table"
+   ]
+  },
+  {
+   "title": "How Can a Bloom Filter Rule Out a Key It Never Stored?",
+   "first_line": "RocksDB can tell you a key is missing without ever storing that key.",
+   "music_mood": "drive",
+   "scene_kinds": [
+    "network",
+    "code"
+   ]
+  },
+  {
+   "title": "How Does Git Store Every Version Without Copying It All?",
+   "first_line": "One line changes in a 2,222-byte file, and Git saves a whole new file of 2,183 bytes.",
+   "music_mood": "focus",
+   "scene_kinds": [
+    "table",
+    "code",
+    "steps",
+    "terminal",
+    "network",
+    "terminal",
+    "table",
+    "terminal",
+    "steps",
+    "terminal",
+    "terminal",
+    "code",
+    "network",
+    "network",
+    "code",
+    "steps",
+    "table"
+   ]
+  },
+  {
+   "title": "Why Does React Lose Your Component State?",
+   "first_line": "Type a name into a field, tick a checkbox, and the field goes blank.",
+   "music_mood": "focus",
+   "scene_kinds": [
+    "network",
+    "code",
+    "code",
+    "code"
+   ]
+  },
+  {
+   "title": "How Does HTTPS Prove You Reached the Real Server?",
+   "first_line": "A server says it is example.com. Why would your browser believe it before sending a single byte?",
+   "music_mood": "focus",
+   "scene_kinds": [
+    "network",
+    "sequence",
+    "sequence",
+    "sequence",
+    "terminal",
+    "network",
+    "table",
+    "code",
+    "steps",
+    "sequence",
+    "table",
+    "title",
+    "table"
+   ]
+  },
+  {
+   "title": "Why Does 0.1 + 0.2 Break in Almost Every Language?",
+   "first_line": "Add one tenth and two tenths, and you don't get three tenths.",
+   "music_mood": "focus",
+   "scene_kinds": [
+    "terminal",
+    "terminal",
+    "code",
+    "code",
+    "code"
+   ]
+  },
+  {
+   "title": "How Does a Database Index Find One Row Among Millions?",
+   "first_line": "One million rows sit in ten thousand pages. Ask for one user, and the database reads three.",
+   "music_mood": "focus",
+   "scene_kinds": [
+    "table",
+    "steps",
+    "terminal",
+    "steps",
+    "network",
+    "sequence",
+    "table",
+    "title",
+    "terminal",
+    "code",
+    "terminal",
+    "table",
+    "network",
+    "table",
+    "table",
+    "table"
+   ]
+  },
+  {
+   "title": "Why Can Postgres Block Writes at 2 Billion Transactions?",
+   "first_line": "Postgres can refuse your INSERT, just to protect rows you wrote months ago.",
+   "music_mood": "focus",
+   "scene_kinds": [
+    "network",
+    "code",
+    "code",
+    "steps"
+   ]
+  },
+  {
+   "title": "How Does Linux Fork a Huge Process Without Copying RAM?",
+   "first_line": "A full copy of one gigabyte took my machine about half a second.",
+   "music_mood": "focus",
+   "scene_kinds": [
+    "code",
+    "network",
+    "table"
+   ]
+  }
+ ],
+ "spec": {
+  "long": "1150-1500 spoken words, 5-7 chapters with the first at line 0, thumbnail.text of 2-4 words, at least 10 scenes of many kinds (terminal, steps, network, sequence, code, table, title), no scene over about 50 s, one running example from start to finish, the opening specific within 10 s",
+  "short": "130-165 spoken words, one idea, hook in the first line, at least 3 scenes, last line that loops or lands the takeaway"
+ }
+}

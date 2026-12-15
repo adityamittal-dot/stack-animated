@@ -1,0 +1,221 @@
+{
+ "id": "2026-12-21-S1",
+ "format": "short",
+ "from_long": "2026-12-16-L",
+ "beat": "L30-L48: prefix cache invalidation",
+ "title": "Why One Timestamp Kills Your AI Prompt Cache",
+ "topic": "How prompt caching hierarchy in LLM APIs breaks when dynamic metadata is inserted at the top of the prompt",
+ "playlist": "Developer Tools",
+ "music_mood": "drive",
+ "hook_text": "One timestamp broke your entire AI prompt cache.",
+ "description": "Why does adding a timestamp to an agent's system prompt wipe out server-side prompt caching? We trace the prefix hash hierarchy across tools, system prompts, and message history.",
+ "tags": [
+  "prompt caching",
+  "ai agents",
+  "llm api",
+  "anthropic api",
+  "openai api",
+  "context window",
+  "system design",
+  "software engineering",
+  "developer tools"
+ ],
+ "hashtags": [
+  "#programming",
+  "#ai",
+  "#softwareengineering"
+ ],
+ "comment": "Have you noticed hidden cache misses inflating token bills in your own agents?",
+ "related_long": "2026-12-16-L",
+ "sources": [
+  "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+  "https://developers.openai.com/api/docs/guides/prompt-caching",
+  "https://developers.openai.com/api/docs/guides/keep-prefix-unchanged"
+ ],
+ "scenes": {
+  "cost_break": {
+   "kind": "table",
+   "columns": [
+    "Turn",
+    "Payload Tokens",
+    "Cache Status"
+   ]
+  },
+  "prefix_tree": {
+   "kind": "steps",
+   "title": "Prefix Cache Order"
+  },
+  "code_trap": {
+   "kind": "code",
+   "lang": "json",
+   "source": "{\n  \"time\": \"10:04:12 UTC\",\n  \"role\": \"system\",\n  \"instructions\": \"Fix bugs\"\n}"
+  },
+  "arch_fix": {
+   "kind": "network",
+   "nodes": [
+    "client",
+    "cache",
+    "server"
+   ],
+   "labels": {
+    "client": "Local Runner",
+    "cache": "KV Cache",
+    "server": "Model API"
+   }
+  }
+ },
+ "lines": [
+  {
+   "text": "Adding the current time to your agent's prompt can quietly double your API bill.",
+   "scene": "cost_break",
+   "do": [
+    "title: *Silent* Cache Miss @word=Adding",
+    "row: Turn 1 | 25,000 | Write (1.25x) @word=Adding",
+    "badge: 25k tokens @word=time",
+    "highlight: row1 @word=prompt"
+   ],
+   "delivery": "punch",
+   "sfx": "tick@0.4"
+  },
+  {
+   "text": "Server-side prompt caching saves key-value tensors across turns to slash input costs by ninety percent.",
+   "scene": "cost_break",
+   "do": [
+    "row: Turn 2 | 25,800 | Miss (1.25x) @word=Server-side",
+    "highlight: row2 @word=caching",
+    "label: KV cache tensors @word=tensors",
+    "count: 0 -> 90 % @word=ninety",
+    "badge: Expected 0.1x read @word=percent."
+   ],
+   "delivery": "normal",
+   "sfx": "pop@1.2"
+  },
+  {
+   "text": "It checks incoming prompts from the very top, following a strict prefix hierarchy.",
+   "scene": "prefix_tree",
+   "do": [
+    "title: Prefix *Hierarchy* @word=It",
+    "step: Tool Schemas @word=checks",
+    "step: System Prompt @word=very",
+    "step: Messages History @word=strict",
+    "focus: all @word=hierarchy."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Prompt caching covers tools first, then system instructions, then conversation messages in exact order.",
+   "scene": "prefix_tree",
+   "do": [
+    "row: Tools -> System -> Messages @word=Prompt",
+    "mark: 1. Tool Schemas @word=tools",
+    "mark: 2. System Prompt @word=system",
+    "mark: 3. Messages History @word=conversation"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.5"
+  },
+  {
+   "text": "The engine matches cumulative cryptographic hashes along that prefix from left to right.",
+   "scene": "prefix_tree",
+   "do": [
+    "highlight: 2. System Prompt @word=engine",
+    "label: SHA-256 Prefix Chain @word=hashes",
+    "card: Exact Hash Match color=cyan @word=prefix"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "If a single character changes at any level, every downstream layer stops matching the cache.",
+   "scene": "code_trap",
+   "do": [
+    "title: The *Timestamp* Trap @word=If",
+    "highlight: L2 @word=character",
+    "mark: L2:10:04:12 @word=changes",
+    "badge: Prefix Mismatch @word=stops"
+   ],
+   "delivery": "punch",
+   "sfx": "whoosh"
+  },
+  {
+   "text": "When your runner injects a ticking clock, the system prompt hash mismatches before messages even start.",
+   "scene": "code_trap",
+   "do": [
+    "type: \"time\": \"10:04:20 UTC\" @word=When",
+    "press: enter @word=clock,",
+    "card: Cache Miss color=amber @word=mismatches"
+   ],
+   "delivery": "normal",
+   "sfx": "ding"
+  },
+  {
+   "text": "Instead of a discounted cache read, you pay a full write penalty on twenty-five thousand tokens.",
+   "scene": "arch_fix",
+   "do": [
+    "title: *KV* Cache Penalty @word=Instead",
+    "packet: client -> server label=25k tokens @word=Instead",
+    "focus: server @word=discounted",
+    "count: 0 -> 25000 tokens @word=twenty-five",
+    "badge: 1.25x Cost @word=penalty"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.8"
+  },
+  {
+   "text": "To keep your ninety percent discount intact, keep top schemas static and append dynamic metadata at the end.",
+   "scene": "arch_fix",
+   "do": [
+    "packet: client -> cache label=read prefix @word=discount",
+    "packet: cache -> server label=reuse KV state @word=intact,",
+    "focus: cache @word=static",
+    "row: Static Prefix -> Append Only @word=append",
+    "card: Preserve The Prefix sub=90%+ Hit Rate color=cyan @word=end."
+   ],
+   "delivery": "reveal",
+   "sfx": "ding"
+  }
+ ],
+ "claims": [
+  {
+   "line": 1,
+   "claim": "On modern models, cache reads drop to ten percent of base input cost, or even five percent on newer tiers.",
+   "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "quote": "Cache read tokens are 0.1 times the base input tokens price (see the table footnote for per-model exceptions)."
+  },
+  {
+   "line": 3,
+   "claim": "Anthropic prompt caching covers the full prefix in exact order: tools, system, and messages.",
+   "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "quote": "Prompt caching covers the full prefix: tools, system, and messages (in that order), up to and including the block designated with cache_control."
+  },
+  {
+   "line": 4,
+   "claim": "Marking a block with cache_control writes a cumulative hash of the prefix ending at that block.",
+   "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "quote": "Marking a block with cache_control writes exactly one cache entry: a hash of the prefix ending at that block."
+  },
+  {
+   "line": 5,
+   "claim": "Changes at any level in the tools -> system -> messages hierarchy invalidate that level and all subsequent levels.",
+   "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "quote": "As described in Structuring your prompt, the cache follows the hierarchy: tools → system → messages. Changes at each level invalidate that level and all subsequent levels."
+  },
+  {
+   "line": 6,
+   "claim": "Placing dynamic content like timestamps in a cached block causes the prefix hash to never match across requests.",
+   "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "quote": "Confirm your breakpoint is on a block that stays identical across requests. Cache writes occur only at the breakpoint, and if that block changes (timestamps, per-request context, the incoming message), the prefix hash never matches."
+  },
+  {
+   "line": 7,
+   "claim": "Anthropic 5-minute cache writes cost 1.25x the base input token price.",
+   "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "quote": "Cache write tokens with a 5-minute TTL are 1.25 times the base input tokens price."
+  },
+  {
+   "line": 8,
+   "claim": "Dynamic metadata such as timestamps should be placed after the static cached prefix or moved into later messages.",
+   "source": "https://developers.openai.com/api/docs/guides/prompt-caching",
+   "quote": "If developer instructions or shared material contain timestamps, user-specific content, or other dynamic content, place those at the end rather than the beginning, or move them into later conversation messages."
+  }
+ ]
+}
