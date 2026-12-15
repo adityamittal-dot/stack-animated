@@ -1,0 +1,300 @@
+{
+ "id": "2026-12-30-S1",
+ "format": "short",
+ "title": "How Does nginx Decide Which Server Gets Your Request?",
+ "topic": "How nginx picks an upstream server: round-robin by default (blind to how busy a server is), least_conn for the fewest active connections, ip_hash to pin a client by the first three octets of its IPv4 address",
+ "playlist": "Networking",
+ "music_mood": "drive",
+ "hook_text": "3 of 9 requests waited 4 s.",
+ "description": "How nginx chooses which upstream server gets each request. Round-robin is the default and hands requests out in turn, so a stuck server keeps getting every third one. least_conn sends each request to the server with the fewest active connections. ip_hash pins a client to one server, but for IPv4 it hashes only the first three octets. Real runs on nginx 1.30.9 in Docker with one deliberately slow backend (4 s per request).",
+ "tags": [
+  "nginx",
+  "load balancing",
+  "nginx load balancer",
+  "round robin",
+  "least_conn",
+  "ip_hash",
+  "reverse proxy",
+  "upstream",
+  "backend",
+  "web servers"
+ ],
+ "hashtags": [
+  "#nginx",
+  "#backend",
+  "#devops"
+ ],
+ "comment": "Which method do your upstreams use, and have you ever had one slow server drag down the rest?",
+ "related_long": null,
+ "sources": [
+  "https://nginx.org/en/docs/http/load_balancing.html",
+  "https://nginx.org/en/docs/http/ngx_http_upstream_module.html"
+ ],
+ "evidence": [
+  {
+   "cmd": "./hit.sh 9   # round-robin, srv1 sleeps 4 s per request",
+   "output": "req 1: srv1 (slow) 4.001628s\nreq 2: srv2 0.002020s\nreq 3: srv3 0.001355s\nreq 4: srv1 (slow) 4.003559s\nreq 5: srv2 0.001026s\nreq 6: srv3 0.001087s\nreq 7: srv1 (slow) 4.002943s\nreq 8: srv2 0.001033s\nreq 9: srv3 0.000308s\n",
+   "ran_at": "2026-12-15T23:55"
+  },
+  {
+   "cmd": "./hit.sh 9   # least_conn, same servers",
+   "output": "req 1: srv1 (slow) 4.002887s\nreq 2: srv2 0.001492s\nreq 3: srv3 0.001319s\nreq 4: srv2 0.001245s\nreq 5: srv3 0.001145s\nreq 6: srv2 0.001156s\nreq 7: srv3 0.001108s\nreq 8: srv2 0.001386s\nreq 9: srv3 0.002622s\n",
+   "ran_at": "2026-12-15T23:55"
+  },
+  {
+   "cmd": "./hit.sh 6   # ip_hash, one client (127.0.0.1)",
+   "output": "req 1: srv3 0.000852s\nreq 2: srv3 0.001296s\nreq 3: srv3 0.001169s\nreq 4: srv3 0.001549s\nreq 5: srv3 0.001208s\nreq 6: srv3 0.001137s\n",
+   "ran_at": "2026-12-15T23:55"
+  }
+ ],
+ "claims": [
+  {
+   "line": 2,
+   "claim": "With no method configured, nginx load balancing defaults to round-robin.",
+   "source": "https://nginx.org/en/docs/http/load_balancing.html",
+   "quote": "it defaults to round-robin."
+  },
+  {
+   "line": 2,
+   "claim": "Round-robin distributes requests to the servers in turn.",
+   "source": "https://nginx.org/en/docs/http/load_balancing.html",
+   "quote": "requests to the application servers are distributed in a round-robin fashion,"
+  },
+  {
+   "line": 3,
+   "claim": "Least-connected exists to share load more fairly when some requests take longer; round-robin alone does not account for that.",
+   "source": "https://nginx.org/en/docs/http/load_balancing.html",
+   "quote": "Least-connected allows controlling the load on application instances more fairly in a situation when some of the requests take longer to complete."
+  },
+  {
+   "line": 5,
+   "claim": "least_conn passes each request to the server with the least number of active connections.",
+   "source": "https://nginx.org/en/docs/http/ngx_http_upstream_module.html",
+   "quote": "is passed to the server with the least number of active connections,"
+  },
+  {
+   "line": 5,
+   "claim": "least_conn is enabled by the least_conn directive in the upstream block.",
+   "source": "https://nginx.org/en/docs/http/load_balancing.html",
+   "quote": "least_conn directive is used as part of the server group configuration"
+  },
+  {
+   "line": 8,
+   "claim": "ip_hash uses the client's IP address as the hashing key to pick the server.",
+   "source": "https://nginx.org/en/docs/http/load_balancing.html",
+   "quote": "the client’s IP address is used as a hashing key"
+  },
+  {
+   "line": 8,
+   "claim": "ip_hash keeps a client on the same server unless that server is unavailable.",
+   "source": "https://nginx.org/en/docs/http/ngx_http_upstream_module.html",
+   "quote": "The method ensures that requests from the same client will always be passed to the same server except when this server is unavailable."
+  },
+  {
+   "line": 10,
+   "claim": "For IPv4, ip_hash uses only the first three octets of the address as the key (the whole address for IPv6).",
+   "source": "https://nginx.org/en/docs/http/ngx_http_upstream_module.html",
+   "quote": "The first three octets of the client IPv4 address, or the entire IPv6 address, are used as a hashing key."
+  },
+  {
+   "line": 11,
+   "claim": "Same ip_hash key goes to the same server unless that server is unavailable.",
+   "source": "https://nginx.org/en/docs/http/ngx_http_upstream_module.html",
+   "quote": "The method ensures that requests from the same client will always be passed to the same server except when this server is unavailable."
+  },
+  {
+   "line": 6,
+   "claim": "least_conn ties are broken by weighted round-robin (why request 1 still hit srv1).",
+   "source": "https://nginx.org/en/docs/http/ngx_http_upstream_module.html",
+   "quote": "If there are several such servers, they are tried in turn using a"
+  }
+ ],
+ "scenes": {
+  "rr": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "lb": {
+   "kind": "network",
+   "nodes": [
+    "client",
+    "nginx",
+    "srv1",
+    "srv2",
+    "srv3"
+   ],
+   "labels": {
+    "client": "clients",
+    "nginx": "nginx",
+    "srv1": "srv1 (slow)",
+    "srv2": "srv2",
+    "srv3": "srv3"
+   },
+   "show_all": true
+  },
+  "conf": {
+   "kind": "code",
+   "lang": "nginx",
+   "title": "nginx.conf",
+   "source": "upstream app {\n    least_conn;\n    server 127.0.0.1:8001;\n    server 127.0.0.1:8002;\n    server 127.0.0.1:8003;\n}"
+  },
+  "lc": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "ih": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "key": {
+   "kind": "table",
+   "title": "ip_hash key, IPv4",
+   "columns": [
+    "Client IP",
+    "Hashed part"
+   ]
+  }
+ },
+ "lines": [
+  {
+   "text": "Nine requests hit nginx, and three of them wait four full seconds.",
+   "scene": "rr",
+   "do": [
+    "title: Round *robin* @word=Nine",
+    "type: ./hit.sh 9 @word=hit",
+    "label: req 1: srv1 (slow) 4.001628s @word=three",
+    "label: req 4: srv1 (slow) 4.003559s @word=four"
+   ],
+   "delivery": "punch",
+   "sfx": "pop"
+  },
+  {
+   "text": "Change one line in the config, and in this test only one request waits.",
+   "scene": "rr",
+   "do": [
+    "label: req 7: srv1 (slow) 4.002943s @word=Change",
+    "badge: 3 of 9 waited 4 s @word=config,",
+    "badge: least_conn: 1 of 9 @word=only"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "By default, nginx hands requests out in turn: one, two, three, repeat.",
+   "scene": "lb",
+   "do": [
+    "title: The *default* @word=default,",
+    "packet: nginx -> srv1 label=req 1 @word=one,",
+    "packet: nginx -> srv2 label=req 2 @word=two,",
+    "packet: nginx -> srv3 label=req 3 @word=three,"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "That's round-robin. It counts turns. It never asks how busy a server is.",
+   "scene": "lb",
+   "do": [
+    "label: round-robin: next in line @word=round-robin.",
+    "focus: nginx @word=counts",
+    "badge: load ignored @word=busy"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So server one is stuck, and it still gets every third request.",
+   "scene": "lb",
+   "do": [
+    "focus: srv1 @word=stuck,",
+    "packet: nginx -> srv1 label=req 4 @word=still",
+    "label: srv1 gets req 1, 4, 7 @word=third"
+   ],
+   "delivery": "punch",
+   "sfx": "error"
+  },
+  {
+   "text": "Add least_conn, and each request goes to the server with the fewest active connections.",
+   "scene": "conf",
+   "do": [
+    "title: least_*conn* @word=Add",
+    "highlight: L2 @word=least_conn,",
+    "label: fewest active connections wins @word=fewest"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "While server one stays busy, the other eight skip it.",
+   "scene": "lc",
+   "do": [
+    "type: ./hit.sh 9 @word=While",
+    "label: req 1: srv1 (slow) 4.002887s @word=busy,",
+    "label: req 2: srv2 0.001492s @word=other",
+    "label: req 9: srv3 0.002622s @word=skip"
+   ],
+   "delivery": "normal",
+   "sfx": "ding"
+  },
+  {
+   "text": "But some apps need each client address pinned to one server.",
+   "scene": "lb",
+   "do": [
+    "title: Sticky *clients* @word=But",
+    "focus: client @word=client",
+    "packet: client -> nginx label=same client IP @word=pinned"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Add ip_hash, and nginx hashes the client's address to pick the server.",
+   "scene": "lb",
+   "do": [
+    "label: ip_hash: hash(client IP) @word=ip_hash,",
+    "focus: nginx @word=hashes",
+    "packet: nginx -> srv3 label=srv3 for this IP @word=pick"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Six requests from my laptop all land on server three.",
+   "scene": "ih",
+   "do": [
+    "type: ./hit.sh 6 @word=Six",
+    "label: req 1: srv3 0.000852s @word=laptop",
+    "label: req 6: srv3 0.001137s @word=three."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The catch: for IPv4, only the first three octets go into the hash.",
+   "scene": "key",
+   "do": [
+    "title: The *catch* @word=catch:",
+    "row: 203.0.113.7 | 203.0.113 @word=IPv4,",
+    "mark: 203.0.113 @word=octets"
+   ],
+   "delivery": "punch",
+   "sfx": "pop"
+  },
+  {
+   "text": "So a whole office sharing those three numbers lands on one server, while it's up.",
+   "scene": "key",
+   "do": [
+    "row: 203.0.113.99 | 203.0.113 @word=office",
+    "row: 203.0.113.200 | 203.0.113 @word=sharing",
+    "badge: same key, same server @word=lands"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Turn, load, or address: one choice decides which server makes you wait.",
+   "scene": "lb",
+   "do": [
+    "focus: all @word=Turn,",
+    "badge: round-robin, least_conn, ip_hash @word=choice",
+    "label: the method set in the upstream block @word=wait."
+   ],
+   "delivery": "punch",
+   "sfx": "ding"
+  }
+ ]
+}

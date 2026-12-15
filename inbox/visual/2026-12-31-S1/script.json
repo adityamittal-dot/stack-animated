@@ -1,0 +1,282 @@
+{
+ "id": "2026-12-31-S1",
+ "format": "short",
+ "title": "How Does TypeScript Know a Type Inside an if Block?",
+ "topic": "TypeScript narrowing: control flow analysis gives one variable a different type on different lines (typeof guards, early return), and the never type turns a forgotten switch case into a compile error",
+ "playlist": "Developer Tools",
+ "music_mood": "focus",
+ "hook_text": "One variable. Three types.",
+ "description": "How TypeScript knows the type of a variable inside an if block. A string | number parameter rejects toUpperCase, a typeof check narrows it to string, and after an early return it is a number. That is control flow analysis: TypeScript follows the paths your code can take and narrows at type guards. The same analysis powers exhaustiveness checks with never. Real compiler output from TypeScript 7.0.2 with --strict.",
+ "tags": [
+  "typescript",
+  "typescript narrowing",
+  "type guards",
+  "typeof",
+  "control flow analysis",
+  "never type",
+  "exhaustiveness checking",
+  "discriminated union",
+  "javascript",
+  "web development"
+ ],
+ "hashtags": [
+  "#typescript",
+  "#javascript",
+  "#webdev"
+ ],
+ "comment": "What is the strangest type error TypeScript ever caught for you: a missing case, a null, or something else?",
+ "related_long": null,
+ "sources": [
+  "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+  "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html"
+ ],
+ "evidence": [
+  {
+   "cmd": "npx tsc --noEmit --strict pad.ts   # TypeScript 7.0.2",
+   "output": "pad.ts(2,5): error TS2339: Property 'toUpperCase' does not exist on type 'string | number'.\n  Property 'toUpperCase' does not exist on type 'number'.\npad.ts(19,13): error TS2322: Type '{ kind: \"triangle\"; base: number; h: number; }' is not assignable to type 'never'.\n",
+   "ran_at": "2026-12-16T00:05"
+  },
+  {
+   "cmd": "npx tsc --noEmit --strict probe.ts   # TypeScript 7.0.2",
+   "output": "probe.ts(2,7): error TS2322: Type 'string | number' is not assignable to type 'boolean'.\n  Type 'string' is not assignable to type 'boolean'.\nprobe.ts(4,9): error TS2322: Type 'string' is not assignable to type 'boolean'.\nprobe.ts(7,7): error TS2322: Type 'number' is not assignable to type 'boolean'.\n",
+   "ran_at": "2026-12-16T00:05"
+  }
+ ],
+ "claims": [
+  {
+   "line": 2,
+   "claim": "On a union type, TypeScript only allows operations valid for every member, so toUpperCase on string | number is rejected.",
+   "source": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+   "quote": "TypeScript will only allow an operation if it is valid for every member of the union."
+  },
+  {
+   "line": 3,
+   "claim": "The fix is to narrow the union with an ordinary JavaScript check.",
+   "source": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+   "quote": "The solution is to narrow the union with code, the same as you would in JavaScript without type annotations."
+  },
+  {
+   "line": 3,
+   "claim": "Checking the value returned by typeof is a type guard; inside the guarded branch the type is narrowed.",
+   "source": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+   "quote": "In TypeScript, checking against the value returned by typeof is a type guard."
+  },
+  {
+   "line": 4,
+   "claim": "TypeScript follows the possible execution paths to find the most specific type at each position.",
+   "source": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+   "quote": "TypeScript follows possible paths of execution that our programs can take to analyze the most specific possible type of a value at a given position."
+  },
+  {
+   "line": 4,
+   "claim": "Refining a declared type to a more specific one at type guards is called narrowing.",
+   "source": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+   "quote": "the process of refining types to more specific types than declared is called narrowing"
+  },
+  {
+   "line": 7,
+   "claim": "After an if block that returns for one type, TypeScript removes that type for the rest of the function.",
+   "source": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+   "quote": "As a result, it was able to remove number from the type of padding"
+  },
+  {
+   "line": 8,
+   "claim": "This reachability-based analysis is control flow analysis; a variable can have a different type at each point.",
+   "source": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+   "quote": "This analysis of code based on reachability is called control flow analysis"
+  },
+  {
+   "line": 8,
+   "claim": "A variable can be observed to have a different type at each point.",
+   "source": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+   "quote": "that variable can be observed to have a different type at each point."
+  },
+  {
+   "line": 10,
+   "claim": "No type is assignable to never except never itself.",
+   "source": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+   "quote": "no type is assignable to never (except never itself)."
+  },
+  {
+   "line": 11,
+   "claim": "Assigning the value to never in the default case gives exhaustiveness checking: a new union member causes an error.",
+   "source": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+   "quote": "Adding a new member to the Shape union, will cause a TypeScript error:"
+  }
+ ],
+ "scenes": {
+  "show": {
+   "kind": "code",
+   "lang": "typescript",
+   "title": "pad.ts",
+   "source": "function show(x: string | number) {\n  x.toUpperCase();\n  if (typeof x === \"string\") {\n    return x.toUpperCase();\n  }\n  return x.toFixed(2);\n}"
+  },
+  "err": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "probe": {
+   "kind": "code",
+   "lang": "typescript",
+   "title": "probe.ts",
+   "source": "function show(x: string | number) {\n  let a: boolean = x;\n  if (typeof x === \"string\") {\n    let b: boolean = x;\n    return x.toUpperCase();\n  }\n  let c: boolean = x;\n  return x.toFixed(2);\n}"
+  },
+  "perr": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "shape": {
+   "kind": "code",
+   "lang": "typescript",
+   "title": "pad.ts",
+   "source": "type Shape =\n  | { kind: \"circle\"; r: number }\n  | { kind: \"square\"; side: number }\n  | { kind: \"triangle\"; base: number; h: number };\n\nfunction area(s: Shape) {\n  switch (s.kind) {\n    case \"circle\": return Math.PI * s.r ** 2;\n    case \"square\": return s.side ** 2;\n    default:\n      const done: never = s;\n      return done;\n  }\n}"
+  },
+  "serr": {
+   "kind": "terminal",
+   "prompt": "$ "
+  }
+ },
+ "lines": [
+  {
+   "text": "This variable has three different types, and I never changed it.",
+   "scene": "show",
+   "do": [
+    "title: One *variable* @word=This",
+    "mark: L1:x @word=variable",
+    "badge: 3 types, 0 assignments @word=never"
+   ],
+   "delivery": "punch",
+   "sfx": "pop"
+  },
+  {
+   "text": "It's declared as a string or a number. Call toUpperCase, and TypeScript refuses.",
+   "scene": "show",
+   "do": [
+    "mark: L1:string @word=string",
+    "highlight: L2 @word=toUpperCase,",
+    "badge: compile error @word=refuses."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Because a number has no toUpperCase, and x might be a number.",
+   "scene": "err",
+   "do": [
+    "type: npx tsc --noEmit --strict pad.ts @word=Because",
+    "label: Property 'toUpperCase' does not exist on type 'number'. @word=toUpperCase,",
+    "badge: TypeScript 7.0.2 @word=might"
+   ],
+   "delivery": "normal",
+   "sfx": "error"
+  },
+  {
+   "text": "Wrap it in typeof x equals string, and the same call compiles.",
+   "scene": "show",
+   "do": [
+    "title: Type *guard* @word=Wrap",
+    "highlight: L3 @word=typeof",
+    "highlight: L4 @word=compiles."
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "TypeScript follows each path your code can take. Checks like this narrow the type.",
+   "scene": "show",
+   "do": [
+    "row: string|number -> string @word=follows",
+    "highlight: L3 @word=Checks",
+    "label: narrowing @word=narrow"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Here's proof: assign x to a boolean on three lines.",
+   "scene": "probe",
+   "do": [
+    "title: The *proof* @word=proof:",
+    "highlight: L2 @word=boolean",
+    "highlight: L4 @word=three",
+    "highlight: L7 @word=lines."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Before the check: string or number. Inside it: just string.",
+   "scene": "perr",
+   "do": [
+    "type: npx tsc --noEmit --strict probe.ts @word=Before",
+    "label: probe.ts(2,7): error TS2322: Type 'string | number' is not assignable to type 'boolean'. @word=string",
+    "label: probe.ts(4,9): error TS2322: Type 'string' is not assignable to type 'boolean'. @word=Inside"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "And after the if returns, TypeScript removes string. Now x is a number.",
+   "scene": "perr",
+   "do": [
+    "label: probe.ts(7,7): error TS2322: Type 'number' is not assignable to type 'boolean'. @word=after",
+    "badge: string removed @word=removes",
+    "badge: x: number @word=Now"
+   ],
+   "delivery": "punch",
+   "sfx": "ding"
+  },
+  {
+   "text": "That's control flow analysis: each line gets the type that can reach it.",
+   "scene": "show",
+   "do": [
+    "title: Control *flow* @word=control",
+    "highlight: L4 @word=each",
+    "highlight: L6 @word=reach",
+    "label: line 4: string, line 6: number @word=type"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "With a never default, it catches forgotten cases. This switch handles circles and squares.",
+   "scene": "shape",
+   "do": [
+    "title: Missing *cases* @word=catches",
+    "highlight: L7 @word=switch",
+    "highlight: L8 @word=circles",
+    "highlight: L9 @word=squares."
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "The default case assigns the shape to never, a type nothing else fits.",
+   "scene": "shape",
+   "do": [
+    "highlight: L10 @word=default",
+    "mark: L11:never @word=never,",
+    "label: only never is assignable to never @word=nothing"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Say the union also has a triangle nobody handled, and that line errors.",
+   "scene": "serr",
+   "do": [
+    "type: npx tsc --noEmit --strict pad.ts @word=Say",
+    "label: error TS2322: Type '{ kind: \"triangle\"; base: number; h: number; }' @word=triangle",
+    "label: is not assignable to type 'never'. @word=errors."
+   ],
+   "delivery": "punch",
+   "sfx": "error"
+  },
+  {
+   "text": "The declared type stays put, but TypeScript tracks a narrower type at each point.",
+   "scene": "show",
+   "do": [
+    "title: Narrowing @word=declared",
+    "highlight: L1 @word=stays",
+    "highlight: L3 @word=tracks",
+    "badge: declared: string | number @word=point."
+   ],
+   "delivery": "punch",
+   "sfx": "ding"
+  }
+ ]
+}
