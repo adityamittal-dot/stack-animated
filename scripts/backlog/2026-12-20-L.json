@@ -1,0 +1,1366 @@
+{
+ "id": "2026-12-20-L",
+ "format": "long",
+ "title": "How Does Raft Keep Nodes Agreeing When Leaders Die?",
+ "topic": "Raft consensus: how a 5-node replicated key-value store (like etcd) agrees on one log order when the leader dies or is partitioned: randomized election timeouts, majority votes, monotonically increasing terms, the election restriction (up-to-date log check), and why a stale leader cannot commit",
+ "playlist": "System Design",
+ "music_mood": "focus",
+ "thumbnail": {
+  "text": "When Leaders Die"
+ },
+ "description": "What a five-server key-value store does when its leader goes silent, following the Raft paper (Ongaro and Ousterhout, sections 5.1 to 5.4): heartbeats and election timeouts, terms that only increase, RequestVote and majority votes, randomized timeouts that resolve split votes, the election restriction that keeps committed entries on every new leader, and what happens when a partitioned stale leader comes back.",
+ "tags": [
+  "raft consensus explained",
+  "how raft works",
+  "raft leader election",
+  "distributed consensus",
+  "replicated log",
+  "etcd raft",
+  "election timeout",
+  "raft terms",
+  "split brain",
+  "stale leader",
+  "system design",
+  "distributed systems"
+ ],
+ "hashtags": [
+  "#raft",
+  "#distributedsystems",
+  "#systemdesign"
+ ],
+ "chapters": [
+  {
+   "line": 0,
+   "title": "Five Servers, One Silent Leader"
+  },
+  {
+   "line": 7,
+   "title": "One Log, One Leader"
+  },
+  {
+   "line": 17,
+   "title": "Heartbeats, Timeouts and Terms"
+  },
+  {
+   "line": 25,
+   "title": "Split Votes and Majorities"
+  },
+  {
+   "line": 36,
+   "title": "The Election Restriction"
+  },
+  {
+   "line": 46,
+   "title": "The Stale Leader"
+  },
+  {
+   "line": 60,
+   "title": "Recap"
+  }
+ ],
+ "sources": [
+  "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+  "https://raft.github.io/raft.pdf",
+  "https://raft.github.io/",
+  "https://etcd.io/docs/latest/learning/glossary/"
+ ],
+ "claims": [
+  {
+   "line": 0,
+   "claim": "The leader handles all client requests, and a follower redirects clients to the leader.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "The leader handles all client requests (if a client contacts a follower, the follower redirects it to the leader)."
+  },
+  {
+   "line": 1,
+   "claim": "Clients see one reliable state machine, even when a minority of servers fail.",
+   "source": "https://raft.github.io/",
+   "quote": "It will appear to clients that they are interacting with a single, reliable state machine, even if a minority of the servers in the cluster fail."
+  },
+  {
+   "line": 2,
+   "claim": "Clients see one reliable state machine, even when a minority of servers fail.",
+   "source": "https://raft.github.io/",
+   "quote": "It will appear to clients that they are interacting with a single, reliable state machine, even if a minority of the servers in the cluster fail."
+  },
+  {
+   "line": 3,
+   "claim": "etcd holds elections among its members as part of the raft consensus protocol.",
+   "source": "https://etcd.io/docs/latest/learning/glossary/",
+   "quote": "The etcd cluster holds elections among its members to choose a leader as part of the raft consensus protocol."
+  },
+  {
+   "line": 3,
+   "claim": "Consensus means multiple servers agreeing on values.",
+   "source": "https://raft.github.io/",
+   "quote": "Consensus involves multiple servers agreeing on values."
+  },
+  {
+   "line": 4,
+   "claim": "Raft is designed to be easy to understand and equivalent to Paxos in fault tolerance and performance.",
+   "source": "https://raft.github.io/",
+   "quote": "Raft is a consensus algorithm that is designed to be easy to understand. It's equivalent to Paxos in fault-tolerance and performance."
+  },
+  {
+   "line": 5,
+   "claim": "Raft uses randomized election timeouts so split votes are rare and resolved quickly.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "Raft uses randomized election timeouts to ensure that split votes are rare and that they are resolved quickly."
+  },
+  {
+   "line": 5,
+   "claim": "Each server stores a current term number that increases monotonically.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "Each server stores a current term number, which increases monotonically over time."
+  },
+  {
+   "line": 5,
+   "claim": "The election restriction ensures the leader for a term contains all entries committed in previous terms.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "The restriction ensures that the leader for any given term contains all of the entries committed in previous terms"
+  },
+  {
+   "line": 7,
+   "claim": "Each server has a state machine and a log.",
+   "source": "https://raft.github.io/",
+   "quote": "Each server has a state machine and a log."
+  },
+  {
+   "line": 7,
+   "claim": "The log includes commands like set x to 3.",
+   "source": "https://raft.github.io/",
+   "quote": "In our hash table example, the log would include commands like set x to 3"
+  },
+  {
+   "line": 8,
+   "claim": "Every state machine processes the same series of commands and reaches the same states.",
+   "source": "https://raft.github.io/",
+   "quote": "each state machine processes the same series of commands and thus produces the same series of results and arrives at the same series of states."
+  },
+  {
+   "line": 9,
+   "claim": "Each server is in one of three states: leader, follower or candidate.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "each server is in one of three states: leader, follower, or candidate."
+  },
+  {
+   "line": 10,
+   "claim": "Normally there is exactly one leader; followers are passive and only respond to leaders and candidates.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "In normal operation there is exactly one leader and all of the other servers are followers. Followers are passive: they issue no requests on their own but simply respond to requests from leaders and candidates."
+  },
+  {
+   "line": 11,
+   "claim": "The leader handles all client requests, and a follower redirects clients to the leader.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "The leader handles all client requests (if a client contacts a follower, the follower redirects it to the leader)."
+  },
+  {
+   "line": 12,
+   "claim": "The leader appends the command to its log and issues AppendEntries RPCs in parallel to the other servers.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "The leader appends the command to its log as a new entry, then issues AppendEntries RPCs in parallel to each of the other servers to replicate the entry."
+  },
+  {
+   "line": 13,
+   "claim": "An entry is committed once the leader has replicated it on a majority of the servers.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "A log entry is committed once the leader that created the entry has replicated it on a majority of the servers"
+  },
+  {
+   "line": 13,
+   "claim": "Once the entry is safely replicated the leader applies it and returns the result to the client.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "the leader applies the entry to its state machine and returns the result of that execution to the client."
+  },
+  {
+   "line": 14,
+   "claim": "The leader retries AppendEntries indefinitely, even after responding to the client, until all followers store all entries.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "the leader retries AppendEntries RPCs indefinitely (even after it has responded to the client) until all followers eventually store all log entries."
+  },
+  {
+   "line": 15,
+   "claim": "A cluster of 5 servers can continue to operate even if 2 servers fail.",
+   "source": "https://raft.github.io/",
+   "quote": "a cluster of 5 servers can continue to operate even if 2 servers fail."
+  },
+  {
+   "line": 15,
+   "claim": "Consensus algorithms make progress when any majority of servers is available.",
+   "source": "https://raft.github.io/",
+   "quote": "Typical consensus algorithms make progress when any majority of their servers is available"
+  },
+  {
+   "line": 16,
+   "claim": "Committed entries are durable and will eventually be executed by all available state machines.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "Raft guarantees that committed entries are durable and will eventually be executed by all of the available state machines."
+  },
+  {
+   "line": 17,
+   "claim": "Leaders send periodic heartbeats, AppendEntries RPCs with no log entries, to maintain authority.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "Leaders send periodic heartbeats (AppendEntries RPCs that carry no log entries) to all followers in order to maintain their authority."
+  },
+  {
+   "line": 18,
+   "claim": "A follower that receives nothing for the election timeout assumes no viable leader and begins an election.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "If a follower receives no communication over a period of time called the election timeout, then it assumes there is no viable leader and begins an election to choose a new leader."
+  },
+  {
+   "line": 19,
+   "claim": "To begin an election a follower increments its term, becomes candidate, votes for itself and sends RequestVote.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "To begin an election, a follower increments its current term and transitions to candidate state. It then votes for itself and issues RequestVote RPCs in parallel to each of the other servers in the cluster."
+  },
+  {
+   "line": 20,
+   "claim": "A candidate continues until it wins, another server becomes leader, or a period passes with no winner.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "another server establishes itself as leader"
+  },
+  {
+   "line": 20,
+   "claim": "A candidate also stops when a period of time goes by with no winner.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "a period of time goes by with no winner"
+  },
+  {
+   "line": 21,
+   "claim": "Terms are numbered with consecutive integers and each begins with an election.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "Terms are numbered with consecutive integers. Each term begins with an election"
+  },
+  {
+   "line": 22,
+   "claim": "To begin an election a follower increments its term, becomes candidate, votes for itself and sends RequestVote.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "To begin an election, a follower increments its current term and transitions to candidate state. It then votes for itself and issues RequestVote RPCs in parallel to each of the other servers in the cluster."
+  },
+  {
+   "line": 23,
+   "claim": "Servers exchange current terms in every communication and adopt the larger value.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "Current terms are exchanged whenever servers communicate; if one server's current term is smaller than the other's, then it updates its current term to the larger value."
+  },
+  {
+   "line": 24,
+   "claim": "Each server stores a current term number that increases monotonically.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "Each server stores a current term number, which increases monotonically over time."
+  },
+  {
+   "line": 24,
+   "claim": "Terms act as a logical clock and let servers detect stale leaders.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "they allow servers to detect obsolete information such as stale leaders."
+  },
+  {
+   "line": 25,
+   "claim": "Many followers becoming candidates at once can split the votes so nobody has a majority.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "if many followers become candidates at the same time, votes could be split so that no candidate obtains a majority."
+  },
+  {
+   "line": 26,
+   "claim": "A split vote ends the term with no leader.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "In this case the term will end with no leader"
+  },
+  {
+   "line": 26,
+   "claim": "Without extra measures split votes could repeat indefinitely.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "However, without extra measures split votes could repeat indefinitely."
+  },
+  {
+   "line": 27,
+   "claim": "Raft uses randomized election timeouts so split votes are rare and resolved quickly.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "Raft uses randomized election timeouts to ensure that split votes are rare and that they are resolved quickly."
+  },
+  {
+   "line": 27,
+   "claim": "Election timeouts are chosen randomly from a fixed interval, for example 150-300 ms.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "election timeouts are chosen randomly from a fixed interval (e.g., 150–300ms)."
+  },
+  {
+   "line": 28,
+   "claim": "The spread means usually one server times out, wins and sends heartbeats before others time out.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "This spreads out the servers so that in most cases only a single server will time out; it wins the election and sends heartbeats before any other servers time out."
+  },
+  {
+   "line": 29,
+   "claim": "The spread means usually one server times out, wins and sends heartbeats before others time out.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "This spreads out the servers so that in most cases only a single server will time out; it wins the election and sends heartbeats before any other servers time out."
+  },
+  {
+   "line": 29,
+   "claim": "Each candidate restarts its randomized timeout at the start of an election, reducing repeat split votes.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "Each candidate restarts its randomized election timeout at the start of an election, and it waits for that timeout to elapse before starting the next election; this reduces the likelihood of another split vote in the new election."
+  },
+  {
+   "line": 30,
+   "claim": "The authors first planned a ranking system, found subtle availability issues, and concluded the randomized retry approach is more understandable.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "We found that this approach created subtle issues around availability"
+  },
+  {
+   "line": 30,
+   "claim": "They concluded randomized retry is more obvious and understandable.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "Eventually we concluded that the randomized retry approach is more obvious and understandable."
+  },
+  {
+   "line": 31,
+   "claim": "To begin an election a follower increments its term, becomes candidate, votes for itself and sends RequestVote.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "To begin an election, a follower increments its current term and transitions to candidate state. It then votes for itself and issues RequestVote RPCs in parallel to each of the other servers in the cluster."
+  },
+  {
+   "line": 32,
+   "claim": "Each server votes for at most one candidate per term, first-come-first-served.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "Each server will vote for at most one candidate in a given term, on a first-come-first-served basis"
+  },
+  {
+   "line": 33,
+   "claim": "A candidate wins with votes from a majority of the full cluster for the same term.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "A candidate wins an election if it receives votes from a majority of the servers in the full cluster for the same term."
+  },
+  {
+   "line": 34,
+   "claim": "The majority rule ensures at most one candidate can win a given term.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "The majority rule ensures that at most one candidate can win the election for a particular term"
+  },
+  {
+   "line": 35,
+   "claim": "A winner becomes leader and sends heartbeats to establish authority and prevent new elections.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "Once a candidate wins an election, it becomes leader. It then sends heartbeat messages to all of the other servers to establish its authority and prevent new elections."
+  },
+  {
+   "line": 36,
+   "claim": "A server unavailable while entries commit could later be elected and overwrite them.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "a follower might be unavailable while the leader commits several log entries, then it could be elected leader and overwrite these entries with new ones"
+  },
+  {
+   "line": 37,
+   "claim": "The result would be different state machines executing different command sequences.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "as a result, different state machines might execute different command sequences."
+  },
+  {
+   "line": 38,
+   "claim": "A voter denies its vote if its own log is more up-to-date than the candidate's.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "the voter denies its vote if its own log is more up-to-date than that of the candidate."
+  },
+  {
+   "line": 39,
+   "claim": "Up-to-date is decided by comparing index and term of the last entries.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "Raft determines which of two logs is more up-to-date by comparing the index and term of the last entries in the logs."
+  },
+  {
+   "line": 40,
+   "claim": "Different last terms: later term wins; same last term: longer log wins.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "If the logs have last entries with different terms, then the log with the later term is more up-to-date. If the logs end with the same term, then whichever log is longer is more up-to-date."
+  },
+  {
+   "line": 41,
+   "claim": "Different last terms: later term wins; same last term: longer log wins.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "If the logs have last entries with different terms, then the log with the later term is more up-to-date. If the logs end with the same term, then whichever log is longer is more up-to-date."
+  },
+  {
+   "line": 42,
+   "claim": "A candidate needs a majority, so every committed entry is on at least one server in that majority.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "A candidate must contact a majority of the cluster in order to be elected, which means that every committed entry must be present in at least one of those servers."
+  },
+  {
+   "line": 43,
+   "claim": "A candidate at least as up-to-date as the others in that majority holds all committed entries.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "If the candidate's log is at least as up-to-date as any other log in that majority (where \"up-to-date\" is defined precisely below), then it will hold all the committed entries."
+  },
+  {
+   "line": 44,
+   "claim": "The election restriction ensures the leader for a term contains all entries committed in previous terms.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "The restriction ensures that the leader for any given term contains all of the entries committed in previous terms"
+  },
+  {
+   "line": 45,
+   "claim": "Entries only flow from leaders to followers and leaders never overwrite their log entries.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "log entries only flow in one direction, from leaders to followers, and leaders never overwrite existing entries in their logs."
+  },
+  {
+   "line": 46,
+   "claim": "Terms act as a logical clock and let servers detect stale leaders.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "they allow servers to detect obsolete information such as stale leaders."
+  },
+  {
+   "line": 46,
+   "claim": "A server may not observe an election or entire terms, so an old leader can keep believing it leads.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "in some situations a server may not observe an election or even entire terms."
+  },
+  {
+   "line": 48,
+   "claim": "An entry is committed once the leader has replicated it on a majority of the servers.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "A log entry is committed once the leader that created the entry has replicated it on a majority of the servers"
+  },
+  {
+   "line": 48,
+   "claim": "Once the entry is safely replicated the leader applies it and returns the result to the client.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "the leader applies the entry to its state machine and returns the result of that execution to the client."
+  },
+  {
+   "line": 49,
+   "claim": "Raft can accept, replicate and apply new entries while a majority of servers are up.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "Raft can accept, replicate, and apply new log entries as long as a majority of the servers are up"
+  },
+  {
+   "line": 51,
+   "claim": "A server receiving a request with a stale term number rejects it.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "If a server receives a request with a stale term number, it rejects the request."
+  },
+  {
+   "line": 52,
+   "claim": "A leader that discovers its term is out of date immediately reverts to follower state.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "If a candidate or leader discovers that its term is out of date, it immediately reverts to follower state."
+  },
+  {
+   "line": 53,
+   "claim": "A follower may be missing entries, have extra entries, or both.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "A follower may be missing entries that are present on the leader, it may have extra entries that are not present on the leader, or both."
+  },
+  {
+   "line": 54,
+   "claim": "The leader includes the index and term of the preceding entry; a follower without it refuses the new entries.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "the leader includes the index and term of the entry in its log that immediately precedes the new entries. If the follower does not find an entry in its log with the same index and term, then it refuses the new entries."
+  },
+  {
+   "line": 55,
+   "claim": "After a rejection the leader decrements nextIndex and retries until the logs match.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "After a rejection, the leader decrements nextIndex and retries the AppendEntries RPC. Eventually nextIndex will reach a point where the leader and follower logs match."
+  },
+  {
+   "line": 56,
+   "claim": "Conflicting entries in follower logs are overwritten with entries from the leader's log.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "conflicting entries in follower logs will be overwritten with entries from the leader's log"
+  },
+  {
+   "line": 57,
+   "claim": "An entry is committed once the leader has replicated it on a majority of the servers.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "A log entry is committed once the leader that created the entry has replicated it on a majority of the servers"
+  },
+  {
+   "line": 57,
+   "claim": "Once the entry is safely replicated the leader applies it and returns the result to the client.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "the leader applies the entry to its state machine and returns the result of that execution to the client."
+  },
+  {
+   "line": 58,
+   "claim": "Raft never commits older-term entries by counting replicas; only current-term entries, which commit earlier ones indirectly.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "Raft never commits log entries from previous terms by counting replicas. Only log entries from the leader's current term are committed by counting replicas; once an entry from the current term has been committed in this way, then all prior entries are committed indirectly"
+  },
+  {
+   "line": 59,
+   "claim": "Raft never commits older-term entries by counting replicas; only current-term entries, which commit earlier ones indirectly.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "Raft never commits log entries from previous terms by counting replicas. Only log entries from the leader's current term are committed by counting replicas; once an entry from the current term has been committed in this way, then all prior entries are committed indirectly"
+  },
+  {
+   "line": 61,
+   "claim": "Randomized timeouts keep split votes rare and quickly resolved.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "Raft uses randomized election timeouts to ensure that split votes are rare and that they are resolved quickly."
+  },
+  {
+   "line": 62,
+   "claim": "Majority rule allows at most one winner per term.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "The majority rule ensures that at most one candidate can win the election for a particular term"
+  },
+  {
+   "line": 63,
+   "claim": "Servers reject requests with a stale term number.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "If a server receives a request with a stale term number, it rejects the request."
+  },
+  {
+   "line": 64,
+   "claim": "The leader for any term contains all entries committed in previous terms.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "The restriction ensures that the leader for any given term contains all of the entries committed in previous terms"
+  },
+  {
+   "line": 66,
+   "claim": "The leader for any term contains all entries committed in previous terms.",
+   "source": "https://github.com/Uyouii/Reading/blob/master/%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F/Raft/In%20Search%20of%20an%20Understandable%20Consensus%20Algorithm%20%28Extended%20Version%29.md",
+   "quote": "The restriction ensures that the leader for any given term contains all of the entries committed in previous terms"
+  }
+ ],
+ "scenes": {
+  "hook": {
+   "kind": "network",
+   "nodes": [
+    "s1",
+    "s2",
+    "s3",
+    "s4",
+    "s5"
+   ],
+   "show_all": true,
+   "labels": {
+    "s1": "S1 leader",
+    "s2": "S2",
+    "s3": "S3",
+    "s4": "S4",
+    "s5": "S5"
+   }
+  },
+  "log": {
+   "kind": "code",
+   "lang": "text",
+   "title": "An example log",
+   "source": "# an example log\nindex  term  command\n1      1     set x 3\n2      1     set y 7\n3      2     set x 4"
+  },
+  "roles": {
+   "kind": "steps",
+   "title": "Server states"
+  },
+  "commit": {
+   "kind": "sequence",
+   "actors": [
+    "client",
+    "s1",
+    "s2",
+    "s3"
+   ],
+   "labels": {
+    "client": "client",
+    "s1": "S1 leader",
+    "s2": "S2",
+    "s3": "S3"
+   }
+  },
+  "hb": {
+   "kind": "network",
+   "nodes": [
+    "s1",
+    "s2",
+    "s3",
+    "s4",
+    "s5"
+   ],
+   "show_all": true,
+   "labels": {
+    "s1": "S1 leader",
+    "s2": "S2",
+    "s3": "S3",
+    "s4": "S4",
+    "s5": "S5"
+   }
+  },
+  "elect": {
+   "kind": "steps",
+   "title": "An election"
+  },
+  "terms": {
+   "kind": "table",
+   "title": "Terms in the example",
+   "columns": [
+    "Server",
+    "Term",
+    "Role"
+   ]
+  },
+  "split": {
+   "kind": "network",
+   "nodes": [
+    "s2",
+    "s3",
+    "s4",
+    "s5"
+   ],
+   "show_all": true,
+   "labels": {
+    "s2": "S2",
+    "s3": "S3",
+    "s4": "S4",
+    "s5": "S5"
+   }
+  },
+  "rand": {
+   "kind": "steps",
+   "title": "Randomized timeouts"
+  },
+  "votes": {
+   "kind": "sequence",
+   "actors": [
+    "s3",
+    "s2",
+    "s4",
+    "s5"
+   ],
+   "labels": {
+    "s3": "S3 candidate",
+    "s2": "S2",
+    "s4": "S4",
+    "s5": "S5"
+   }
+  },
+  "danger": {
+   "kind": "steps",
+   "title": "What could go wrong"
+  },
+  "rtable": {
+   "kind": "table",
+   "title": "Whose log is more up-to-date?",
+   "columns": [
+    "Server",
+    "Last term",
+    "Last index"
+   ]
+  },
+  "why": {
+   "kind": "steps",
+   "title": "Why the rule works"
+  },
+  "partition": {
+   "kind": "network",
+   "nodes": [
+    "s1",
+    "s2",
+    "s3",
+    "s4",
+    "s5"
+   ],
+   "show_all": true,
+   "labels": {
+    "s1": "S1 cut off",
+    "s2": "S2",
+    "s3": "S3 leader",
+    "s4": "S4",
+    "s5": "S5"
+   }
+  },
+  "heal": {
+   "kind": "sequence",
+   "actors": [
+    "s1",
+    "s3"
+   ],
+   "labels": {
+    "s1": "S1 old leader",
+    "s3": "S3 leader"
+   }
+  },
+  "oldrule": {
+   "kind": "steps",
+   "title": "Committing old entries"
+  },
+  "recap_title": {
+   "kind": "title",
+   "text": "Four Rules, One Log",
+   "sub": "timeouts, majorities, terms, one restriction"
+  },
+  "recap": {
+   "kind": "table",
+   "title": "What each rule blocks",
+   "columns": [
+    "Rule",
+    "Blocks"
+   ]
+  },
+  "end": {
+   "kind": "network",
+   "nodes": [
+    "s1",
+    "s2",
+    "s3",
+    "s4",
+    "s5"
+   ],
+   "show_all": true,
+   "labels": {
+    "s1": "S1 gone",
+    "s2": "S2",
+    "s3": "S3 leader",
+    "s4": "S4",
+    "s5": "S5"
+   }
+  }
+ },
+ "lines": [
+  {
+   "text": "Your key-value store runs on five servers, and the one that accepts every write just went silent.",
+   "scene": "hook",
+   "do": [
+    "title: *Five* servers, one leader",
+    "strike: s1 @word=silent",
+    "badge: S1 stopped answering @word=went"
+   ],
+   "delivery": "punch",
+   "sfx": "tick@0.5"
+  },
+  {
+   "text": "The other four are healthy, and a client is still waiting to hear whether its last write survived.",
+   "scene": "hook",
+   "do": [
+    "focus: s2 s3 s4 s5 @word=four",
+    "label: s2 waiting for a leader @word=waiting"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Whatever those four do next must not lose a confirmed write, and must never let two servers disagree about the order.",
+   "scene": "hook",
+   "do": [
+    "focus: all @word=Whatever",
+    "badge: confirmed writes survive @word=confirmed"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That problem is called consensus, and etcd uses Raft to solve it.",
+   "scene": "hook",
+   "do": [
+    "title: Consensus with *Raft* @word=consensus",
+    "focus: s3 @word=etcd"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Raft was designed to be easy to understand, and it matches Paxos in fault tolerance and performance.",
+   "scene": "hook",
+   "do": [
+    "badge: built to be understandable @word=understand"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "Raft's answer has four parts: randomized timeouts, majority votes, terms that only increase, and one extra rule about who may lead.",
+   "scene": "hook",
+   "do": [
+    "row: timeouts -> votes -> terms -> one rule @word=parts",
+    "focus: s2 @word=randomized",
+    "focus: s3 @word=majority",
+    "focus: s4 @word=terms",
+    "focus: s5 @word=lead"
+   ],
+   "delivery": "reveal",
+   "sfx": "ding"
+  },
+  {
+   "text": "We will follow one dead leader through all four.",
+   "scene": "hook",
+   "do": [
+    "focus: s1 @word=dead"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "First, what the servers protect: each keeps a log, an ordered list of commands like set x to 3.",
+   "scene": "log",
+   "do": [
+    "title: Every server keeps a *log* @word=First",
+    "highlight: L2-L5 @word=ordered"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "If every server applies the same commands in the same order, every server ends up in the same state.",
+   "scene": "log",
+   "do": [
+    "highlight: L3-L5 @word=same",
+    "badge: same commands, same order @word=order"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "At any moment a server is a leader, a follower, or a candidate.",
+   "scene": "roles",
+   "do": [
+    "title: Three *states* @word=moment",
+    "step: leader @word=leader",
+    "step: follower @word=follower",
+    "step: candidate @word=candidate"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Normally there is exactly one leader, and followers are passive: they only respond to leaders and candidates.",
+   "scene": "roles",
+   "do": [
+    "highlight: step1 @word=exactly",
+    "label: followers only respond @word=passive"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "If a client contacts a follower, the follower redirects it to the leader.",
+   "scene": "roles",
+   "do": [
+    "highlight: step2 @word=follower",
+    "label: clients are redirected to the leader @word=redirects"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "The leader takes every client write, appends it to its own log, and sends it to the followers in parallel.",
+   "scene": "commit",
+   "do": [
+    "title: How a write is *committed* @word=leader",
+    "arrow: client -> s1 label=set x 3 @word=takes",
+    "arrow: s1 -> s2 label=AppendEntries @word=sends",
+    "arrow: s1 -> s3 label=AppendEntries @word=parallel"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Once the entry sits on a majority of the servers, the leader treats it as committed and answers the client.",
+   "scene": "commit",
+   "do": [
+    "arrow: s2 -> s1 label=success @word=sits",
+    "arrow: s1 -> client label=result @word=answers",
+    "focus: s1 @word=leader"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Slow or unreachable followers do not block that answer, because the leader keeps retrying AppendEntries until every follower stores the entries.",
+   "scene": "commit",
+   "do": [
+    "focus: s3 @word=followers",
+    "mark: AppendEntries @word=retrying"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "With five servers a majority is three, so the cluster keeps working even when two servers are down.",
+   "scene": "commit",
+   "do": [
+    "badge: 3 of 5 servers @word=three",
+    "focus: s1 s2 s3 @word=keeps"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "And committed means durable: Raft guarantees those entries will eventually run on every available state machine.",
+   "scene": "commit",
+   "do": [
+    "badge: committed = durable @word=durable",
+    "focus: all @word=eventually"
+   ],
+   "delivery": "punch",
+   "sfx": "pop"
+  },
+  {
+   "text": "When nothing is being written, the leader still sends heartbeats: AppendEntries messages that carry no log entries.",
+   "scene": "hb",
+   "do": [
+    "title: *Heartbeats* and timeouts @word=nothing",
+    "packet: s1 -> s2 label=heartbeat @word=heartbeats",
+    "packet: s1 -> s3 label=heartbeat @word=carry"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A follower that hears nothing for a while, a period called the election timeout, decides there is no viable leader.",
+   "scene": "hb",
+   "do": [
+    "strike: s1 @word=nothing",
+    "focus: s2 s3 s4 s5 @word=follower",
+    "label: s3 election timeout runs out @word=timeout"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So it adds one to its current term and becomes a candidate. It votes for itself, then sends RequestVote messages to every other server.",
+   "scene": "elect",
+   "do": [
+    "title: Starting an *election* @word=adds",
+    "step: add 1 to the current term @word=adds",
+    "step: become a candidate @word=becomes",
+    "step: vote for itself @word=itself",
+    "step: send RequestVote to the rest @word=sends"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.4"
+  },
+  {
+   "text": "It stays a candidate until one of three things happens: it wins, someone else becomes leader, or time passes with no winner.",
+   "scene": "elect",
+   "do": [
+    "clear: stage @word=stays",
+    "step: it wins @word=wins",
+    "step: another server leads @word=else",
+    "step: no winner yet @word=passes"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Time in Raft is cut into terms, numbered with consecutive integers, and every term begins with an election.",
+   "scene": "terms",
+   "do": [
+    "title: Terms count *upward* @word=terms",
+    "row: S1 | 3 | silent leader @word=Time"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Say S1 led term 3. The first server to notice, S3, starts term 4.",
+   "scene": "terms",
+   "do": [
+    "highlight: row1 @word=S1",
+    "row: S3 | 4 | candidate @word=notice"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Servers pass their current term along in every message, and a server that sees a larger number adopts it.",
+   "scene": "terms",
+   "do": [
+    "highlight: row2 @word=Servers",
+    "row: S2 | 4 | adopted from S3 @word=adopts",
+    "highlight: row3 @word=larger"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Because that number only goes up, it works as a logical clock, and an old term gives away a stale leader.",
+   "scene": "terms",
+   "do": [
+    "highlight: row1 @word=old",
+    "badge: higher term wins @word=goes"
+   ],
+   "delivery": "reveal",
+   "sfx": "ding"
+  },
+  {
+   "text": "Here is the danger: if every follower times out at once, each becomes a candidate and votes for itself.",
+   "scene": "split",
+   "do": [
+    "title: Split *votes* @word=danger",
+    "focus: s2 s3 s4 s5 @word=every",
+    "packet: s2 -> s3 label=vote for me @word=candidate"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Nobody reaches a majority, the term ends with no leader, and without extra measures this could repeat indefinitely.",
+   "scene": "split",
+   "do": [
+    "badge: no majority @word=majority",
+    "label: s4 one vote each, no winner @word=ends"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Raft's fix is small: every server picks its election timeout at random from a fixed interval.",
+   "scene": "rand",
+   "do": [
+    "title: Random *timeouts* @word=fix",
+    "step: pick a timeout at random @word=random",
+    "step: from a fixed interval @word=interval"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "The paper's example is 150 to 300 milliseconds, which spreads the servers out so that in most cases only one times out first.",
+   "scene": "rand",
+   "do": [
+    "step: for example 150 to 300 ms @word=150",
+    "highlight: step3 @word=spreads",
+    "step: usually one server times out first @word=first"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That server wins and sends heartbeats before anyone else's timer runs out. If a vote does split, each candidate restarts a fresh random timeout.",
+   "scene": "rand",
+   "do": [
+    "clear: stage @word=That",
+    "step: it wins before the others time out @word=wins",
+    "step: after a split vote, timers restart @word=restarts"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The authors first tried ranking the candidates, found it created subtle availability problems, and settled on randomized retries as the more understandable choice.",
+   "scene": "rand",
+   "do": [
+    "step: ranking candidates was tried first @word=ranking",
+    "step: randomized retry is easier to understand @word=understandable"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "In our cluster, S3's timer runs out first, so S3 starts term 4 and sends RequestVote to the others.",
+   "scene": "votes",
+   "do": [
+    "title: Winning *term 4* @word=cluster",
+    "arrow: s3 -> s2 label=RequestVote @word=starts",
+    "arrow: s3 -> s4 label=RequestVote @word=RequestVote",
+    "arrow: s3 -> s5 label=RequestVote @word=others"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Each server votes for at most one candidate in a given term, first come, first served.",
+   "scene": "votes",
+   "do": [
+    "focus: s2 s4 @word=Each",
+    "label: s2 one vote per term @word=most"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "S2 and S4 grant their votes. With S3's own vote that makes three of five, a majority.",
+   "scene": "votes",
+   "do": [
+    "arrow: s2 -> s3 label=vote @word=grant",
+    "arrow: s4 -> s3 label=vote @word=votes",
+    "badge: 3 of 5 votes @word=three"
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "Since each server votes once per term, two candidates cannot both win term 4. The majority rule allows at most one winner.",
+   "scene": "votes",
+   "do": [
+    "focus: s3 @word=winner",
+    "mark: vote @word=once"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "S3 becomes leader and immediately sends heartbeats, which establish its authority and prevent new elections.",
+   "scene": "votes",
+   "do": [
+    "focus: s3 @word=leader",
+    "badge: S3 leads term 4 @word=immediately"
+   ],
+   "delivery": "normal",
+   "sfx": "ding"
+  },
+  {
+   "text": "A majority vote alone is not enough. Say a server is unavailable while the leader commits several entries.",
+   "scene": "danger",
+   "do": [
+    "title: The *election restriction* @word=majority",
+    "step: S5 is down while entries commit @word=unavailable"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "If that server later wins an election, it could overwrite those entries with new ones, and different state machines would run different commands.",
+   "scene": "danger",
+   "do": [
+    "step: S5 returns and wins an election @word=wins",
+    "step: it overwrites committed entries @word=overwrite",
+    "step: replicas run different commands @word=different"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "So Raft adds a rule to voting: a voter denies its vote if its own log is more up-to-date than the candidate's.",
+   "scene": "rtable",
+   "do": [
+    "title: Who may *lead* @word=Raft",
+    "row: S2 voter | 3 | 5 @word=voter",
+    "row: S5 candidate | 2 | 6 @word=denies",
+    "highlight: row1 @word=own",
+    "highlight: row2 @word=than"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Up-to-date has a precise meaning: compare the term and index of the last entry in each log.",
+   "scene": "rtable",
+   "do": [
+    "highlight: row1 @word=compare",
+    "highlight: row2 @word=last"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "If the last entries have different terms, the later term wins. If the terms match, the longer log wins.",
+   "scene": "rtable",
+   "do": [
+    "highlight: row1 @word=later",
+    "badge: later term wins @word=later"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Here S5's log is longer, but its last entry is from term 2, so S2 refuses to vote for it.",
+   "scene": "rtable",
+   "do": [
+    "highlight: row2 @word=longer",
+    "badge: S2 denies S5 @word=refuses"
+   ],
+   "delivery": "reveal",
+   "sfx": "ding"
+  },
+  {
+   "text": "Why does that work? A committed entry sits on a majority of servers, and a candidate needs votes from a majority.",
+   "scene": "why",
+   "do": [
+    "title: Why the rule *works* @word=Why",
+    "step: committed entry is on a majority @word=committed",
+    "step: a winner needs a majority of votes @word=needs"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Those two groups must share at least one server, and that server refuses any candidate whose log is behind.",
+   "scene": "why",
+   "do": [
+    "step: the two groups share a server @word=share",
+    "step: that server refuses a stale log @word=refuses"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The result is the Leader Completeness Property: the leader for any given term contains all of the entries committed in previous terms.",
+   "scene": "why",
+   "do": [
+    "clear: stage @word=result",
+    "step: Leader Completeness @word=Leader",
+    "step: every new leader has all committed entries @word=contains"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So entries only flow one way, from leaders to followers, and a leader never overwrites entries in its own log.",
+   "scene": "why",
+   "do": [
+    "step: entries flow leader to follower @word=flow",
+    "step: leaders never overwrite their own log @word=never"
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "Now the awkward case. S1 was never dead, only cut off by a network partition, and it still believes it leads term 3.",
+   "scene": "partition",
+   "do": [
+    "title: A *stale* leader @word=awkward",
+    "focus: s1 @word=S1",
+    "label: s1 still thinks term 3 @word=believes"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A client that can still reach S1 sends set x to 9. S1 appends it and sends AppendEntries, but the partition swallows them.",
+   "scene": "partition",
+   "do": [
+    "packet: s1 -> s2 label=set x 9 @word=sends",
+    "badge: messages lost @word=swallows"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "One copy out of five is not a majority, so the entry stays uncommitted and the client gets no confirmation.",
+   "scene": "partition",
+   "do": [
+    "label: s1 x 9 uncommitted @word=uncommitted",
+    "badge: 1 of 5 copies @word=One"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "Meanwhile S3 won term 4 with the other three servers, and its writes do reach a majority.",
+   "scene": "partition",
+   "do": [
+    "focus: s2 s3 s4 s5 @word=other",
+    "packet: s3 -> s4 label=set x 5 @word=writes"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Then the partition heals, and S1 sends AppendEntries stamped with term 3.",
+   "scene": "heal",
+   "do": [
+    "title: Partition *heals* @word=Then",
+    "arrow: s1 -> s3 label=term 3 @word=stamped"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A server that receives a request with a stale term number rejects it, so S3 turns S1's message away.",
+   "scene": "heal",
+   "do": [
+    "arrow: s3 -> s1 label=rejected, term 4 @word=rejects"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "S1 learns its term is out of date and immediately reverts to follower state.",
+   "scene": "heal",
+   "do": [
+    "badge: S1 is a follower @word=reverts",
+    "focus: s1 @word=learns"
+   ],
+   "delivery": "normal",
+   "sfx": "ding"
+  },
+  {
+   "text": "A follower can differ from a new leader in several ways: it may be missing entries, have extra ones that were never committed, or both.",
+   "scene": "heal",
+   "do": [
+    "highlight: s1 @word=differ",
+    "focus: s3 @word=missing",
+    "focus: s1 @word=extra"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So every AppendEntries names the entry just before the new ones, and a follower that does not have that entry refuses.",
+   "scene": "heal",
+   "do": [
+    "focus: s3 @word=names",
+    "arrow: s1 -> s3 label=refused @word=refuses"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The leader steps back one entry at a time until the two logs match, then sends everything after that point.",
+   "scene": "heal",
+   "do": [
+    "arrow: s3 -> s1 label=earlier entry @word=steps",
+    "focus: s1 s3 @word=match"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "S3 then brings S1's log into line with its own. Conflicting entries in a follower's log are overwritten with the leader's entries.",
+   "scene": "heal",
+   "do": [
+    "arrow: s3 -> s1 label=AppendEntries @word=brings",
+    "badge: set x 9 overwritten @word=overwritten"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Nothing confirmed was lost, because no client was ever told that write succeeded.",
+   "scene": "heal",
+   "do": [
+    "focus: s1 s3 @word=client"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "One last subtlety. A leader never decides that an older entry is committed just by counting copies.",
+   "scene": "oldrule",
+   "do": [
+    "title: Committing *old* entries @word=subtlety",
+    "step: never count copies of older-term entries @word=counting"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Only an entry from its own term counts that way, and once one is committed, every entry before it is committed too.",
+   "scene": "oldrule",
+   "do": [
+    "step: count copies of current-term entries @word=own",
+    "step: then all earlier entries are committed @word=before"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Four rules, then, and each one blocks a different failure.",
+   "scene": "recap_title",
+   "do": [
+    "badge: four rules @word=Four"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Randomized timeouts keep split votes rare, so a leader appears quickly.",
+   "scene": "recap",
+   "do": [
+    "row: Random timeouts | repeated split votes @word=Randomized",
+    "highlight: row1 @word=quickly"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Majority votes, one per server per term, allow at most one leader in a term.",
+   "scene": "recap",
+   "do": [
+    "row: Majority vote | two leaders in one term @word=Majority",
+    "highlight: row2 @word=leader"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Terms that only increase let servers recognize a stale leader and reject its requests.",
+   "scene": "recap",
+   "do": [
+    "row: Rising terms | a stale leader acting @word=Terms",
+    "highlight: row3 @word=reject"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "And the election restriction means a new leader already holds every committed entry.",
+   "scene": "recap",
+   "do": [
+    "row: Election restriction | a leader missing committed writes @word=restriction",
+    "highlight: row4 @word=holds"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Five servers, one dead leader, and still one log order.",
+   "scene": "end",
+   "do": [
+    "strike: s1 @word=dead",
+    "focus: s3 @word=one"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "S1 is free to die, because whoever wins the next vote already holds every committed entry.",
+   "scene": "end",
+   "do": [
+    "focus: s2 s3 s4 s5 @word=whoever",
+    "badge: S3 holds every committed entry @word=holds"
+   ],
+   "delivery": "reveal",
+   "sfx": "ding@1.5"
+  }
+ ]
+}
