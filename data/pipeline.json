@@ -16,6 +16,10 @@
    "title": "How Does Raft Keep Nodes Agreeing When Leaders Die?",
    "from_long": null
   },
+  "2026-12-21-L": {
+   "title": "How Does Rust Manage Memory Without a Garbage Collector?",
+   "from_long": null
+  },
   "2026-12-21-S1": {
    "title": "Why One Timestamp Kills Your AI Prompt Cache",
    "from_long": "2026-12-16-L"
@@ -26,6 +30,58 @@
   },
   "2026-12-22-S1": {
    "title": "How Does an AI Agent Discover Tools Over MCP?",
+   "from_long": null
+  },
+  "2026-12-23-L": {
+   "title": "Why Don't Postgres Readers and Writers Block Each Other?",
+   "from_long": null
+  },
+  "2026-12-23-S1": {
+   "title": "Why Does JavaScript Claim null Is an Object?",
+   "from_long": null
+  },
+  "2026-12-24-L": {
+   "title": "How Does Virtual Memory Give Each Program Its Own RAM?",
+   "from_long": null
+  },
+  "2026-12-24-S1": {
+   "title": "How Does Vite Start Without Bundling Your App First?",
+   "from_long": null
+  },
+  "2026-12-25-L": {
+   "title": "How Does One Redis Thread Serve So Many Clients?",
+   "from_long": null
+  },
+  "2026-12-25-S1": {
+   "title": "How Can a Bloom Filter Rule Out a Key It Never Stored?",
+   "from_long": null
+  },
+  "2026-12-26-L": {
+   "title": "How Does Git Store Every Version Without Copying It All?",
+   "from_long": null
+  },
+  "2026-12-26-S1": {
+   "title": "Why Does React Lose Your Component State?",
+   "from_long": null
+  },
+  "2026-12-27-L": {
+   "title": "How Does HTTPS Prove You Reached the Real Server?",
+   "from_long": null
+  },
+  "2026-12-27-S1": {
+   "title": "Why Does 0.1 + 0.2 Break in Almost Every Language?",
+   "from_long": null
+  },
+  "2026-12-28-L": {
+   "title": "How Does a Database Index Find One Row Among Millions?",
+   "from_long": null
+  },
+  "2026-12-28-S1": {
+   "title": "Why Can Postgres Block Writes at 2 Billion Transactions?",
+   "from_long": null
+  },
+  "2026-12-29-S1": {
+   "title": "How Does Linux Fork a Huge Process Without Copying RAM?",
    "from_long": null
   }
  },
