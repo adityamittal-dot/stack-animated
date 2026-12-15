@@ -1,0 +1,3 @@
+At 15:51 UTC on October 4, 2021, Cloudflare opened an internal incident because facebook.com lookups suddenly returned SERVFAIL.
+
+https://youtu.be/kmN7Uhb60E4
