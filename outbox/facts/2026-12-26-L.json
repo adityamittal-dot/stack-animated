@@ -1,0 +1,1068 @@
+{
+  "id": "2026-12-26-L",
+  "format": "long",
+  "title": "How Does Git Store Every Version Without Copying It All?",
+  "topic": "Whether Git stores commits as diffs or snapshots: content-addressed blob and tree objects (identical files reuse one blob), loose objects, and the later packing into delta packfiles by git gc and push, shown on a real four-commit repo with git 2.56.1",
+  "playlist": "Developer Tools",
+  "music_mood": "focus",
+  "thumbnail": {
+    "text": "Diffs or Snapshots"
+  },
+  "description": "Does Git store each commit as a diff or as a full copy? We build a four-commit repository, read its objects with git cat-file, count them with git count-objects, run git gc, and read the pack with git verify-pack. Every version is saved whole as a content-addressed blob and tree, identical files share one blob, and only the later packing step stores similar blobs as deltas.",
+  "tags": [
+    "git internals",
+    "git objects",
+    "git blob tree commit",
+    "git cat-file",
+    "git gc",
+    "git packfile",
+    "git delta compression",
+    "git verify-pack",
+    "git count-objects",
+    "does git store diffs",
+    "git snapshots",
+    "how git works"
+  ],
+  "hashtags": [
+    "#git",
+    "#programming",
+    "#softwareengineering"
+  ],
+  "chapters": [
+    {
+      "line": 0,
+      "title": "Does Git Store Diffs?"
+    },
+    {
+      "line": 7,
+      "title": "One Commit, Four Objects"
+    },
+    {
+      "line": 12,
+      "title": "Same Content, Same ID"
+    },
+    {
+      "line": 24,
+      "title": "Snapshots on Disk"
+    },
+    {
+      "line": 30,
+      "title": "Packing Into Deltas"
+    },
+    {
+      "line": 49,
+      "title": "When Packing Happens"
+    }
+  ],
+  "sources": [
+    "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects",
+    "https://git-scm.com/book/en/v2/Git-Internals-Packfiles",
+    "https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F",
+    "https://git-scm.com/docs/git-gc",
+    "https://git-scm.com/docs/gitformat-pack",
+    "https://git-scm.com/docs/git-cat-file",
+    "https://git-scm.com/docs/git-count-objects",
+    "https://git-scm.com/docs/git-verify-pack",
+    "https://git-scm.com/docs/git-diff"
+  ],
+  "claims": [
+    {
+      "line": 1,
+      "claim": "git diff shows changes between two blob objects or trees.",
+      "source": "https://git-scm.com/docs/git-diff",
+      "quote": "Show changes between the working tree and the index or a tree, changes between the index and a tree, changes between two trees"
+    },
+    {
+      "line": 2,
+      "claim": "git diff shows changes between two blob objects.",
+      "source": "https://git-scm.com/docs/git-diff",
+      "quote": "changes between two blob objects"
+    },
+    {
+      "line": 3,
+      "claim": "CVS, Subversion and Perforce are delta-based version control systems.",
+      "source": "https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F",
+      "quote": "These other systems (CVS, Subversion, Perforce, and so on)"
+    },
+    {
+      "line": 3,
+      "claim": "Most other systems, such as CVS and Subversion, conceptually store information as a list of file-based changes.",
+      "source": "https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F",
+      "quote": "Conceptually, most other systems store information as a list of file-based changes."
+    },
+    {
+      "line": 4,
+      "claim": "Pro Git describes systems that store files and per-file changes over time as delta-based.",
+      "source": "https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F",
+      "quote": "think of the information they store as a set of files and the changes made to each file over time"
+    },
+    {
+      "line": 7,
+      "claim": "A commit specifies the top-level tree for the snapshot of the project.",
+      "source": "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects",
+      "quote": "it specifies the top-level tree for the snapshot of the project at that point"
+    },
+    {
+      "line": 8,
+      "claim": "A tree entry is the hash of a blob or subtree with its mode, type and filename.",
+      "source": "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects",
+      "quote": "each of which is the SHA-1 hash of a blob or subtree with its associated mode, type, and filename"
+    },
+    {
+      "line": 10,
+      "claim": "A blob is stored as a file named with the SHA-1 checksum of the content and its header.",
+      "source": "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects",
+      "quote": "named with the SHA-1 checksum of the content and its header"
+    },
+    {
+      "line": 10,
+      "claim": "Git concatenates the header and content and computes the checksum of that.",
+      "source": "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects",
+      "quote": "Git concatenates the header and the original content and then calculates the SHA-1 checksum of that new content."
+    },
+    {
+      "line": 11,
+      "claim": "count-objects -v reports count as the number of loose objects.",
+      "source": "https://git-scm.com/docs/git-count-objects",
+      "quote": "the number of loose objects"
+    },
+    {
+      "line": 12,
+      "claim": "git cat-file -s shows the size of an object.",
+      "source": "https://git-scm.com/docs/git-cat-file",
+      "quote": "Instead of the content, show the object size identified by"
+    },
+    {
+      "line": 13,
+      "claim": "git cat-file -p pretty-prints the contents of an object.",
+      "source": "https://git-scm.com/docs/git-cat-file",
+      "quote": "Pretty-print the contents of"
+    },
+    {
+      "line": 16,
+      "claim": "If files have not changed, Git stores just a link to the previous identical file.",
+      "source": "https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F",
+      "quote": "just a link to the previous identical file it has already stored"
+    },
+    {
+      "line": 20,
+      "claim": "The filename is not stored in the blob, only the content.",
+      "source": "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects",
+      "quote": "you aren’t storing the filename in your system"
+    },
+    {
+      "line": 22,
+      "claim": "A repository's object format (hash algorithm) can be sha1 or sha256; sha1 is the default.",
+      "source": "https://git-scm.com/docs/git-init",
+      "quote": "The valid values are sha1 and (if enabled) sha256. sha1 is the default."
+    },
+    {
+      "line": 23,
+      "claim": "Git concatenates the header and content and calculates the checksum of that new content.",
+      "source": "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects",
+      "quote": "Git concatenates the header and the original content and then calculates the SHA-1 checksum of that new content."
+    },
+    {
+      "line": 24,
+      "claim": "Git thinks of its data as a series of snapshots of a miniature filesystem.",
+      "source": "https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F",
+      "quote": "Git thinks of its data more like a series of snapshots of a miniature filesystem"
+    },
+    {
+      "line": 26,
+      "claim": "All the content is stored as tree and blob objects.",
+      "source": "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects",
+      "quote": "All the content is stored as tree and blob objects"
+    },
+    {
+      "line": 27,
+      "claim": "size is the disk space consumed by loose objects, in KiB.",
+      "source": "https://git-scm.com/docs/git-count-objects",
+      "quote": "disk space consumed by loose objects, in KiB"
+    },
+    {
+      "line": 27,
+      "claim": "in-pack is the number of in-pack objects.",
+      "source": "https://git-scm.com/docs/git-count-objects",
+      "quote": "the number of in-pack objects"
+    },
+    {
+      "line": 28,
+      "claim": "Git compresses the new content with zlib.",
+      "source": "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects",
+      "quote": "Git compresses the new content with zlib"
+    },
+    {
+      "line": 28,
+      "claim": "Content is stored as a single file per piece of content.",
+      "source": "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects",
+      "quote": "as a single file per piece of content"
+    },
+    {
+      "line": 29,
+      "claim": "The initial format for saving objects on disk is the loose object format.",
+      "source": "https://git-scm.com/book/en/v2/Git-Internals-Packfiles",
+      "quote": "The initial format in which Git saves objects on disk is called a"
+    },
+    {
+      "line": 30,
+      "claim": "git gc runs housekeeping such as compressing file revisions to reduce disk space and increase performance.",
+      "source": "https://git-scm.com/docs/git-gc",
+      "quote": "such as compressing file revisions (to reduce disk space and increase performance)"
+    },
+    {
+      "line": 31,
+      "claim": "Loose objects and smaller packs are consolidated into larger packs.",
+      "source": "https://git-scm.com/docs/gitformat-pack",
+      "quote": "loose objects (if any) and smaller packs are consolidated into larger pack(s)"
+    },
+    {
+      "line": 31,
+      "claim": "size-pack is the disk space consumed by the packs, in KiB.",
+      "source": "https://git-scm.com/docs/git-count-objects",
+      "quote": "disk space consumed by the packs, in KiB"
+    },
+    {
+      "line": 32,
+      "claim": "The index is a file that contains offsets into the packfile so Git can quickly seek to an object.",
+      "source": "https://git-scm.com/book/en/v2/Git-Internals-Packfiles",
+      "quote": "The index is a file that contains offsets into that packfile so you can quickly seek to a specific object."
+    },
+    {
+      "line": 33,
+      "claim": "When Git packs objects it looks for files that are named and sized similarly and stores just the deltas.",
+      "source": "https://git-scm.com/book/en/v2/Git-Internals-Packfiles",
+      "quote": "it looks for files that are named and sized similarly, and stores just the deltas from one version of the file to the next"
+    },
+    {
+      "line": 34,
+      "claim": "To save space, an object could be stored as a delta of another base object.",
+      "source": "https://git-scm.com/docs/gitformat-pack",
+      "quote": "to save space, an object could be stored as a"
+    },
+    {
+      "line": 34,
+      "claim": "verify-pack -v prints depth and base-object-name for deltified objects.",
+      "source": "https://git-scm.com/docs/git-verify-pack",
+      "quote": "object-name type size size-in-packfile offset-in-packfile depth base-object-name"
+    },
+    {
+      "line": 35,
+      "claim": "For non-deltified objects verify-pack prints name, type, size, size-in-packfile and offset only.",
+      "source": "https://git-scm.com/docs/git-verify-pack",
+      "quote": "object-name type size size-in-packfile offset-in-packfile"
+    },
+    {
+      "line": 39,
+      "claim": "A base object can itself be a delta if it is in the same pack.",
+      "source": "https://git-scm.com/docs/gitformat-pack",
+      "quote": "The base object could also be deltified if it's in the same pack."
+    },
+    {
+      "line": 39,
+      "claim": "verify-pack -v shows the list of objects and a histogram of delta chain length.",
+      "source": "https://git-scm.com/docs/git-verify-pack",
+      "quote": "show the list of objects contained in the pack and a histogram of delta chain length"
+    },
+    {
+      "line": 40,
+      "claim": "If the base object is deltified, it must be converted to canonical form first.",
+      "source": "https://git-scm.com/docs/gitformat-pack",
+      "quote": "If the base object is deltified, it must be converted to canonical form first."
+    },
+    {
+      "line": 43,
+      "claim": "In Pro Git's example the second version is stored intact and the original as a delta.",
+      "source": "https://git-scm.com/book/en/v2/Git-Internals-Packfiles",
+      "quote": "the second version of the file is the one that is stored intact, whereas the original version is stored as a delta"
+    },
+    {
+      "line": 46,
+      "claim": "A delta is a sequence of instructions: copy a byte range from the source object or insert new data.",
+      "source": "https://git-scm.com/docs/gitformat-pack",
+      "quote": "There are two supported instructions so far: one for copying a byte range from the source object and one for inserting new data embedded in the instruction itself."
+    },
+    {
+      "line": 47,
+      "claim": "A delta is applied to its base object to reconstruct the object.",
+      "source": "https://git-scm.com/docs/gitformat-pack",
+      "quote": "Each instruction appends more and more data to the target object until it's complete."
+    },
+    {
+      "line": 49,
+      "claim": "Git packs if there are too many loose objects around.",
+      "source": "https://git-scm.com/book/en/v2/Git-Internals-Packfiles",
+      "quote": "if you have too many loose objects around"
+    },
+    {
+      "line": 49,
+      "claim": "Git packs if you push to a remote server.",
+      "source": "https://git-scm.com/book/en/v2/Git-Internals-Packfiles",
+      "quote": "or if you push to a remote server"
+    },
+    {
+      "line": 50,
+      "claim": "The gc.auto default value is 6700.",
+      "source": "https://git-scm.com/docs/git-gc",
+      "quote": "The default value is 6700."
+    },
+    {
+      "line": 50,
+      "claim": "When there are approximately more than gc.auto loose objects, git gc --auto will pack them.",
+      "source": "https://git-scm.com/docs/git-gc",
+      "quote": "When there are approximately more than this many loose objects in the repository"
+    },
+    {
+      "line": 51,
+      "claim": "Git will occasionally repack your database automatically, always trying to save more space.",
+      "source": "https://git-scm.com/book/en/v2/Git-Internals-Packfiles",
+      "quote": "Git will occasionally repack your database automatically, always trying to save more space"
+    },
+    {
+      "line": 51,
+      "claim": "Git occasionally repacks automatically, and you can repack manually at any time with git gc.",
+      "source": "https://git-scm.com/book/en/v2/Git-Internals-Packfiles",
+      "quote": "you can also manually repack at any time by running"
+    },
+    {
+      "line": 52,
+      "claim": "Common porcelain operations check whether the repository has grown substantially and then run gc automatically.",
+      "source": "https://git-scm.com/docs/git-gc",
+      "quote": "they will check whether the repository has grown substantially since the last maintenance, and if so run"
+    },
+    {
+      "line": 52,
+      "claim": "Porcelain operations that create objects check whether the repository has grown substantially and, if so, run git gc automatically.",
+      "source": "https://git-scm.com/docs/git-gc",
+      "quote": "When common porcelain operations that create objects are run, they will check whether the repository has grown substantially since the last maintenance"
+    },
+    {
+      "line": 54,
+      "claim": "When packing, Git looks for similarly named and sized files and stores the deltas.",
+      "source": "https://git-scm.com/book/en/v2/Git-Internals-Packfiles",
+      "quote": "stores just the deltas from one version of the file to the next"
+    }
+  ],
+  "scenes": {
+    "hook": {
+      "kind": "table",
+      "title": "Two versions of notes.txt",
+      "columns": [
+        "Commit",
+        "Content size",
+        "Blob ID"
+      ]
+    },
+    "diff": {
+      "kind": "code",
+      "lang": "diff",
+      "title": "git diff, real output",
+      "source": "diff --git a/notes.txt b/notes.txt\nindex 5f45a12..0f762e2 100644\n--- a/notes.txt\n+++ b/notes.txt\n@@ -17,7 +17,7 @@ line 16: the quick brown fox jumps over the lazy dog 16\n line 17: the quick brown fox jumps over the lazy dog 17\n line 18: the quick brown fox jumps over the lazy dog 18\n line 19: the quick brown fox jumps over the lazy dog 19\n-line 20: the quick brown fox jumps over the lazy dog 20\n+line 20: CHANGED\n line 21: the quick brown fox jumps over the lazy dog 21\n line 22: the quick brown fox jumps over the lazy dog 22\n line 23: the quick brown fox jumps over the lazy dog 23"
+    },
+    "setup": {
+      "kind": "steps",
+      "title": "The test repo"
+    },
+    "t1": {
+      "kind": "terminal",
+      "prompt": "$ "
+    },
+    "obj": {
+      "kind": "network",
+      "nodes": [
+        "commit",
+        "tree",
+        "readme",
+        "notes"
+      ],
+      "labels": {
+        "commit": "commit",
+        "tree": "tree",
+        "readme": "blob: README.md",
+        "notes": "blob: notes.txt"
+      },
+      "show_all": true
+    },
+    "t2": {
+      "kind": "terminal",
+      "prompt": "$ "
+    },
+    "trees": {
+      "kind": "table",
+      "title": "Blob ID in each commit's tree",
+      "columns": [
+        "Commit",
+        "README.md",
+        "notes.txt"
+      ]
+    },
+    "t3": {
+      "kind": "terminal",
+      "prompt": "$ "
+    },
+    "tally": {
+      "kind": "steps",
+      "title": "Objects after four commits"
+    },
+    "t4": {
+      "kind": "terminal",
+      "prompt": "$ "
+    },
+    "t5": {
+      "kind": "terminal",
+      "prompt": "$ "
+    },
+    "vp": {
+      "kind": "code",
+      "lang": "text",
+      "title": "git verify-pack -v, blobs only, hashes shortened",
+      "source": "# object  type  size  in-pack  offset  depth  base\nfc72a5c blob   7 16 524\n5f45a12 blob   2222 256 540\nbac3270 blob   36 43 796 1 5f45a12\n9e92a44 blob   21 32 839 2 bac3270\n0f762e2 blob   20 32 1117 1 5f45a12"
+    },
+    "chain": {
+      "kind": "network",
+      "nodes": [
+        "v1",
+        "v2",
+        "v3",
+        "v4"
+      ],
+      "labels": {
+        "v1": "v1 5f45a12",
+        "v2": "v2 0f762e2",
+        "v3": "v3 bac3270",
+        "v4": "v4 9e92a44"
+      },
+      "show_all": true
+    },
+    "chain2": {
+      "kind": "network",
+      "nodes": [
+        "v1",
+        "v2",
+        "v3",
+        "v4"
+      ],
+      "labels": {
+        "v1": "v1 5f45a12",
+        "v2": "v2 0f762e2",
+        "v3": "v3 bac3270",
+        "v4": "v4 9e92a44"
+      },
+      "show_all": true
+    },
+    "delta": {
+      "kind": "code",
+      "lang": "text",
+      "title": "What a delta holds",
+      "source": "# an example of the idea, not the real bytes\ncopy    base: from the start, up to line 19\ninsert  \"line 20: CHANGED\"\ncopy    base: from line 21, to the end"
+    },
+    "when": {
+      "kind": "steps",
+      "title": "When Git packs"
+    },
+    "recap": {
+      "kind": "table",
+      "title": "Snapshot first, deltas later",
+      "columns": [
+        "Layer",
+        "What Git does"
+      ]
+    }
+  },
+  "lines": [
+    {
+      "text": "One line changes in a 2,222-byte file, and Git stores a complete new copy of all 2,183 bytes.",
+      "scene": "hook",
+      "do": [
+        "badge: one line edited @word=changes",
+        "row: commit 1 | 2222 bytes | 5f45a12 @word=2,222-byte",
+        "row: commit 2 | 2183 bytes | 0f762e2 @word=2,183"
+      ],
+      "delivery": "punch",
+      "sfx": "tick@0.3"
+    },
+    {
+      "text": "That sounds wasteful. Surely Git keeps only the changed line, the way git diff shows a plus and a minus.",
+      "scene": "diff",
+      "do": [
+        "badge: real git diff output @word=wasteful.",
+        "highlight: L10 @word=plus",
+        "highlight: L9 @word=minus."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "But git diff only compares two versions and reports the changes. How Git stores those versions is a separate question.",
+      "scene": "diff",
+      "do": [
+        "focus: all @word=compares",
+        "badge: a report, not storage @word=reports",
+        "mark: L10:CHANGED @word=separate"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Other version control systems, such as CVS and Subversion, are built around that idea.",
+      "scene": "diff",
+      "do": [
+        "focus: all @word=Other",
+        "badge: CVS, Subversion @word=CVS",
+        "badge: delta-based @word=built"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Pro Git calls them delta-based: each file is tracked as a starting point plus its changes over time. So the worry is fair.",
+      "scene": "diff",
+      "do": [
+        "badge: files + changes over time @word=delta-based:",
+        "mark: L9:line @word=time.",
+        "badge: is Git one of them? @word=fair."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "So here is the smallest repository that can answer it. A forty-line notes.txt, a one-line README, and four commits.",
+      "scene": "setup",
+      "do": [
+        "step: notes.txt, 40 lines @word=forty-line",
+        "step: README.md, 1 line @word=README",
+        "step: commit 1 adds both files @word=four"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "The last three commits each edit a single line of notes.txt. Every output you see is real, from git 2.56.1.",
+      "scene": "setup",
+      "do": [
+        "step: commits 2 to 4 edit one line each @word=last",
+        "badge: git 2.56.1 @word=2.56.1.",
+        "badge: what lands on disk? @word=real,"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Start with commit one. A commit is a small text object, and its first line names a tree.",
+      "scene": "t1",
+      "do": [
+        "type: git cat-file -p HEAD~3 | head -1 @word=Start",
+        "press: enter @word=object,",
+        "label: out tree 2a0e3f64df5a609655545e30d1f7e79cb40d8f01 @word=tree."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "That tree is a directory listing. Each entry holds a mode, a type, a hash, and a file name.",
+      "scene": "t1",
+      "do": [
+        "type: git cat-file -p HEAD~3^{tree} @word=tree",
+        "press: enter @word=entry",
+        "label: out 100644 blob fc72a5c1094e203eefcd1c710f060957ebbbaac4  README.md @word=mode,",
+        "label: out 100644 blob 5f45a120c556e6c53b4a8bcb10dc300f0dd4659a  notes.txt @word=name."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Draw it out and the shape is plain. The commit points to one tree, and the tree points to two blobs.",
+      "scene": "obj",
+      "do": [
+        "packet: commit -> tree label=tree @word=commit",
+        "packet: tree -> readme label=README.md @word=two",
+        "packet: tree -> notes label=notes.txt @word=blobs."
+      ],
+      "delivery": "normal",
+      "sfx": "tick@0.5"
+    },
+    {
+      "text": "A blob holds only the bytes of a file. The file name lives in the tree, and the blob's ID is a hash of a short header plus those bytes.",
+      "scene": "obj",
+      "do": [
+        "focus: notes @word=blob",
+        "badge: bytes only, no file name @word=bytes",
+        "badge: ID = hash(header + bytes) @word=hash"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "So the first commit created four objects: the commit, the tree, and two blobs. Git's own object count says the same.",
+      "scene": "obj",
+      "do": [
+        "focus: all @word=So",
+        "count: 0 -> 4 objects @word=four",
+        "badge: git count-objects: 4 @word=count"
+      ],
+      "delivery": "normal",
+      "sfx": "ding"
+    },
+    {
+      "text": "Now the second commit edits one line of notes.txt. Ask Git for the size of each version.",
+      "scene": "t2",
+      "do": [
+        "type: git cat-file -s HEAD~3:notes.txt @word=edits",
+        "press: enter @word=notes.txt.",
+        "label: out 2222 @word=size",
+        "type: git cat-file -s HEAD~2:notes.txt @word=each",
+        "press: enter @word=version.",
+        "label: out 2183 @word=version."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Ask for that second blob itself, and it prints all forty lines of the file. Not a patch.",
+      "scene": "t2",
+      "do": [
+        "type: git cat-file -p HEAD~2:notes.txt | wc -l @word=Ask",
+        "press: enter @word=itself,",
+        "label: out 40 @word=forty",
+        "badge: a whole file, not a patch @word=patch."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "So what does each commit point to? Here are the blob IDs in each commit's tree, starting with commit one.",
+      "scene": "trees",
+      "do": [
+        "row: commit 1 | fc72a5c | 5f45a12 @word=commit",
+        "focus: all @word=starting"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Commit two has a new notes.txt blob, 0f762e2, with the one line changed. Now look at the README.",
+      "scene": "trees",
+      "do": [
+        "row: commit 2 | fc72a5c | 0f762e2 @word=0f762e2,",
+        "highlight: row2 @word=changed.",
+        "mark: fc72a5c @word=README."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Same ID, fc72a5c, as in commit one. Nothing changed, so Git did not write that blob again. The new tree just points at the old one.",
+      "scene": "trees",
+      "do": [
+        "mark: fc72a5c @word=fc72a5c,",
+        "badge: same blob, reused @word=again.",
+        "focus: all @word=points"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "That makes three new objects for commit two: a commit, a tree, and one blob. Count-objects went from four to seven.",
+      "scene": "trees",
+      "do": [
+        "badge: +3 objects @word=three",
+        "highlight: row2 @word=commit",
+        "count: 4 -> 7 objects @word=seven."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Commits three and four do the same. Each adds a commit, a tree, and a new notes.txt blob, while the README stays put.",
+      "scene": "trees",
+      "do": [
+        "row: commit 3 | fc72a5c | bac3270 @word=three",
+        "row: commit 4 | fc72a5c | 9e92a44 @word=four",
+        "mark: fc72a5c @word=README"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "The same rule works for any file, whatever its name. In a scratch repo that has a.txt, copy it to b.txt and add both.",
+      "scene": "t3",
+      "do": [
+        "type: cp a.txt b.txt @word=copy",
+        "press: enter @word=b.txt",
+        "type: git add a.txt b.txt @word=add",
+        "press: enter @word=both."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Two file names, one blob. Git lists the same hash for both, and count-objects finds a single loose object.",
+      "scene": "t3",
+      "do": [
+        "type: git ls-files -s @word=Two",
+        "press: enter @word=names,",
+        "label: out 100644 ce013625030ba8dba906f756967f9e9ca394464a 0  a.txt @word=one",
+        "label: out 100644 ce013625030ba8dba906f756967f9e9ca394464a 0  b.txt @word=same",
+        "type: git count-objects -v | head -2 @word=count-objects",
+        "press: enter @word=finds",
+        "label: out count: 1 @word=single",
+        "label: out size: 4 @word=object."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "The ID follows the content, never the name. Keep that in mind, because it is why packing can leave every ID untouched later.",
+      "scene": "t3",
+      "do": [
+        "badge: ID follows content @word=content,",
+        "focus: all @word=never",
+        "badge: packing keeps IDs @word=packing"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "It also means another repository with the same file, using the same hash setting, gets the same blob ID.",
+      "scene": "t3",
+      "do": [
+        "badge: same bytes, same ID @word=same",
+        "focus: all @word=repository",
+        "badge: same hash setting @word=hash"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Hash the same header and the same bytes, and you get the same name every time.",
+      "scene": "t3",
+      "do": [
+        "badge: header + bytes @word=header",
+        "focus: all @word=bytes,",
+        "badge: same name every time @word=name"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "So the honest answer so far is snapshots. Every commit has a tree that lists the complete state of the project, and unchanged files are just links.",
+      "scene": "tally",
+      "do": [
+        "step: each commit points to a complete tree @word=tree",
+        "focus: all @word=unchanged"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Add up our repo. Four commit objects, four trees, four versions of notes.txt, and one README blob. That is thirteen objects.",
+      "scene": "tally",
+      "do": [
+        "step: 4 commit objects @word=Four",
+        "step: 4 tree objects @word=four",
+        "step: 4 notes.txt blobs @word=versions",
+        "step: 1 README blob @word=one",
+        "count: 0 -> 13 objects @word=thirteen"
+      ],
+      "delivery": "normal",
+      "sfx": "tick@0.4"
+    },
+    {
+      "text": "Notice what is missing. No object stands for a change. Trees and blobs each describe a state, and commits tie those states together, never a difference.",
+      "scene": "tally",
+      "do": [
+        "clear: stage @word=Notice",
+        "badge: blob = a state @word=Trees",
+        "badge: tree = a state @word=describe",
+        "badge: no change object @word=No"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Git agrees. Count-objects reports thirteen loose objects, and a size of 52 kilobytes on disk. That is four kilobytes for each file.",
+      "scene": "t4",
+      "do": [
+        "type: git count-objects -v | head -4 @word=Git",
+        "press: enter @word=Count-objects",
+        "label: out count: 13 @word=thirteen",
+        "label: out size: 52 @word=52",
+        "label: out in-pack: 0 @word=disk.",
+        "label: out packs: 0 @word=four"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Git compresses each of those objects with zlib, but one file at a time. Nothing in that format notices that four notes files are almost identical.",
+      "scene": "t4",
+      "do": [
+        "badge: zlib, one object per file @word=zlib,",
+        "focus: all @word=Nothing",
+        "badge: four near-copies @word=almost"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "This is what Pro Git calls the loose format. It is where every object starts out, and packing comes later.",
+      "scene": "t4",
+      "do": [
+        "badge: loose = initial format @word=loose",
+        "focus: all @word=starts",
+        "badge: packing comes later @word=later."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Now ask Git to pack up. Run git gc, then count again.",
+      "scene": "t5",
+      "do": [
+        "type: git gc -q @word=gc,",
+        "press: enter @word=then",
+        "type: git count-objects -v | head -5 @word=count",
+        "press: enter @word=again."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "The loose files are gone. All thirteen objects sit in one pack, and disk use fell from 52 kilobytes to 2.",
+      "scene": "t5",
+      "do": [
+        "label: out count: 0 @word=gone.",
+        "label: out size: 0 @word=files",
+        "label: out in-pack: 13 @word=thirteen",
+        "label: out packs: 1 @word=one",
+        "label: out size-pack: 2 @word=2."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Next to the pack sits an index file with offsets into it, so Git can jump straight to any object without reading the whole pack.",
+      "scene": "t5",
+      "do": [
+        "badge: .pack holds the objects @word=pack",
+        "badge: .idx holds offsets @word=index",
+        "focus: all @word=jump"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "When Git packs, it pairs up files with similar names and sizes, and stores one version as the difference from another. Our four notes.txt blobs fit that perfectly.",
+      "scene": "vp",
+      "do": [
+        "badge: similar files, deltas @word=names",
+        "highlight: L3 @word=four",
+        "highlight: L6 @word=perfectly."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "A pack can store an object whole, or as a delta against another object, its base. The verify-pack command shows which.",
+      "scene": "vp",
+      "do": [
+        "title: The *packfile* @word=pack",
+        "badge: hashes shortened @word=verify-pack",
+        "highlight: L1 @word=delta"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "The README blob and the first notes.txt are stored whole. That notes.txt has 2,222 bytes of content, and takes 256 bytes in the pack.",
+      "scene": "vp",
+      "do": [
+        "highlight: L2 @word=README",
+        "highlight: L3 @word=first",
+        "mark: L3:256 @word=256"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "The other three versions carry two more columns, a depth and a base. Each of them takes only 32 to 43 bytes in the pack.",
+      "scene": "vp",
+      "do": [
+        "highlight: L4 @word=other",
+        "highlight: L5 @word=depth",
+        "highlight: L6 @word=base."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Follow the bases. Versions two and three point straight at version one. Version four points at version three.",
+      "scene": "chain",
+      "do": [
+        "packet: v2 -> v1 label=base @word=two",
+        "packet: v3 -> v1 label=base @word=straight",
+        "packet: v4 -> v3 label=base @word=four"
+      ],
+      "delivery": "normal",
+      "sfx": "tick@0.4"
+    },
+    {
+      "text": "So version four is a delta of a delta, a chain two deep.",
+      "scene": "chain",
+      "do": [
+        "focus: v4 v3 v1 @word=delta",
+        "badge: chain length 2 @word=chain",
+        "focus: v4 @word=deep."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Git prints that summary at the end: two objects at chain length one, one at chain length two.",
+      "scene": "chain",
+      "do": [
+        "badge: 2 objects at 1, 1 at 2 @word=Git",
+        "focus: all @word=two",
+        "badge: delta chain histogram @word=summary"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "To read version four, Git first rebuilds version three from version one, then applies one more delta.",
+      "scene": "chain",
+      "do": [
+        "packet: v1 -> v3 label=rebuild @word=first",
+        "packet: v3 -> v4 label=apply @word=applies",
+        "focus: v4 @word=delta."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Reading takes a bit more work, and in return the pack takes far less space.",
+      "scene": "chain",
+      "do": [
+        "badge: more work to read @word=Reading",
+        "badge: far less disk @word=less",
+        "focus: all @word=space."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Everything else stayed whole: four commits, four trees, the README blob, and the first notes.txt. Ten objects with no delta.",
+      "scene": "chain2",
+      "do": [
+        "badge: stayed whole @word=whole:",
+        "focus: v1 @word=first",
+        "count: 0 -> 10 objects @word=Ten"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "One detail may surprise you. In Pro Git's example, the newer version stays whole and the older one becomes the delta. In ours, the oldest stayed whole.",
+      "scene": "chain2",
+      "do": [
+        "badge: Pro Git example: newest whole @word=newer",
+        "badge: our pack: oldest whole @word=oldest",
+        "focus: v1 @word=ours,"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "So Git picks the base itself, and you cannot count on a direction.",
+      "scene": "chain2",
+      "do": [
+        "focus: all @word=picks",
+        "badge: Git picks the base @word=base",
+        "badge: no fixed direction @word=direction."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "What you can count on is that a delta is not a text diff.",
+      "scene": "chain2",
+      "do": [
+        "focus: all @word=count",
+        "badge: delta is not a text diff @word=delta",
+        "mark: v1 @word=diff."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "The pack format describes a delta as instructions: copy a byte range from the base, or insert new bytes.",
+      "scene": "delta",
+      "do": [
+        "highlight: L2 @word=copy",
+        "highlight: L3 @word=insert",
+        "badge: example only @word=instructions:"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "That is how 32 bytes can rebuild a file of 2,183. Git reads the base, applies the instructions, and gets the same blob back.",
+      "scene": "delta",
+      "do": [
+        "badge: 32 bytes in the pack @word=32",
+        "highlight: L4 @word=applies",
+        "badge: same blob back @word=same"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "The IDs prove it. 5f45a12 was the first version's ID before gc, and it is the same after. Packing changed how the bytes are stored, not what the object is.",
+      "scene": "delta",
+      "do": [
+        "badge: 5f45a12 before gc @word=before",
+        "badge: 5f45a12 after gc @word=after.",
+        "focus: all @word=Packing",
+        "badge: same object, new storage @word=object."
+      ],
+      "delivery": "normal",
+      "sfx": "ding"
+    },
+    {
+      "text": "So when does packing happen? Pro Git names three triggers: too many loose objects, running git gc by hand, or pushing to a remote.",
+      "scene": "when",
+      "do": [
+        "step: too many loose objects @word=too",
+        "step: git gc, run by hand @word=gc",
+        "step: push to a remote @word=pushing"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "The automatic trigger has a number. According to the git gc manual, gc.auto defaults to 6700 loose objects, and above roughly that, gc auto packs them.",
+      "scene": "when",
+      "do": [
+        "badge: automatic trigger @word=automatic",
+        "badge: gc.auto = 6700 @word=6700",
+        "focus: all @word=roughly",
+        "badge: git gc --auto @word=auto"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Packing can also run again and again. Git repacks from time to time to save more space, and you can run git gc whenever you like.",
+      "scene": "when",
+      "do": [
+        "badge: repack any time @word=Packing",
+        "badge: repacks now and then @word=repacks",
+        "focus: all @word=space,",
+        "badge: IDs stay the same @word=whenever"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Our thirteen objects were nowhere near that, so we ran gc ourselves. In a busy repository, ordinary commands notice when it has grown a lot and run it for you.",
+      "scene": "when",
+      "do": [
+        "badge: 13 loose objects @word=thirteen",
+        "badge: 13 << 6700 @word=near",
+        "badge: porcelain runs gc --auto @word=ordinary"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "So does Git store diffs? No. Every commit points to a full tree, and a file that did not change is the same blob.",
+      "scene": "recap",
+      "do": [
+        "row: Each commit | a full tree of blobs @word=full",
+        "row: Unchanged file | the same blob, same ID @word=same"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Loose objects keep every version whole. Packing, by gc or by a push, later stores similar blobs as deltas against a base.",
+      "scene": "recap",
+      "do": [
+        "row: Loose object | one whole blob per file @word=whole",
+        "row: Packfile | similar blobs as deltas @word=deltas"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "And git diff is a separate tool that compares two versions and prints the changes.",
+      "scene": "recap",
+      "do": [
+        "row: git diff | compares two versions @word=compares",
+        "focus: all @word=prints"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Change one line, and Git saves the whole file again. The savings come afterward, when the copies get packed.",
+      "scene": "recap",
+      "do": [
+        "focus: all @word=whole",
+        "card: whole first, deltas later color=cyan @word=afterward,"
+      ],
+      "delivery": "slow",
+      "sfx": "ding"
+    }
+  ]
+}
