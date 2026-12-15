@@ -1,0 +1,1071 @@
+{
+ "blocking": [
+  "1:48: the 'Consumer Position' table (columns Group, Partition, Offset) shows rows 'Question / Who remembers what was read?', 'Broker-side / marks message consumed / deletes it' and 'Mark early / crash / message lost'; the labels don't match the column headers (lines 15-17). Fix: these lines move to a new steps scene 'acks'.",
+  "2:30: in the fetch sequence the response arrow 'chunk from 3' is drawn above the request 'fetch offset 3', so the reply comes before the request (line 21: @word=the matched the line's first word). Fix: anchored to 'answers'.",
+  "5:12: after 'clear: stage' on line 41 the batching stage is empty except a bottom label for over 5 s while the voice explains linear writes. Fix: keep the steps and use 'focus: all'."
+ ],
+ "minor": [
+  "0:36: the disk table shows 'waiting for rows...' for the first seconds of line 6.",
+  "2:06: the stage is empty for a moment after 'clear: stage' at the start of line 18 (removed with the scene fix).",
+  "4:00: log files are focused while the voice talks about the OS doing read-ahead (line 34); now pagecache and disk.",
+  "4:36: log files are highlighted while the voice says 'without necessarily flushing to disk' (line 36); now pagecache.",
+  "4:48: the Producer Batching scene shows only its title for a few seconds before step 1.",
+  "6:18: the 'for analytics' packet label sits on the arrow start right next to the pagecache node.",
+  "Gemini's 04:18 empty-stage finding is the 5:12 one above; there is no empty stage at 4:18."
+ ],
+ "script": {
+  "id": "2026-12-15-L",
+  "format": "long",
+  "title": "How Does Kafka Deliver Disk Logs at Network Speed?",
+  "topic": "Why Kafka can persist every event to disk and keep consumed events: append-only partitioned log, consumer offsets, retention, pagecache, batching, and zero-copy sendfile, including where zero-copy stops (SSL)",
+  "playlist": "System Design",
+  "music_mood": "focus",
+  "thumbnail": {
+   "text": "Kafka Disk Speed"
+  },
+  "description": "How Kafka keeps every event on disk and still serves consumers near network speed: an append-only partitioned log, consumers tracking their own offsets, retention by time or size, the OS pagecache, producer batching, and zero-copy sendfile, plus the documented case where sendfile is not used (SSL). Followed through one order-events topic read by two consumer groups.",
+  "tags": [
+   "how kafka works",
+   "kafka explained",
+   "kafka zero copy",
+   "kafka sendfile",
+   "kafka consumer offset",
+   "kafka retention",
+   "kafka page cache",
+   "append only log",
+   "kafka partitions",
+   "kafka batching",
+   "system design",
+   "distributed systems"
+  ],
+  "hashtags": [
+   "#kafka",
+   "#systemdesign",
+   "#backend"
+  ],
+  "chapters": [
+   {
+    "line": 0,
+    "title": "Two Teams, One Orders Topic"
+   },
+   {
+    "line": 6,
+    "title": "Disks and the Append-Only Log"
+   },
+   {
+    "line": 15,
+    "title": "Offsets Live With Consumers"
+   },
+   {
+    "line": 26,
+    "title": "Retention Instead of Deletion"
+   },
+   {
+    "line": 32,
+    "title": "Pagecache and Batching"
+   },
+   {
+    "line": 42,
+    "title": "Zero-Copy and Where It Stops"
+   },
+   {
+    "line": 55,
+    "title": "Recap"
+   }
+  ],
+  "sources": [
+   "https://kafka.apache.org/43/design/design/",
+   "https://kafka.apache.org/43/configuration/broker-configs/",
+   "https://man7.org/linux/man-pages/man2/sendfile.2.html",
+   "https://kafka.apache.org/documentation/#design"
+  ],
+  "claims": [
+   {
+    "line": 4,
+    "claim": "Each message is assumed to be read by at least one consumer, so consumption is made cheap.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "we assume each message published is read by at least one consumer (often many), hence we strive to make consumption as cheap as possible."
+   },
+   {
+    "line": 6,
+    "claim": "Disks are both much slower and much faster than people expect, depending on usage; a properly designed disk structure can often be as fast as the network.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "disks are both much slower and much faster than people expect depending on how they are used; and a properly designed disk structure can often be as fast as the network."
+   },
+   {
+    "line": 7,
+    "claim": "Doc example: linear writes about 600MB/sec vs random writes about 100kB/sec on a six-disk RAID-5 array, over 6000X.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "the performance of linear writes on a JBOD configuration with six 7200rpm SATA RAID-5 array is about 600MB/sec but the performance of random writes is only about 100kB/sec–a difference of over 6000X."
+   },
+   {
+    "line": 8,
+    "claim": "Doc example: linear writes about 600MB/sec vs random writes about 100kB/sec on a six-disk RAID-5 array, over 6000X.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "the performance of linear writes on a JBOD configuration with six 7200rpm SATA RAID-5 array is about 600MB/sec but the performance of random writes is only about 100kB/sec–a difference of over 6000X."
+   },
+   {
+    "line": 9,
+    "claim": "A disk seek costs 10 ms and a disk does one seek at a time.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "Disk seeks come at 10 ms a pop, and each disk can do only one seek at a time so parallelism is limited. Hence even a handful of disk seeks leads to very high overhead."
+   },
+   {
+    "line": 10,
+    "claim": "A persistent queue can be built on simple reads and appends to files.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "Intuitively a persistent queue could be built on simple reads and appends to files as is commonly the case with logging solutions."
+   },
+   {
+    "line": 11,
+    "claim": "Appends and reads are O(1) and reads do not block writes or each other.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "This structure has the advantage that all operations are O(1) and reads do not block writes or each other."
+   },
+   {
+    "line": 12,
+    "claim": "Topic is divided into totally ordered partitions.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "Our topic is divided into a set of totally ordered partitions"
+   },
+   {
+    "line": 13,
+    "claim": "Broker log is a directory of files.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "The message log maintained by the broker is itself just a directory of files"
+   },
+   {
+    "line": 16,
+    "claim": "Most systems keep consumed-state on the broker, which can then delete the message immediately.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "Most messaging systems keep metadata about what messages have been consumed on the broker."
+   },
+   {
+    "line": 17,
+    "claim": "Recording early loses messages on a crash; acknowledgement-based designs can consume twice.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "if the consumer processes the message but fails before it can send an acknowledgement then the message will be consumed twice."
+   },
+   {
+    "line": 18,
+    "claim": "Each partition is consumed by exactly one consumer per subscribing group at a time.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "each of which is consumed by exactly one consumer within each subscribing consumer group at any given time."
+   },
+   {
+    "line": 19,
+    "claim": "Position is a single integer per partition.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "the position of a consumer in each partition is just a single integer, the offset of the next message to consume. This makes the state about what has been consumed very small, just one number for each partition."
+   },
+   {
+    "line": 21,
+    "claim": "Consumers fetch with an offset and receive a chunk of log from that position.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "The consumer specifies its offset in the log with each request and receives back a chunk of log beginning from that position."
+   },
+   {
+    "line": 22,
+    "claim": "Producers push to the broker; consumers pull from it.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "data is pushed to the broker from the producer and pulled from the broker by the consumer."
+   },
+   {
+    "line": 23,
+    "claim": "Rewinding to re-consume violates the queue contract but is an essential feature.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "A consumer can deliberately rewind back to an old offset and re-consume data. This violates the common contract of a queue, but turns out to be an essential feature for many consumers."
+   },
+   {
+    "line": 24,
+    "claim": "Rewinding to re-consume violates the queue contract but is an essential feature.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "A consumer can deliberately rewind back to an old offset and re-consume data. This violates the common contract of a queue, but turns out to be an essential feature for many consumers."
+   },
+   {
+    "line": 25,
+    "claim": "State can be checkpointed, making acknowledgements very cheap.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "This state can be periodically checkpointed. This makes the equivalent of message acknowledgements very cheap."
+   },
+   {
+    "line": 27,
+    "claim": "Retention discards old data after a fixed period or at a size.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "old log data is discarded after a fixed period of time or when the log reaches some predetermined size."
+   },
+   {
+    "line": 28,
+    "claim": "Broker config log.retention.hours defaults to 168; log.retention.bytes is the maximum log size before deleting.",
+    "source": "https://kafka.apache.org/43/configuration/broker-configs/",
+    "quote": "The number of hours to keep a log file before deleting it (in hours), tertiary to log.retention.ms propertyType: intDefault: 168"
+   },
+   {
+    "line": 29,
+    "claim": "Kafka can retain messages for a long period, say a week, rather than deleting on consumption.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "instead of attempting to delete messages as soon as they are consumed, we can retain messages for a relatively long period (say a week). This leads to a great deal of flexibility for consumers"
+   },
+   {
+    "line": 30,
+    "claim": "Rewinding to re-consume violates the queue contract but is an essential feature.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "A consumer can deliberately rewind back to an old offset and re-consume data. This violates the common contract of a queue, but turns out to be an essential feature for many consumers."
+   },
+   {
+    "line": 31,
+    "claim": "Log compaction retains at least the last update per key.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "Log compaction gives us a more granular retention mechanism so that we are guaranteed to retain at least the last update for each primary key"
+   },
+   {
+    "line": 33,
+    "claim": "OS diverts free memory to disk caching and all disk IO goes through the cache.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "A modern OS will happily divert all free memory to disk caching with little performance penalty when the memory is reclaimed. All disk reads and writes will go through this unified cache."
+   },
+   {
+    "line": 34,
+    "claim": "OS provides read-ahead and write-behind.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "A modern operating system provides read-ahead and write-behind techniques that prefetch data in large block multiples and group smaller logical writes into large physical writes."
+   },
+   {
+    "line": 35,
+    "claim": "An in-process cache would duplicate the OS pagecache.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "even if a process maintains an in-process cache of the data, this data will likely be duplicated in OS pagecache, effectively storing everything twice."
+   },
+   {
+    "line": 36,
+    "claim": "Data is written to the filesystem log without necessarily flushing; in effect it lands in pagecache.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "All data is immediately written to a persistent log on the filesystem without necessarily flushing to disk. In effect this just means that it is transferred into the kernel’s pagecache."
+   },
+   {
+    "line": 37,
+    "claim": "Caught-up consumers cause no disk reads.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "on a Kafka cluster where the consumers are mostly caught up you will see no read activity on the disks whatsoever as they will be serving data entirely from cache."
+   },
+   {
+    "line": 38,
+    "claim": "Producer accumulates data in memory to send larger batches in a single request.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "the Kafka producer will attempt to accumulate data in memory and to send out larger batches in a single request."
+   },
+   {
+    "line": 39,
+    "claim": "Batching bounded by count/size and latency (say 64kB or 10 ms); trades latency for throughput.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "The batching can be configured to accumulate no more than a fixed number of messages and to wait no longer than some fixed latency bound (say 64kB or 10 ms). This allows the accumulation of more bytes to send, and few larger I/O operations on the servers. This buffering is configurable and gives a mechanism to trade off a small amount of additional latency for better throughput."
+   },
+   {
+    "line": 40,
+    "claim": "Batching bounded by count/size and latency (say 64kB or 10 ms); trades latency for throughput.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "The batching can be configured to accumulate no more than a fixed number of messages and to wait no longer than some fixed latency bound (say 64kB or 10 ms). This allows the accumulation of more bytes to send, and few larger I/O operations on the servers. This buffering is configurable and gives a mechanism to trade off a small amount of additional latency for better throughput."
+   },
+   {
+    "line": 41,
+    "claim": "Batching turns bursty random writes into linear writes.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "Kafka to turn a bursty stream of random message writes into linear writes that flow to the consumers."
+   },
+   {
+    "line": 42,
+    "claim": "Usual path step 1: OS reads disk into pagecache.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "The operating system reads data from the disk into pagecache in kernel space"
+   },
+   {
+    "line": 43,
+    "claim": "Step 2: application reads into a user-space buffer.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "The application reads the data from kernel space into a user-space buffer"
+   },
+   {
+    "line": 44,
+    "claim": "Step 3: application writes back into a socket buffer.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "The application writes the data back into kernel space into a socket buffer"
+   },
+   {
+    "line": 45,
+    "claim": "Step 4: OS copies socket buffer to NIC buffer.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "The operating system copies the data from the socket buffer to the NIC buffer where it is sent over the network"
+   },
+   {
+    "line": 46,
+    "claim": "Usual path costs four copies and two system calls.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "This is clearly inefficient, there are four copies and two system calls."
+   },
+   {
+    "line": 47,
+    "claim": "Same binary format on disk allows chunk transfer without modification.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "a standardized binary message format that is shared by the producer, the broker, and the consumer (so data chunks can be transferred without modification between them)."
+   },
+   {
+    "line": 48,
+    "claim": "sendfile sends from pagecache to network; only NIC copy needed.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "Using sendfile, this re-copying is avoided by allowing the OS to send the data from pagecache to the network directly. So in this optimized path, only the final copy to the NIC buffer is needed."
+   },
+   {
+    "line": 49,
+    "claim": "sendfile(2): copying is done within the kernel, more efficient than read+write.",
+    "source": "https://man7.org/linux/man-pages/man2/sendfile.2.html",
+    "quote": "Because this copying is done within the kernel, sendfile () is more efficient than the combination of read(2) and write(2) , which would require transferring data to and from user space."
+   },
+   {
+    "line": 50,
+    "claim": "Data is copied into pagecache once and reused; consumption approaches network limit.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "data is copied into pagecache exactly once and reused on each consumption instead of being stored in memory and copied out to user-space every time it is read. This allows messages to be consumed at a rate that approaches the limit of the network connection."
+   },
+   {
+    "line": 51,
+    "claim": "Data is copied into pagecache once and reused; consumption approaches network limit.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "data is copied into pagecache exactly once and reused on each consumption instead of being stored in memory and copied out to user-space every time it is read. This allows messages to be consumed at a rate that approaches the limit of the network connection."
+   },
+   {
+    "line": 52,
+    "claim": "In-kernel SSL_sendfile unsupported; sendfile not used with SSL.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "TLS/SSL libraries operate at the user space (in-kernel SSL_sendfile is currently not supported by Kafka). Due to this restriction, sendfile is not used when SSL is enabled."
+   },
+   {
+    "line": 53,
+    "claim": "In-kernel SSL_sendfile unsupported; sendfile not used with SSL.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "TLS/SSL libraries operate at the user space (in-kernel SSL_sendfile is currently not supported by Kafka). Due to this restriction, sendfile is not used when SSL is enabled."
+   },
+   {
+    "line": 54,
+    "claim": "Docs point to security.protocol and security.inter.broker.protocol for SSL configuration.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "For enabling SSL configuration, refer to security.protocol and security.inter.broker.protocol"
+   },
+   {
+    "line": 57,
+    "claim": "Disks are both much slower and much faster than people expect, depending on usage; a properly designed disk structure can often be as fast as the network.",
+    "source": "https://kafka.apache.org/43/design/design/",
+    "quote": "disks are both much slower and much faster than people expect depending on how they are used; and a properly designed disk structure can often be as fast as the network."
+   }
+  ],
+  "scenes": {
+   "hook": {
+    "kind": "network",
+    "nodes": [
+     "producer",
+     "orders",
+     "billing",
+     "analytics"
+    ],
+    "labels": {
+     "producer": "shop",
+     "orders": "orders topic",
+     "billing": "billing group",
+     "analytics": "analytics group"
+    }
+   },
+   "disk": {
+    "kind": "table",
+    "title": "Disk Speed: Six SATA Drives, RAID-5",
+    "columns": [
+     "Access",
+     "Throughput"
+    ]
+   },
+   "log": {
+    "kind": "code",
+    "lang": "text",
+    "title": "orders, partition 0",
+    "source": "offset  record\n0       order 1001 created\n1       order 1002 created\n2       order 1001 paid\n3       order 1003 created\n4       order 1002 paid\n5       order 1004 created\n#       new records go at the end"
+   },
+   "pos": {
+    "kind": "table",
+    "title": "Consumer Position",
+    "columns": [
+     "Group",
+     "Partition",
+     "Offset"
+    ]
+   },
+   "fetch": {
+    "kind": "sequence",
+    "actors": [
+     "billing",
+     "broker"
+    ],
+    "labels": {
+     "billing": "billing consumer",
+     "broker": "broker"
+    }
+   },
+   "keep": {
+    "kind": "steps",
+    "title": "Retention"
+   },
+   "cache": {
+    "kind": "network",
+    "nodes": [
+     "producer",
+     "pagecache",
+     "disk",
+     "billing"
+    ],
+    "labels": {
+     "producer": "producer",
+     "pagecache": "OS pagecache",
+     "disk": "log files",
+     "billing": "consumer"
+    }
+   },
+   "batch": {
+    "kind": "steps",
+    "title": "Producer Batching"
+   },
+   "copy": {
+    "kind": "steps",
+    "title": "The Usual Path"
+   },
+   "zc": {
+    "kind": "network",
+    "nodes": [
+     "pagecache",
+     "nic",
+     "billing"
+    ],
+    "labels": {
+     "pagecache": "pagecache",
+     "nic": "NIC buffer",
+     "billing": "consumer"
+    }
+   },
+   "tls": {
+    "kind": "code",
+    "lang": "properties",
+    "title": "When SSL is enabled",
+    "source": "# the listener settings the docs point to\nsecurity.protocol=SSL\nsecurity.inter.broker.protocol=SSL\n# sendfile is not used when SSL is enabled"
+   },
+   "recap": {
+    "kind": "title",
+    "text": "A Log, Offsets, Cache, sendfile",
+    "sub": "Disk used the way disks are fast"
+   },
+   "acks": {
+    "kind": "steps",
+    "title": "Broker-side tracking"
+   }
+  },
+  "lines": [
+   {
+    "text": "Your shop writes every order into one Kafka topic, and billing and analytics both read it at the same time.",
+    "scene": "hook",
+    "do": [
+     "title: One *orders* topic @word=Your",
+     "packet: producer -> orders label=order @word=every",
+     "packet: orders -> billing label=read @word=billing",
+     "packet: orders -> analytics label=read @word=analytics"
+    ],
+    "delivery": "punch",
+    "sfx": [
+     "tick@0.5",
+     "pop@2.6"
+    ]
+   },
+   {
+    "text": "Neither team slows the other down, and nothing gets deleted when a team finishes reading.",
+    "scene": "hook",
+    "do": [
+     "focus: billing analytics @word=Neither",
+     "badge: not deleted on read @word=and",
+     "highlight: orders @word=reading"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "That sounds backwards for a system that keeps everything on disk.",
+    "scene": "hook",
+    "do": [
+     "focus: orders @word=That",
+     "label: everything on disk @word=disk"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "We usually assume disks are slow, and that a queue forgets a message once it has been delivered.",
+    "scene": "hook",
+    "do": [
+     "focus: all @word=We",
+     "label: disks are slow? @word=are",
+     "mark: forgets @word=queue",
+     "label: forgets on delivery @word=delivered"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "The designers assumed each message is read by at least one consumer, often many, so they worked to make consumption as cheap as possible.",
+    "scene": "hook",
+    "do": [
+     "focus: billing analytics @word=The",
+     "label: read by many @word=least",
+     "mark: cheap @word=possible"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "Kafka does neither, and the reasons come down to a short list of design choices that you can follow with this one topic.",
+    "scene": "hook",
+    "do": [
+     "focus: orders @word=Kafka",
+     "row: log -> offsets -> retention -> cache -> sendfile @word=reasons",
+     "focus: all @word=topic"
+    ],
+    "delivery": "reveal",
+    "sfx": "ding"
+   },
+   {
+    "text": "Start with the disk. The Kafka documentation says disks are both much slower and much faster than people expect, depending on how they are used.",
+    "scene": "disk",
+    "do": [
+     "title: Disks: slow and *fast* @word=Start",
+     "row: Linear writes | about 600MB/sec @word=both",
+     "label: depends on how they are used @word=used"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "Its example is six 7200rpm SATA drives in a RAID-5 array, where linear writes reach about 600MB/sec.",
+    "scene": "disk",
+    "do": [
+     "highlight: row1 @word=Its",
+     "badge: six 7200rpm SATA, RAID-5 @word=drives",
+     "mark: 600MB/sec @word=600MB/sec"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "Random writes on the same array reach only about 100kB/sec, a difference of over 6000X.",
+    "scene": "disk",
+    "do": [
+     "row: Random writes | about 100kB/sec @word=Random",
+     "highlight: row2 @word=reach",
+     "badge: over 6000X @word=6000X"
+    ],
+    "delivery": "punch",
+    "sfx": "pop@2.0"
+   },
+   {
+    "text": "A seek costs about 10 ms, and each disk can do only one seek at a time, so a handful of seeks adds up to very high overhead.",
+    "scene": "disk",
+    "do": [
+     "row: One seek | about 10 ms @word=A",
+     "highlight: row3 @word=disk",
+     "highlight: row1 @word=seek",
+     "highlight: row3 @word=handful",
+     "mark: very high overhead @word=overhead",
+     "badge: one seek at a time @word=disk"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "So Kafka avoids random access. Each partition of the orders topic is a log, and new orders are only ever appended at the end.",
+    "scene": "log",
+    "do": [
+     "title: An append-only *log* @word=So",
+     "highlight: L2 @word=of",
+     "highlight: L8 @word=end"
+    ],
+    "delivery": "normal",
+    "sfx": "tick@0.4"
+   },
+   {
+    "text": "Appends and reads are constant time, and reads do not block writes or each other.",
+    "scene": "log",
+    "do": [
+     "mark: L2:order @word=Appends",
+     "highlight: L3 @word=constant",
+     "badge: O(1) @word=other"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "Records stay in order inside a partition, so order 1001 paid always comes after order 1001 created.",
+    "scene": "log",
+    "do": [
+     "highlight: L2 @word=Records",
+     "highlight: L4 @word=partition",
+     "mark: L4:paid @word=created"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "The topic itself is divided into a set of such totally ordered partitions, and the log on the broker is just a directory of files.",
+    "scene": "log",
+    "do": [
+     "label: partition 0 is one of several @word=The",
+     "mark: L1:record @word=such",
+     "label: a directory of files @word=files"
+    ],
+    "delivery": "aside"
+   },
+   {
+    "text": "That partition is the unit the two teams share, so each of them can read the same orders without any copy being made for them.",
+    "scene": "log",
+    "do": [
+     "highlight: L2 @word=That",
+     "highlight: L7 @word=share",
+     "label: same log for both teams @word=them"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "Now the question that surprises people: who remembers what has already been read?",
+    "scene": "acks",
+    "do": [
+     "title: Who tracks *reads*? @word=Now",
+     "step: Who remembers what was read? @word=surprises",
+     "badge: offsets @word=read?"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "Most messaging systems keep that record on the broker, so the broker can delete a message as soon as it is consumed.",
+    "scene": "acks",
+    "do": [
+     "step: broker marks it consumed, then deletes it @word=Most",
+     "highlight: step2 @word=broker",
+     "mark: deletes @word=consumed"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "But mark it as consumed too early and a crash loses the message, and wait for an acknowledgement and a crash before it arrives means the message is consumed twice.",
+    "scene": "acks",
+    "do": [
+     "step: mark early, crash: message lost @word=crash",
+     "step: wait for ack, crash: consumed twice @word=for",
+     "mark: twice @word=twice"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "Kafka does something smaller. Each partition is consumed by exactly one consumer within each subscribing group at any given time.",
+    "scene": "pos",
+    "do": [
+     "row: billing | orders-0 | 3 @word=Kafka",
+     "badge: one consumer per group @word=exactly",
+     "highlight: row1 @word=time"
+    ],
+    "delivery": "reveal"
+   },
+   {
+    "text": "So a consumer's position is just a single integer: the offset of the next message to consume, one number per partition.",
+    "scene": "pos",
+    "do": [
+     "row: analytics | orders-0 | 5 @word=So",
+     "mark: 3 @word=integer",
+     "mark: 5 @word=partition"
+    ],
+    "delivery": "punch",
+    "sfx": "ding"
+   },
+   {
+    "text": "Billing has read up to offset 2, analytics up to offset 4, and each group keeps its own number for the same log.",
+    "scene": "pos",
+    "do": [
+     "highlight: row1 @word=Billing",
+     "highlight: row2 @word=analytics",
+     "label: same log, two positions @word=log"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "The consumer pulls. Each fetch request carries its offset, and the broker answers with a chunk of log beginning from that position.",
+    "scene": "fetch",
+    "do": [
+     "title: Fetch from an *offset* @word=The",
+     "arrow: billing -> broker label=fetch offset 3 @word=request",
+     "arrow: broker -> billing label=chunk from 3 @word=answers",
+     "focus: billing @word=position"
+    ],
+    "delivery": "normal",
+    "sfx": [
+     "tick@0.8",
+     "tick@3.0"
+    ]
+   },
+   {
+    "text": "Kafka follows the traditional design here: producers push data to the broker, and consumers pull it from the broker at their own pace.",
+    "scene": "fetch",
+    "do": [
+     "label: producers push, consumers pull @word=Kafka",
+     "focus: billing @word=to",
+     "focus: broker @word=pace"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "If billing's code has a bug, you fix it, move the offset back, and re-consume those orders.",
+    "scene": "fetch",
+    "do": [
+     "arrow: billing -> broker label=fetch offset 1 @word=If",
+     "mark: re-consume @word=orders"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "The documentation admits that this violates the common contract of a queue, but calls it an essential feature for many consumers.",
+    "scene": "fetch",
+    "do": [
+     "label: not a queue contract @word=The",
+     "focus: billing @word=of",
+     "label: essential feature @word=consumers"
+    ],
+    "delivery": "aside"
+   },
+   {
+    "text": "And because the state is one number per partition, it can be checkpointed periodically, which makes the equivalent of acknowledgements very cheap.",
+    "scene": "fetch",
+    "do": [
+     "label: checkpoint: one integer @word=And",
+     "focus: broker @word=per",
+     "label: acknowledgements are cheap @word=cheap"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "If reading does not delete anything, then something else has to.",
+    "scene": "keep",
+    "do": [
+     "title: Retention, not *delivery* @word=If",
+     "step: time: discard old data after a fixed period @word=anything"
+    ],
+    "delivery": "normal",
+    "sfx": "pop@0.5"
+   },
+   {
+    "text": "The simpler approach in the documentation discards old log data after a fixed period of time or when the log reaches some predetermined size.",
+    "scene": "keep",
+    "do": [
+     "highlight: step1 @word=The",
+     "step: size: discard when the log reaches a limit @word=data",
+     "highlight: step2 @word=size"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "In Kafka's broker settings, log.retention.hours defaults to 168, which is a week, and log.retention.bytes sets a maximum log size before deleting.",
+    "scene": "keep",
+    "do": [
+     "step: default: 168 hours, a week @word=defaults",
+     "highlight: step3 @word=a",
+     "step: log.retention.bytes: maximum size @word=deleting"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "So instead of deleting messages as soon as they are consumed, Kafka can retain them for a long period, and that gives consumers a great deal of flexibility.",
+    "scene": "keep",
+    "do": [
+     "mark: 168 hours @word=So",
+     "highlight: step3 @word=are",
+     "focus: all @word=them",
+     "label: flexibility for consumers @word=flexibility"
+    ],
+    "delivery": "reveal"
+   },
+   {
+    "text": "A third team can join later and replay the orders that are still retained, starting from whatever offset it chooses.",
+    "scene": "keep",
+    "do": [
+     "clear: stage @word=A",
+     "step: new group replays retained orders @word=replay",
+     "label: starts from any retained offset @word=chooses"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "Log compaction is a separate, more granular option that keeps at least the last update for each key, but we will stay with time and size.",
+    "scene": "keep",
+    "do": [
+     "label: compaction: last update per key @word=Log",
+     "focus: all @word=last",
+     "label: this video: time and size @word=size"
+    ],
+    "delivery": "aside"
+   },
+   {
+    "text": "So everything is on disk, and still it keeps up. The next piece is memory that you did not have to write any code for.",
+    "scene": "cache",
+    "do": [
+     "title: The OS *pagecache* @word=So",
+     "packet: producer -> pagecache label=append @word=The",
+     "focus: pagecache @word=for"
+    ],
+    "delivery": "normal",
+    "sfx": "tick@0.4"
+   },
+   {
+    "text": "A modern operating system will happily divert all free memory to disk caching, and all disk reads and writes go through that unified cache.",
+    "scene": "cache",
+    "do": [
+     "focus: pagecache @word=A",
+     "packet: pagecache -> disk label=flush later @word=memory",
+     "highlight: disk @word=cache"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "That also keeps the broker simple, because the operating system already does read-ahead and write-behind, prefetching data in large blocks and grouping small writes into large ones.",
+    "scene": "cache",
+    "do": [
+     "label: read-ahead + write-behind @word=That",
+     "focus: pagecache disk @word=already",
+     "label: small writes grouped into large ones @word=ones"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "Kafka relies on it. A cache inside the process would be duplicated in the pagecache, which stores everything twice.",
+    "scene": "cache",
+    "do": [
+     "focus: pagecache @word=Kafka",
+     "mark: twice @word=twice",
+     "label: no second cache @word=process"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "So each new order is written straight to the log on the filesystem, without necessarily flushing to disk, which in effect means it lands in the kernel's pagecache.",
+    "scene": "cache",
+    "do": [
+     "packet: producer -> pagecache label=order 1005 @word=So",
+     "highlight: pagecache @word=log",
+     "focus: pagecache @word=flushing",
+     "label: appended, not necessarily flushed @word=pagecache"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "The payoff shows when consumers are mostly caught up: you will see no read activity on the disks whatsoever, because they are served entirely from cache.",
+    "scene": "cache",
+    "do": [
+     "packet: pagecache -> billing label=served from cache @word=The",
+     "focus: pagecache billing @word=up",
+     "badge: no disk reads @word=read",
+     "highlight: billing @word=cache"
+    ],
+    "delivery": "punch",
+    "sfx": "pop@3.5"
+   },
+   {
+    "text": "Batching is another big driver of efficiency. The producer accumulates records in memory and sends them out in larger batches in a single request.",
+    "scene": "batch",
+    "do": [
+     "title: Batching @word=Batching",
+     "step: accumulate records in memory @word=The",
+     "step: send one larger request @word=request"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "You bound it by size and by waiting time, and the documentation's example is something like 64kB or 10 ms.",
+    "scene": "batch",
+    "do": [
+     "step: bound: say 64kB or 10 ms @word=You",
+     "highlight: step3 @word=the",
+     "mark: 10 ms @word=ms"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "That trades a small amount of extra latency for better throughput, and it means fewer, larger I/O operations on the servers.",
+    "scene": "batch",
+    "do": [
+     "step: small extra latency, better throughput @word=That",
+     "highlight: step4 @word=better",
+     "mark: larger @word=servers"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "In the documentation's words, batching lets Kafka turn a bursty stream of random message writes into linear writes that flow to the consumers.",
+    "scene": "batch",
+    "do": [
+     "focus: all @word=In",
+     "label: bursty random writes @word=a",
+     "label: linear writes to consumers @word=consumers"
+    ],
+    "delivery": "reveal"
+   },
+   {
+    "text": "Now take one chunk of the orders log on its way to billing, the usual way. First the operating system reads it from disk into the pagecache.",
+    "scene": "copy",
+    "do": [
+     "title: The usual *four* copies @word=Now",
+     "step: OS reads disk into pagecache @word=billing",
+     "highlight: step1 @word=pagecache"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "Then the application reads that data from kernel space into a user-space buffer.",
+    "scene": "copy",
+    "do": [
+     "step: app reads into a user-space buffer @word=Then",
+     "highlight: step2 @word=buffer"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "Then the application writes it back into kernel space, into a socket buffer.",
+    "scene": "copy",
+    "do": [
+     "step: app writes into a socket buffer @word=Then",
+     "highlight: step3 @word=buffer"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "Finally the operating system copies the socket buffer to the network card's buffer, where it is sent over the network.",
+    "scene": "copy",
+    "do": [
+     "step: OS copies socket buffer to NIC buffer @word=Finally",
+     "highlight: step4 @word=network"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "The documentation calls that clearly inefficient: four copies and two system calls.",
+    "scene": "copy",
+    "do": [
+     "highlight: step1 @word=clearly",
+     "highlight: step4 @word=calls",
+     "badge: four copies, two system calls @word=calls"
+    ],
+    "delivery": "punch"
+   },
+   {
+    "text": "This works because the log file uses the same binary format the producer sent, so chunks can go out without modification.",
+    "scene": "zc",
+    "do": [
+     "title: *sendfile*, zero-copy @word=This",
+     "focus: pagecache @word=the",
+     "packet: pagecache -> billing label=same bytes @word=modification"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "On Linux the call is sendfile. The OS sends the data from pagecache to the network directly, and only the final copy to the NIC buffer is needed.",
+    "scene": "zc",
+    "do": [
+     "packet: pagecache -> nic label=sendfile @word=sendfile",
+     "focus: nic @word=to",
+     "packet: nic -> billing label=chunk @word=needed"
+    ],
+    "delivery": "normal",
+    "sfx": [
+     "tick@0.7",
+     "tick@3.2"
+    ]
+   },
+   {
+    "text": "The Linux manual page says the copying is done within the kernel, which is more efficient than a read followed by a write through user space.",
+    "scene": "zc",
+    "do": [
+     "label: copy stays inside the kernel @word=The",
+     "focus: pagecache nic @word=the",
+     "highlight: nic @word=more",
+     "label: no read + write through user space @word=space"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "With two groups reading, that matters: data is copied into pagecache exactly once and reused on each consumption.",
+    "scene": "zc",
+    "do": [
+     "focus: pagecache @word=With",
+     "packet: pagecache -> nic label=for analytics @word=copied",
+     "packet: nic -> billing label=for billing @word=consumption"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "The documentation says this allows messages to be consumed at a rate that approaches the limit of the network connection.",
+    "scene": "zc",
+    "do": [
+     "focus: nic @word=The",
+     "badge: approaches the network limit @word=be",
+     "focus: all @word=connection"
+    ],
+    "delivery": "reveal"
+   },
+   {
+    "text": "There is one place where it stops. TLS and SSL libraries operate in user space, and in-kernel SSL_sendfile is currently not supported by Kafka.",
+    "scene": "tls",
+    "do": [
+     "title: Where sendfile *stops* @word=There",
+     "highlight: L2 @word=TLS",
+     "mark: L4:sendfile @word=Kafka"
+    ],
+    "delivery": "punch"
+   },
+   {
+    "text": "Because of that restriction, sendfile is not used when SSL is enabled.",
+    "scene": "tls",
+    "do": [
+     "mark: L2:SSL @word=Because",
+     "highlight: L4 @word=enabled"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "Which listener settings turn SSL on is a question for security.protocol and security.inter.broker.protocol, which the documentation points to.",
+    "scene": "tls",
+    "do": [
+     "highlight: L2 @word=for",
+     "highlight: L3 @word=and",
+     "label: sendfile off with SSL @word=to"
+    ],
+    "delivery": "aside"
+   },
+   {
+    "text": "So the two teams read one orders log: the broker appends and serves chunks, and each group keeps a single integer.",
+    "scene": "recap",
+    "do": [
+     "title: *Recap* @word=So",
+     "badge: one log @word=log",
+     "label: append, serve chunks, keep one integer @word=integer"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "Retention, not delivery, decides when an order goes away, and the pagecache and sendfile keep the reads cheap, unless SSL is enabled.",
+    "scene": "recap",
+    "do": [
+     "label: retention by time or size @word=Retention",
+     "label: pagecache + sendfile @word=and",
+     "label: not with SSL @word=enabled"
+    ],
+    "delivery": "normal"
+   },
+   {
+    "text": "Disks are slow, the saying goes. A properly designed disk structure, the documentation says, can often be as fast as the network.",
+    "scene": "recap",
+    "do": [
+     "label: disks are slow @word=Disks",
+     "label: a properly designed disk structure @word=designed",
+     "label: as fast as the network @word=network"
+    ],
+    "delivery": "reveal"
+   }
+  ]
+ }
+}
