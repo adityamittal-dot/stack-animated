@@ -1,0 +1,1128 @@
+{
+ "id": "2026-12-24-L",
+ "format": "long",
+ "title": "How Does Virtual Memory Give Each Program Its Own RAM?",
+ "topic": "How two processes can use the same virtual address without colliding: MMU, per-process page tables, pages and frames, the TLB, and ASIDs or flushes on context switches",
+ "playlist": "Operating Systems",
+ "music_mood": "tension",
+ "thumbnail": {
+  "text": "Same Address?"
+ },
+ "description": "Two programs print the exact same memory address and still hold different values. We follow that one address through the MMU, a per-process page table, page frames, the TLB and ASIDs, with a real two-process run (address randomization switched off with setarch -R). Sources: OSTEP chapters 18 and 19, the Linux kernel memory docs and man7.org.",
+ "tags": [
+  "virtual memory explained",
+  "page table",
+  "tlb",
+  "mmu",
+  "paging",
+  "address translation",
+  "how virtual memory works",
+  "operating systems",
+  "asid",
+  "copy on write",
+  "linux memory",
+  "computer science"
+ ],
+ "hashtags": [
+  "#operatingsystems",
+  "#linux",
+  "#programming"
+ ],
+ "chapters": [
+  {
+   "line": 0,
+   "title": "Same Address, Two Values"
+  },
+  {
+   "line": 8,
+   "title": "Virtual and Physical"
+  },
+  {
+   "line": 16,
+   "title": "One Table Per Process"
+  },
+  {
+   "line": 25,
+   "title": "The Price of Paging"
+  },
+  {
+   "line": 29,
+   "title": "The TLB"
+  },
+  {
+   "line": 37,
+   "title": "Switching Processes"
+  },
+  {
+   "line": 43,
+   "title": "Put It Together"
+  }
+ ],
+ "sources": [
+  "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+  "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+  "https://docs.kernel.org/admin-guide/mm/concepts.html",
+  "https://man7.org/linux/man-pages/man2/fork.2.html",
+  "https://man7.org/linux/man-pages/man8/setarch.8.html"
+ ],
+ "claims": [
+  {
+   "line": 0,
+   "claim": "Writer's local run on x86-64 Linux with setarch -R: both processes printed p = 0x555555559010, *p = 111 and 222. Re-run by the checker on x86-64 (different glibc): both printed the same pointer, 0x5555555592a0, with 111 and 222.",
+   "source": "https://man7.org/linux/man-pages/man8/setarch.8.html",
+   "quote": "Disables randomization of the virtual address space."
+  },
+  {
+   "line": 1,
+   "claim": "Memory writes by one process do not affect the other.",
+   "source": "https://man7.org/linux/man-pages/man2/fork.2.html",
+   "quote": "Memory writes, file mappings (mmap(2)), and unmappings (munmap(2)) performed by one of the processes do not affect the other."
+  },
+  {
+   "line": 2,
+   "claim": "Memory writes by one process do not affect the other.",
+   "source": "https://man7.org/linux/man-pages/man2/fork.2.html",
+   "quote": "Memory writes, file mappings (mmap(2)), and unmappings (munmap(2)) performed by one of the processes do not affect the other."
+  },
+  {
+   "line": 6,
+   "claim": "setarch -R disables address space randomization; without it the two copies printed different addresses (writer's run and checker's re-run).",
+   "source": "https://man7.org/linux/man-pages/man8/setarch.8.html",
+   "quote": "Disables randomization of the virtual address space."
+  },
+  {
+   "line": 8,
+   "claim": "With virtual memory every memory access uses a virtual address.",
+   "source": "https://docs.kernel.org/admin-guide/mm/concepts.html",
+   "quote": "With virtual memory, each and every memory access uses a virtual address."
+  },
+  {
+   "line": 9,
+   "claim": "A CPU with an MMU translates virtual to physical addresses.",
+   "source": "https://docs.kernel.org/admin-guide/mm/concepts.html",
+   "quote": "here we assume that an MMU is available and a CPU can translate a virtual address to a physical address."
+  },
+  {
+   "line": 9,
+   "claim": "The MMU is part of the processor chip.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "A TLB is part of the chip’s memory-management unit (MMU)"
+  },
+  {
+   "line": 10,
+   "claim": "The address space is divided into fixed-size pages.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "we divide it into fixed-sized units, each of which we call a page."
+  },
+  {
+   "line": 11,
+   "claim": "Physical memory is an array of fixed-size slots called page frames.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "we view physical memory as an array of fixed-sized slots called page frames;"
+  },
+  {
+   "line": 12,
+   "claim": "Variable-sized pieces fragment the space; with paging the OS just finds any free pages.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "the space itself can become fragmented, and thus allocation becomes more challenging over time."
+  },
+  {
+   "line": 12,
+   "claim": "With paging, allocation is finding free pages (e.g. from a free list).",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "it simply finds four free pages; perhaps the OS keeps a free list of all free pages for this"
+  },
+  {
+   "line": 13,
+   "claim": "Page size is architecture specific; 4096 on x86-64 (getconf PAGESIZE printed 4096 on the writer's and the checker's machines). 4KB pages give a 12-bit offset.",
+   "source": "https://docs.kernel.org/admin-guide/mm/concepts.html",
+   "quote": "The size of each page is architecture specific."
+  },
+  {
+   "line": 13,
+   "claim": "4KB pages give a 12-bit offset in OSTEP's 32-bit example.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "This virtual address splits into a 20-bit VPN and 12-bit offset"
+  },
+  {
+   "line": 14,
+   "claim": "0x555555559010 >> 12 = 0x555555559 (VPN), low 12 bits 0x010 = byte 16 (computed).",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "This virtual address splits into a 20-bit VPN and 12-bit offset"
+  },
+  {
+   "line": 15,
+   "claim": "The offset is not translated.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "the offset stays the same (i.e., it is not translated)"
+  },
+  {
+   "line": 16,
+   "claim": "The page table is a per-process data structure.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "It is important to remember that this page table is a per-process data structure"
+  },
+  {
+   "line": 17,
+   "claim": "A page-table base register points at the table; the OS changes it on a context switch.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "note the OS must change the PTBR on a context switch anyhow"
+  },
+  {
+   "line": 17,
+   "claim": "The PTBR holds the physical address of the start of the page table.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "a single page-table base register contains the physical address of the starting location of the page table."
+  },
+  {
+   "line": 18,
+   "claim": "Another process needs a different page table mapping to different physical pages; frames 7 and 3 are examples, said in narration.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "as its virtual pages obviously map to different physical pages (modulo any sharing going on)."
+  },
+  {
+   "line": 19,
+   "claim": "Physical address = frame number joined with the untranslated offset.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "the offset stays the same (i.e., it is not translated)"
+  },
+  {
+   "line": 20,
+   "claim": "Each process's own table maps only its pages, except where sharing is set up.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "as its virtual pages obviously map to different physical pages (modulo any sharing going on)."
+  },
+  {
+   "line": 21,
+   "claim": "Parent and child run in separate memory spaces.",
+   "source": "https://man7.org/linux/man-pages/man2/fork.2.html",
+   "quote": "The child process and the parent process run in separate memory spaces."
+  },
+  {
+   "line": 21,
+   "claim": "Linux fork uses copy-on-write pages; its cost is copying page tables (and a task structure), not memory.",
+   "source": "https://man7.org/linux/man-pages/man2/fork.2.html",
+   "quote": "Under Linux, fork() is implemented using copy-on-write pages, so the only penalty that it incurs is the time"
+  },
+  {
+   "line": 22,
+   "claim": "Unused pages marked invalid need no physical frames.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "we remove the need to allocate physical frames for those pages"
+  },
+  {
+   "line": 22,
+   "claim": "Accessing an invalid page traps to the OS.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "All the unused space in-between will be marked invalid, and if the process tries to access such memory,"
+  },
+  {
+   "line": 23,
+   "claim": "A valid bit says whether a translation is valid.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "A valid bit is common to indicate whether the particular translation is valid;"
+  },
+  {
+   "line": 23,
+   "claim": "Protection bits: read, write, execute.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "We also might have protection bits, indicating whether the page could be read from, written to, or executed from."
+  },
+  {
+   "line": 25,
+   "claim": "Page tables are stored in memory.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "we store the page table for each process in memory somewhere."
+  },
+  {
+   "line": 25,
+   "claim": "Paging needs one extra memory reference to fetch the translation first.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "paging requires us to perform one extra memory reference in order to first fetch the translation from the page table."
+  },
+  {
+   "line": 26,
+   "claim": "32-bit, 4KB pages: 2^20 (about a million) translations per process, 4 bytes per PTE, 4MB per table.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "we get an immense 4MB of memory needed for each page table!"
+  },
+  {
+   "line": 26,
+   "claim": "2^20 translations per process.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "A 20-bit VPN implies that there are 2 20 translations that the OS would have to manage for each process"
+  },
+  {
+   "line": 27,
+   "claim": "Going to memory for every translation is prohibitively slow.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "Going to memory for translation information before every instruction fetch"
+  },
+  {
+   "line": 27,
+   "claim": "The extra reference likely slows a process by a factor of two or more.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+   "quote": "Extra memory references are costly, and in this case will likely slow down the process by a factor of two or more."
+  },
+  {
+   "line": 28,
+   "claim": "Linux page tables are hierarchical; higher levels hold physical addresses of lower-level pages.",
+   "source": "https://docs.kernel.org/admin-guide/mm/concepts.html",
+   "quote": "The tables at higher levels contain physical addresses of the pages belonging to the lower levels."
+  },
+  {
+   "line": 28,
+   "claim": "More complex page tables need more memory references on a miss.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "an extra memory reference (or more, with more complex page tables) results"
+  },
+  {
+   "line": 29,
+   "claim": "CPUs keep a cache of translations called the TLB.",
+   "source": "https://docs.kernel.org/admin-guide/mm/concepts.html",
+   "quote": "CPUs maintain a cache of such translations called Translation Lookaside Buffer"
+  },
+  {
+   "line": 29,
+   "claim": "Hardware checks the TLB first on each reference.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "Upon each virtual memory reference, the hardware first checks the TLB"
+  },
+  {
+   "line": 29,
+   "claim": "TLBs are small.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "A typical TLB might have 32, 64, or 128 entries"
+  },
+  {
+   "line": 30,
+   "claim": "Hardware checks the TLB first on each reference.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "Upon each virtual memory reference, the hardware first checks the TLB"
+  },
+  {
+   "line": 31,
+   "claim": "The TLB is a hardware cache of popular translations in the chip's MMU.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "is simply a hardware cache of popular virtual-to-physical address translations"
+  },
+  {
+   "line": 31,
+   "claim": "The TLB is near the core and fast, adding little overhead.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "If so, little overhead is added, as the TLB is found near the processing core and is designed to be quite fast."
+  },
+  {
+   "line": 32,
+   "claim": "On a hit, translation happens without consulting the page table.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "the translation is performed (quickly) without having to consult the page table"
+  },
+  {
+   "line": 33,
+   "claim": "On a miss, the page table is accessed and the TLB is updated, then the instruction is retried.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "the hardware accesses the page table to find the translation"
+  },
+  {
+   "line": 33,
+   "claim": "After the TLB update the access is retried.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "Finally, once the TLB is updated, the hardware retries the instruction"
+  },
+  {
+   "line": 34,
+   "claim": "Dense array access: one miss per page.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "encountering only a single miss per page of accesses"
+  },
+  {
+   "line": 34,
+   "claim": "Only the first access to an element on a page misses.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "only the first access to an element on a page yields a TLB miss"
+  },
+  {
+   "line": 35,
+   "claim": "Re-access soon after hits only if the TLB is big enough.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "assuming that we have a big enough TLB to cache the needed translations"
+  },
+  {
+   "line": 35,
+   "claim": "TLBs rely on locality.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "Like any cache, TLBs rely upon both spatial and temporal locality for success, which are program properties."
+  },
+  {
+   "line": 36,
+   "claim": "Hardware-managed TLBs (CISC, e.g. x86) handle misses entirely in hardware.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "the hardware would handle the TLB miss entirely."
+  },
+  {
+   "line": 36,
+   "claim": "Software-managed TLBs (RISC, e.g. MIPS) raise an exception and the OS handles the miss.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "On a TLB miss, the hardware simply raises an exception"
+  },
+  {
+   "line": 37,
+   "claim": "After a context switch the last process's TLB entries are not meaningful.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "the translations in the TLB for the last process are not meaningful to the about-to-be-run process."
+  },
+  {
+   "line": 38,
+   "claim": "Without a fix the hardware cannot tell which entry belongs to which process.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "the hardware can’t distinguish which entry is meant for which process."
+  },
+  {
+   "line": 39,
+   "claim": "Flush on context switch; each process then incurs TLB misses as it runs.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "each time a process runs, it must incur TLB misses as it touches its data and code pages"
+  },
+  {
+   "line": 40,
+   "claim": "Some hardware adds an ASID field to the TLB.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "some hardware systems provide an address space identifier (ASID) field in the TLB"
+  },
+  {
+   "line": 41,
+   "claim": "ASIDs usually have fewer bits than PIDs (e.g. 8 vs 32).",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "usually it has fewer bits (e.g., 8 bits for the ASID versus 32 bits for a PID)"
+  },
+  {
+   "line": 42,
+   "claim": "Only the ASID field differentiates otherwise identical translations.",
+   "source": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+   "quote": "only the ASID field is needed to differentiate otherwise identical translations"
+  },
+  {
+   "line": 45,
+   "claim": "Kernel docs, quoted verbatim.",
+   "source": "https://docs.kernel.org/admin-guide/mm/concepts.html",
+   "quote": "With virtual memory, each and every memory access uses a virtual address."
+  }
+ ],
+ "scenes": {
+  "term": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "prog": {
+   "kind": "code",
+   "lang": "c",
+   "title": "vm.c",
+   "source": "int main(int argc, char **argv) {\n    int *p = malloc(sizeof(int));\n    *p = atoi(argv[1]);\n    sleep(1);\n    printf(\"pid %d: p = %p, *p = %d\\n\",\n           (int)getpid(), (void *)p, *p);\n}"
+  },
+  "xlate": {
+   "kind": "network",
+   "nodes": [
+    "cpu",
+    "mmu",
+    "ram"
+   ],
+   "show_all": true
+  },
+  "addr": {
+   "kind": "table",
+   "title": "Splitting our address",
+   "columns": [
+    "Part",
+    "Hex",
+    "Job"
+   ]
+  },
+  "pt": {
+   "kind": "table",
+   "title": "Page tables (frames are examples)",
+   "columns": [
+    "Process",
+    "VPN",
+    "Frame"
+   ]
+  },
+  "ram": {
+   "kind": "network",
+   "nodes": [
+    "a",
+    "b",
+    "f7",
+    "f3"
+   ],
+   "labels": {
+    "a": "process A",
+    "b": "process B",
+    "f7": "frame 7",
+    "f3": "frame 3"
+   },
+   "show_all": true
+  },
+  "cost": {
+   "kind": "steps",
+   "title": "The price of paging"
+  },
+  "hit": {
+   "kind": "sequence",
+   "actors": [
+    "cpu",
+    "tlb",
+    "table",
+    "ram"
+   ],
+   "labels": {
+    "table": "page table"
+   }
+  },
+  "tlb": {
+   "kind": "table",
+   "title": "One shared TLB",
+   "columns": [
+    "VPN",
+    "Frame",
+    "ASID"
+   ]
+  },
+  "bits": {
+   "kind": "table",
+   "title": "Inside a table entry",
+   "columns": [
+    "Bit",
+    "Meaning"
+   ]
+  },
+  "recap": {
+   "kind": "table",
+   "title": "Who does what",
+   "columns": [
+    "Piece",
+    "Job"
+   ]
+  }
+ },
+ "lines": [
+  {
+   "text": "Run the same program twice at the same time, and both copies print the exact same memory address.",
+   "scene": "term",
+   "do": [
+    "title: Same *address*, two programs @word=Run",
+    "type: setarch -R ./vm 111 & setarch -R ./vm 222 & wait @word=same",
+    "press: enter @word=print",
+    "label: out pid 2260450: p = 0x555555559010, *p = 111 @word=exact",
+    "label: out pid 2260451: p = 0x555555559010, *p = 222 @word=address."
+   ],
+   "delivery": "punch",
+   "sfx": "tick@0.4"
+  },
+  {
+   "text": "Same address, but one copy stored one hundred eleven there, and the other stored two hundred twenty-two. Neither overwrote the other.",
+   "scene": "term",
+   "do": [
+    "mark: 0x555555559010 @word=address,",
+    "badge: same address @word=Same",
+    "badge: two different values @word=two",
+    "focus: all @word=overwrote",
+    "focus: all @word=eleven",
+    "focus: all @word=twenty-two"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So that address cannot be a fixed spot on the RAM chips. If it were, one of those two writes would have destroyed the other.",
+   "scene": "term",
+   "do": [
+    "badge: not a spot in RAM @word=cannot",
+    "label: one write would destroy the other @word=destroyed",
+    "focus: all @word=other.",
+    "focus: all @word=on",
+    "focus: all @word=of"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Maybe the system made the second copy wait its turn. It did not. Both ran at once, and each one read back its own number, a second later.",
+   "scene": "term",
+   "do": [
+    "badge: both ran at once @word=Both",
+    "label: each read back its own value @word=own",
+    "focus: all @word=later.",
+    "focus: all @word=turn",
+    "focus: all @word=each"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Keep that number in mind, 0x555555559010. It is the one address we will chase through the machine, for both processes.",
+   "scene": "term",
+   "do": [
+    "mark: 0x555555559010 @word=0x555555559010.",
+    "badge: our address @word=address.",
+    "focus: all @word=both",
+    "focus: all @word=It",
+    "focus: all @word=chase",
+    "focus: all @word=processes"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Here is the whole program. It allocates one integer, stores the number from the command line, waits a second so both copies have written, then prints the pointer.",
+   "scene": "prog",
+   "do": [
+    "title: The *whole* program @word=Here",
+    "mark: L2:malloc @word=allocates",
+    "mark: L3:atoi @word=stores",
+    "highlight: L4 @word=waits",
+    "highlight: L5 @word=prints"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "One honest detail. Linux normally randomizes where programs land in memory, so I switched that off with setarch dash R. Left on, the two copies printed different addresses.",
+   "scene": "prog",
+   "do": [
+    "badge: ASLR off: setarch -R @word=switched",
+    "focus: all @word=Left",
+    "label: normal run: two different addresses @word=different",
+    "focus: all @word=in",
+    "focus: all @word=dash",
+    "focus: all @word=addresses"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "So how can one address mean two different places? That is the question for this video, and we will follow these two processes all the way down to RAM.",
+   "scene": "term",
+   "do": [
+    "badge: same address, two places? @word=two",
+    "label: follow process A and process B @word=follow",
+    "focus: all @word=RAM.",
+    "focus: all @word=That",
+    "focus: all @word=these",
+    "focus: all @word=to"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The answer is translation. Your program only ever handles virtual addresses, and every one gets converted into a physical address before RAM sees it.",
+   "scene": "xlate",
+   "do": [
+    "title: Virtual to *physical* @word=answer",
+    "packet: cpu -> mmu label=virtual 0x555555559010 @word=virtual",
+    "packet: mmu -> ram label=physical @word=physical",
+    "focus: mmu @word=converted"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The converting is done by the memory management unit, or MMU, a piece of hardware that is part of the processor chip.",
+   "scene": "xlate",
+   "do": [
+    "zoom: mmu x1.4 @word=memory",
+    "badge: MMU @word=MMU,",
+    "zoom: out @word=hardware",
+    "focus: all @word=management",
+    "focus: all @word=chip."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Translating byte by byte would need an entry for every byte. So the address space is cut into fixed-size pieces called pages.",
+   "scene": "xlate",
+   "do": [
+    "clear: stage @word=So",
+    "label: address space = pages @word=pages.",
+    "row: page -> page -> page @word=fixed-size",
+    "focus: all @word=entry",
+    "focus: all @word=space",
+    "focus: all @word=called"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "RAM is cut into slots of the same size, called page frames. Each frame can hold exactly one page.",
+   "scene": "xlate",
+   "do": [
+    "label: RAM = page frames @word=frames.",
+    "row: frame -> frame -> frame @word=slots",
+    "badge: one page per frame @word=exactly",
+    "focus: all @word=the",
+    "focus: all @word=Each"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Why equal sizes? Because any page then fits any frame. The system never has to hunt for a gap of exactly the right length, the way it does with variable-sized pieces.",
+   "scene": "xlate",
+   "do": [
+    "label: any page fits any frame @word=any",
+    "badge: no gap hunting @word=hunt",
+    "focus: all @word=variable-sized",
+    "focus: all @word=system",
+    "focus: all @word=exactly",
+    "focus: all @word=pieces"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "On my x86-64 machine, a page is four thousand ninety-six bytes. So the low twelve bits of an address pick a byte inside the page, and the rest pick the page.",
+   "scene": "addr",
+   "do": [
+    "title: Pages are *4096* bytes @word=page",
+    "row: low 12 bits | offset | byte inside the page @word=low",
+    "row: the rest | VPN | which page @word=rest",
+    "badge: 4096 = 2^12 @word=twelve",
+    "focus: all @word=bytes",
+    "focus: all @word=byte"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Take our address. Its last three hex digits, zero one zero, are the offset. Everything before them, 555555559, is the virtual page number, the VPN.",
+   "scene": "addr",
+   "do": [
+    "clear: stage @word=Take",
+    "row: whole address | 0x555555559010 | virtual @word=address.",
+    "row: offset | 0x010 | byte 16 in page @word=offset",
+    "row: VPN | 0x555555559 | page number @word=VPN",
+    "highlight: row3 @word=virtual"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The hardware keeps the offset exactly as it is, and swaps only the page number for a frame number. The page table is where that swap is recorded.",
+   "scene": "addr",
+   "do": [
+    "highlight: row3 @word=offset",
+    "mark: 0x010 @word=exactly",
+    "highlight: row2 @word=page",
+    "label: swap VPN for a frame number @word=swaps",
+    "focus: all @word=and",
+    "focus: all @word=table",
+    "focus: all @word=recorded"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Both processes use this same page number. What differs is the page table, a structure the operating system keeps for each process.",
+   "scene": "pt",
+   "do": [
+    "title: One table *per process* @word=Both",
+    "row: A | 0x555555559 | ? @word=Both",
+    "row: B | 0x555555559 | ? @word=differs",
+    "badge: per-process @word=each",
+    "focus: all @word=What",
+    "focus: all @word=structure",
+    "focus: all @word=process"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The CPU has a register pointing at the table of the process that is running now. The operating system changes it each time it switches to a different process.",
+   "scene": "pt",
+   "do": [
+    "badge: register -> current table @word=register",
+    "label: switch process = switch table @word=changes",
+    "focus: all @word=different",
+    "focus: all @word=of",
+    "focus: all @word=each"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Process A's table says that page lives in frame seven. Process B's table says frame three. Those two frame numbers are made up to show the idea.",
+   "scene": "pt",
+   "do": [
+    "clear: stage @word=Process",
+    "row: A | 0x555555559 | frame 7 @word=seven.",
+    "row: B | 0x555555559 | frame 3 @word=three.",
+    "label: example frames, not measured @word=made",
+    "focus: all @word=B's",
+    "focus: all @word=two",
+    "focus: all @word=the"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The offset is never translated. Frame plus offset gives the physical address, so A's write lands in one place in RAM, and B's in a completely different one.",
+   "scene": "ram",
+   "do": [
+    "packet: a -> f7 label=111 @word=A's",
+    "packet: b -> f3 label=222 @word=B's",
+    "label: same offset 0x010 in both frames @word=offset",
+    "focus: f7 f3 @word=different"
+   ],
+   "delivery": "normal",
+   "sfx": "pop@1.5"
+  },
+  {
+   "text": "Unless the system sets up sharing, neither process can even name the other's frame. Its own table simply has no entry that points there.",
+   "scene": "ram",
+   "do": [
+    "focus: a @word=neither",
+    "strike: b @word=frame.",
+    "focus: all @word=sharing,",
+    "badge: no entry, no access @word=entry",
+    "focus: all @word=table",
+    "focus: all @word=points",
+    "focus: all @word=Unless"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Even a parent and its child run in separate memory spaces. Linux keeps fork cheap with copy-on-write pages: it copies the parent's page tables, not its memory.",
+   "scene": "ram",
+   "do": [
+    "badge: fork: copy the tables @word=child",
+    "label: copy-on-write pages @word=copy-on-write",
+    "focus: all @word=copies",
+    "focus: all @word=separate",
+    "focus: all @word=cheap",
+    "focus: all @word=page"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Most of an address space is empty. Those pages are marked invalid, so they need no frames, and touching one traps to the operating system.",
+   "scene": "bits",
+   "do": [
+    "title: Bits in *each entry* @word=Most",
+    "row: valid = 0 | unused page, no frame @word=invalid,",
+    "badge: invalid = no frame @word=frames,",
+    "label: touching one traps to the OS @word=traps",
+    "focus: all @word=pages",
+    "focus: all @word=and",
+    "focus: all @word=operating"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Each table entry also carries bits. A valid bit says whether the page is mapped at all, and protection bits say whether you may read, write or execute it.",
+   "scene": "bits",
+   "do": [
+    "row: valid = 1 | page is mapped @word=valid",
+    "row: protection | read / write / execute @word=protection",
+    "highlight: row3 @word=execute",
+    "focus: all @word=says",
+    "focus: all @word=say",
+    "focus: all @word=it"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Follow one read. Process A runs star p. The CPU produces the virtual address, the table gives frame seven, and RAM returns the one hundred eleven that A stored.",
+   "scene": "ram",
+   "do": [
+    "packet: a -> f7 label=read 0x...9010 @word=CPU",
+    "packet: f7 -> a label=111 @word=returns",
+    "focus: a f7 @word=table",
+    "focus: all @word=produces",
+    "focus: all @word=and",
+    "focus: all @word=stored"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "There is a catch. The page table lives in ordinary RAM. So every load your program makes needs a table read first, and then the data read.",
+   "scene": "cost",
+   "do": [
+    "title: The *price* of paging @word=catch.",
+    "step: Table lives in RAM @word=lives",
+    "step: Read the table, then the data @word=table",
+    "badge: 2 reads per load @word=data",
+    "focus: all @word=in",
+    "focus: all @word=needs"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "And the tables are large. With four-kilobyte pages, a 32-bit address space has about a million pages, and at four bytes each, that is four megabytes of table per process.",
+   "scene": "cost",
+   "do": [
+    "step: 32-bit, 4 KB pages: ~1 million entries @word=million",
+    "step: 4 bytes each = 4 MB @word=four",
+    "count: 0 -> 4 MB @word=megabytes",
+    "focus: all @word=process.",
+    "focus: all @word=32-bit",
+    "focus: all @word=bytes",
+    "focus: all @word=per"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "OSTEP's verdict on fetching every translation from memory: prohibitively slow. It expects that extra reference to slow a process down by a factor of two or more.",
+   "scene": "cost",
+   "do": [
+    "clear: stage @word=verdict",
+    "step: Prohibitively slow @word=prohibitively",
+    "badge: 2x slower or worse @word=factor",
+    "focus: all @word=fetching",
+    "focus: all @word=expects",
+    "focus: all @word=process"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Linux arranges its tables as a tree, where each level holds the addresses of the level below. Walking a tree can cost even more memory reads.",
+   "scene": "cost",
+   "do": [
+    "clear: stage @word=Linux",
+    "step: Tables form a tree @word=tree,",
+    "step: Each level points to the next @word=level",
+    "step: A walk may need many reads @word=more",
+    "badge: slow if done every time @word=reads."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So the processor keeps a small cache of recent translations, called the translation lookaside buffer, the TLB. Before touching any page table, the MMU asks it first.",
+   "scene": "hit",
+   "do": [
+    "title: The *TLB* @word=So",
+    "arrow: cpu -> tlb label=VPN 555555559? @word=asks",
+    "badge: TLB = cache of translations @word=cache",
+    "focus: tlb @word=translation",
+    "focus: all @word=recent",
+    "focus: all @word=Before",
+    "focus: all @word=it"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "None of this runs in your code. On each virtual memory reference, the hardware checks the TLB first, and your program does not do a thing to help.",
+   "scene": "hit",
+   "do": [
+    "clear: stage @word=None",
+    "focus: tlb @word=TLB",
+    "badge: no code of yours runs @word=thing",
+    "focus: all @word=virtual",
+    "focus: all @word=and",
+    "focus: all @word=help."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Think of it as a short list of popular translations, kept in the MMU near the processor core, where checking it adds very little time.",
+   "scene": "hit",
+   "do": [
+    "clear: stage @word=Think",
+    "badge: popular translations @word=popular",
+    "label: hardware, inside the MMU @word=MMU",
+    "focus: tlb @word=checking",
+    "focus: all @word=translations",
+    "focus: all @word=core,",
+    "focus: all @word=time."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "If the TLB already holds our page, that is a hit. It hands back frame seven at once, and there is no page table read at all.",
+   "scene": "hit",
+   "do": [
+    "clear: stage @word=If",
+    "arrow: cpu -> tlb label=VPN 555555559 @word=holds",
+    "arrow: tlb -> cpu label=hit: frame 7 @word=hit.",
+    "arrow: cpu -> ram label=frame 7 + 0x010 @word=read",
+    "badge: no table read @word=all."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "On a miss, the page table in memory is read, the entry is found, and it goes into the TLB so the next access is fast.",
+   "scene": "hit",
+   "do": [
+    "clear: stage @word=On",
+    "arrow: cpu -> tlb label=VPN? @word=miss,",
+    "arrow: tlb -> table label=miss: walk @word=read,",
+    "arrow: table -> tlb label=frame 7, cached @word=goes",
+    "badge: slow once @word=entry"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "This works because programs revisit memory. Stream through an array, and every element on the same page shares one translation, so one miss covers the whole page.",
+   "scene": "hit",
+   "do": [
+    "clear: stage @word=This",
+    "label: spatial + temporal locality @word=revisit",
+    "badge: ~1 miss per page @word=miss",
+    "focus: tlb @word=translation,",
+    "focus: all @word=array,",
+    "focus: all @word=element",
+    "focus: all @word=whole"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Run the loop again soon, and if the TLB is big enough, those translations are still cached: hit after hit. Locality is what makes the TLB pay off.",
+   "scene": "hit",
+   "do": [
+    "badge: hit, hit, hit @word=hit",
+    "label: second pass: hits, if it fits @word=again",
+    "focus: tlb @word=cached:",
+    "focus: all @word=translations",
+    "focus: all @word=Locality",
+    "focus: all @word=pay"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "On some systems the operating system handles a miss in software, and on others the hardware walks the table itself. Either way, the answer ends up in the TLB.",
+   "scene": "hit",
+   "do": [
+    "clear: stage @word=On",
+    "badge: software or hardware miss handler @word=software",
+    "label: answer is cached either way @word=TLB.",
+    "focus: all @word=and",
+    "focus: all @word=itself"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Now the hard part. The TLB holds process A's translation for page 555555559. When the scheduler switches to B, that entry is wrong, because B uses the same page number.",
+   "scene": "tlb",
+   "do": [
+    "title: *Switching* processes @word=Now",
+    "row: 0x555555559 | frame 7 | ? @word=A's",
+    "badge: A's entry @word=entry",
+    "badge: B runs now @word=B,",
+    "focus: all @word=translation",
+    "focus: all @word=that",
+    "focus: all @word=number"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Same page number, different frame. Without a fix, B would read A's memory. OSTEP describes two fixes.",
+   "scene": "tlb",
+   "do": [
+    "focus: all @word=Same",
+    "highlight: row1 @word=A's",
+    "badge: wrong frame for B @word=Without",
+    "badge: two fixes @word=two",
+    "focus: all @word=a",
+    "focus: all @word=memory",
+    "focus: all @word=fixes"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The first is to flush the TLB on every switch. That works, but B starts with an empty cache and misses until it fills up.",
+   "scene": "tlb",
+   "do": [
+    "highlight: row1 @word=flush",
+    "label: flush on every switch @word=flush",
+    "badge: cold cache @word=empty",
+    "focus: all @word=every",
+    "focus: all @word=an",
+    "focus: all @word=fills"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The second adds an address space identifier, or ASID, to each entry. Now both processes' translations sit side by side, and only the current ASID matches.",
+   "scene": "tlb",
+   "do": [
+    "clear: stage @word=The",
+    "row: 0x555555559 | frame 7 | ASID 1 @word=address",
+    "row: 0x555555559 | frame 3 | ASID 2 @word=both",
+    "highlight: row2 @word=current",
+    "badge: ASID tags the owner @word=identifier,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Think of an ASID as a process ID with fewer bits, usually. OSTEP's example is eight bits for an ASID against thirty-two for a PID.",
+   "scene": "tlb",
+   "do": [
+    "highlight: row2 @word=ASID",
+    "badge: fewer bits than a PID @word=fewer",
+    "label: example: 8 vs 32 bits @word=eight",
+    "focus: all @word=process",
+    "focus: all @word=example",
+    "focus: all @word=PID."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Same page number, same offset, different frames. The only thing that tells the two processes apart is which table, or which tag, the hardware is using right now.",
+   "scene": "tlb",
+   "do": [
+    "focus: all @word=Same",
+    "highlight: row1 @word=table,",
+    "highlight: row2 @word=tag,",
+    "badge: which table is active @word=now.",
+    "focus: all @word=thing",
+    "focus: all @word=or",
+    "focus: all @word=right"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Put it together. The MMU translates every access, a per-process page table says where each page lives, and the TLB remembers recent answers.",
+   "scene": "recap",
+   "do": [
+    "title: *Put it together* @word=Put",
+    "row: MMU | translates each access @word=MMU",
+    "row: Page table | per process: VPN to frame @word=page",
+    "row: TLB | caches recent translations @word=TLB",
+    "row: ASID | tells processes apart @word=remembers"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Look back at the terminal. One hundred eleven and two hundred twenty-two never shared a byte. Each sat in a frame of its own.",
+   "scene": "recap",
+   "do": [
+    "focus: row2 @word=Look",
+    "badge: 111: A's frame @word=eleven",
+    "badge: 222: B's frame @word=twenty-two",
+    "focus: all @word=and",
+    "focus: all @word=Each",
+    "focus: all @word=own."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The Linux documentation puts the rule in one sentence: with virtual memory, each and every memory access uses a virtual address.",
+   "scene": "recap",
+   "do": [
+    "mark: virtual address @word=virtual",
+    "badge: every access @word=every",
+    "focus: all @word=address.",
+    "focus: all @word=in",
+    "focus: all @word=and"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So the pointer your program prints is not a place in RAM. It is a key into your own table, and every process holds a different table.",
+   "scene": "recap",
+   "do": [
+    "focus: row2 @word=key",
+    "mark: Page table @word=table,",
+    "badge: key, not location @word=key",
+    "focus: all @word=place",
+    "focus: all @word=own",
+    "focus: all @word=different"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Two programs can print 0x555555559010 for the same reason two buildings can both have a room twelve. The address only means something inside one building.",
+   "scene": "recap",
+   "do": [
+    "card: Same address, different frame color=cyan @word=building",
+    "focus: all @word=means",
+    "focus: all @word=reason",
+    "focus: all @word=twelve",
+    "focus: all @word=one"
+   ],
+   "delivery": "slow"
+  }
+ ]
+}
