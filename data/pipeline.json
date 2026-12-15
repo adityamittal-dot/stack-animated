@@ -12,10 +12,6 @@
    "title": "Why Do React Server Components Never Ship to Your Browser?",
    "from_long": null
   },
-  "2026-12-20-L": {
-   "title": "How Does Raft Keep Nodes Agreeing When Leaders Die?",
-   "from_long": null
-  },
   "2026-12-21-L": {
    "title": "How Does Rust Manage Memory Without a Garbage Collector?",
    "from_long": null
