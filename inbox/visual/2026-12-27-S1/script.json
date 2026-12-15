@@ -1,0 +1,316 @@
+{
+ "id": "2026-12-27-S1",
+ "format": "short",
+ "title": "Why Does 0.1 + 0.2 Break in Almost Every Language?",
+ "topic": "Why 0.1 + 0.2 prints 0.30000000000000004: tenths repeat forever in binary and are rounded to a 53-bit significand in IEEE 754 doubles",
+ "playlist": "Developer Tools",
+ "music_mood": "focus",
+ "hook_text": "One tenth plus two tenths is not three tenths.",
+ "description": "Why 0.1 + 0.2 prints 0.30000000000000004 in Python and JavaScript: one tenth repeats forever in binary, a double keeps 53 significant bits, so the stored 0.1 and 0.2 are slightly off and their sum rounds one step above the stored 0.3. Then how to compare floats: math.isclose in Python and a scaled tolerance, not a blind Number.EPSILON, in JavaScript. Outputs from Python 3.15.3 and Node 26.13.0.",
+ "tags": [
+  "0.1 + 0.2",
+  "floating point",
+  "ieee 754",
+  "javascript number",
+  "python float",
+  "binary fractions",
+  "number.epsilon",
+  "math.isclose",
+  "double precision",
+  "computer science"
+ ],
+ "hashtags": [
+  "#programming",
+  "#javascript",
+  "#python"
+ ],
+ "comment": "What is the worst floating-point bug you have shipped: money, equality checks, or an accumulating loop?",
+ "related_long": null,
+ "sources": [
+  "https://docs.python.org/3/tutorial/floatingpoint.html",
+  "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number",
+  "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/EPSILON",
+  "https://docs.python.org/3/library/math.html",
+  "IEEE 754-2019 (binary64), cited by name only; the standard is paywalled"
+ ],
+ "claims": [
+  {
+   "line": 0,
+   "claim": "Because 0.1 is not exactly 1/10, sums of 0.1 need not equal the expected decimal exactly.",
+   "source": "https://docs.python.org/3/tutorial/floatingpoint.html",
+   "quote": "since 0.1 is not exactly 1/10, summing three values of 0.1 may not yield exactly 0.3, either"
+  },
+  {
+   "line": 1,
+   "claim": "In JavaScript 0.1 + 0.2 gives 0.30000000000000004 (MDN); Python 3.15.3 printed the same when run locally.",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/EPSILON",
+   "quote": "console.log(0.1 + 0.2); // 0.30000000000000004"
+  },
+  {
+   "line": 2,
+   "claim": "This is a property of binary floating point, not a bug in the language or your code.",
+   "source": "https://docs.python.org/3/tutorial/floatingpoint.html",
+   "quote": "this is not a bug in Python, and it is not a bug in your code either"
+  },
+  {
+   "line": 3,
+   "claim": "The same kind of result appears in all languages that use hardware floating point, though some do not display the difference by default.",
+   "source": "https://docs.python.org/3/tutorial/floatingpoint.html",
+   "quote": "although some languages may not display the difference by default, or in all output modes"
+  },
+  {
+   "line": 3,
+   "claim": "Python, Perl, C, C++, Java, Fortran and others often won't display the exact decimal you expect.",
+   "source": "https://docs.python.org/3/tutorial/floatingpoint.html",
+   "quote": "Perl, C, C++, Java, Fortran, and many others"
+  },
+  {
+   "line": 4,
+   "claim": "No number of written decimal digits equals 1/3 exactly.",
+   "source": "https://docs.python.org/3/tutorial/floatingpoint.html",
+   "quote": "the result will never be exactly 1/3"
+  },
+  {
+   "line": 5,
+   "claim": "In base 2, 1/10 is an infinitely repeating fraction, 0.0001100110011...",
+   "source": "https://docs.python.org/3/tutorial/floatingpoint.html",
+   "quote": "In base 2, 1/10 is the infinitely repeating fraction"
+  },
+  {
+   "line": 6,
+   "claim": "Doubles are IEEE 754 binary64 values whose significand holds 53 bits including the leading 1.",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number",
+   "quote": "the mantissa can only hold 53 bits (including the leading 1)"
+  },
+  {
+   "line": 6,
+   "claim": "Python approximates floats with a numerator of the first 53 bits.",
+   "source": "https://docs.python.org/3/tutorial/floatingpoint.html",
+   "quote": "the numerator using the first 53 bits starting with the most significant bit"
+  },
+  {
+   "line": 6,
+   "claim": "Stopping a repeating binary expansion at a finite number of bits gives only an approximation.",
+   "source": "https://docs.python.org/3/tutorial/floatingpoint.html",
+   "quote": "Stop at any finite number of bits, and you get an approximation."
+  },
+  {
+   "line": 7,
+   "claim": "The stored value of 0.1 is 0.1000000000000000055511151231257827021181583404541015625, slightly above one tenth.",
+   "source": "https://docs.python.org/3/tutorial/floatingpoint.html",
+   "quote": "the exact number stored in the computer is equal to the decimal value 0.1000000000000000055511151231257827021181583404541015625"
+  },
+  {
+   "line": 7,
+   "claim": "The stored value is the nearest representable binary fraction. (0.2 and 0.3 digits come from Decimal(0.2), Decimal(0.3) run locally.)",
+   "source": "https://docs.python.org/3/tutorial/floatingpoint.html",
+   "quote": "the actual stored value is the nearest representable binary fraction"
+  },
+  {
+   "line": 8,
+   "claim": "Arithmetic beyond a double's precision is subject to rounding.",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number",
+   "quote": "arithmetic above that level of precision is subject to"
+  },
+  {
+   "line": 9,
+   "claim": "Floating point numbers should not be compared with ===; 0.1 + 0.2 === 0.3 is false.",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/EPSILON",
+   "quote": "should never be compared with"
+  },
+  {
+   "line": 10,
+   "claim": "math.isclose is useful for comparing inexact values.",
+   "source": "https://docs.python.org/3/tutorial/floatingpoint.html",
+   "quote": "the math.isclose() function can be useful for comparing inexact values"
+  },
+  {
+   "line": 10,
+   "claim": "math.isclose's default relative tolerance is 1e-09, about 9 decimal digits.",
+   "source": "https://docs.python.org/3/library/math.html",
+   "quote": "The default tolerance is 1e-09, which assures that the two values are the same within about 9 decimal digits."
+  },
+  {
+   "line": 11,
+   "claim": "Number.EPSILON is the difference between 1 and the smallest floating point number greater than 1 (2^-52).",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/EPSILON",
+   "quote": "represents the difference between 1 and the smallest floating point number greater than 1"
+  },
+  {
+   "line": 11,
+   "claim": "MDN says not to use EPSILON blindly; pick a threshold suited to the magnitude and accuracy of the numbers.",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/EPSILON",
+   "quote": "Use a threshold that is appropriate for the magnitude and accuracy of the numbers you are comparing."
+  },
+  {
+   "line": 12,
+   "claim": "What prints is a rounded view of the stored binary approximation, not the decimal you typed.",
+   "source": "https://docs.python.org/3/tutorial/floatingpoint.html",
+   "quote": "Python only prints a decimal approximation to the true decimal value of the binary approximation stored by the machine."
+  }
+ ],
+ "scenes": {
+  "py": {
+   "kind": "terminal",
+   "prompt": ">>> "
+  },
+  "nd": {
+   "kind": "terminal",
+   "prompt": "> "
+  },
+  "rep": {
+   "kind": "code",
+   "lang": "text",
+   "source": "1/3  = 0.3333333333... (decimal)\n1/10 = 0.00011001100110011... (binary)"
+  },
+  "hex": {
+   "kind": "code",
+   "lang": "text",
+   "source": "0.1     0x1.999999999999ap-4\n0.2     0x1.999999999999ap-3\n0.3     0x1.3333333333333p-2\n0.1+0.2 0x1.3333333333334p-2"
+  },
+  "exact": {
+   "kind": "code",
+   "lang": "text",
+   "source": "0.1 -> 0.1000000000000000055511...\n0.2 -> 0.2000000000000000111022...\n0.3 -> 0.2999999999999999888977..."
+  }
+ },
+ "lines": [
+  {
+   "text": "Add one tenth and two tenths, and you don't get three tenths.",
+   "scene": "py",
+   "do": [
+    "title: Tenths *Break* @word=Add",
+    "type: 0.1 + 0.2 @word=two",
+    "badge: 0.1 + 0.2 ≠ 0.3 @word=three"
+   ],
+   "delivery": "punch",
+   "sfx": "pop"
+  },
+  {
+   "text": "Python prints 0.3, a run of zeros, then a stray 4.",
+   "scene": "py",
+   "do": [
+    "focus: terminal @word=Python",
+    "label: 0.30000000000000004 @word=zeros,",
+    "badge: Python 3.15 @word=stray"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Node prints the same thing, and it isn't a bug.",
+   "scene": "nd",
+   "do": [
+    "type: 0.1 + 0.2 @word=Node",
+    "label: 0.30000000000000004 @word=same",
+    "badge: Node 26 @word=bug."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Every language on hardware floats gets this, though some round it when printing.",
+   "scene": "nd",
+   "do": [
+    "row: Python -> Perl -> C -> Java @word=Every",
+    "focus: terminal @word=hardware",
+    "label: some round it when printing @word=round"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "The cause is one tenth itself, because decimal can't finish a third either.",
+   "scene": "rep",
+   "do": [
+    "title: Repeating *Fractions* @word=cause",
+    "highlight: L1 @word=decimal",
+    "label: never exactly 1/3 @word=finish"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Binary can't finish a tenth either. It repeats zero zero one one forever.",
+   "scene": "rep",
+   "do": [
+    "highlight: L2 @word=Binary",
+    "label: binary repeats @word=repeats",
+    "badge: no finite end @word=forever."
+   ],
+   "delivery": "punch",
+   "sfx": "ding"
+  },
+  {
+   "text": "A double keeps only 53 significant bits, so that tail gets rounded off.",
+   "scene": "hex",
+   "do": [
+    "title: 53 *Bits* @word=double",
+    "count: 0 -> 53 bits @word=53",
+    "highlight: L1 @word=tail",
+    "label: tail rounded up @word=rounded"
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "So stored 0.1 sits a hair above a tenth. Stored 0.2 does too.",
+   "scene": "exact",
+   "do": [
+    "title: Stored *Values* @word=So",
+    "highlight: L1 @word=sits",
+    "highlight: L2 @word=does",
+    "label: Decimal(x), first 22 digits @word=hair"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Add those two and the result rounds to one step above stored 0.3.",
+   "scene": "hex",
+   "do": [
+    "highlight: L3 @word=stored",
+    "highlight: L4 @word=rounds",
+    "label: one step apart @word=step"
+   ],
+   "delivery": "normal",
+   "sfx": "ding"
+  },
+  {
+   "text": "That single step is why double equals says False.",
+   "scene": "py",
+   "do": [
+    "focus: terminal @word=That",
+    "type: 0.1 + 0.2 == 0.3 @word=equals",
+    "label: False @word=says"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "In Python, math.isclose allows a small relative tolerance, about nine digits.",
+   "scene": "py",
+   "do": [
+    "type: import math; math.isclose(0.1 + 0.2, 0.3) @word=tolerance,",
+    "label: True @word=nine",
+    "badge: rel_tol 1e-09 @word=about"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "In JavaScript, Number.EPSILON is two to the minus fifty-two, but MDN says scale it to your numbers.",
+   "scene": "nd",
+   "do": [
+    "type: Number.EPSILON @word=JavaScript,",
+    "label: 2.220446049250313e-16 @word=minus",
+    "badge: scale to your values @word=scale"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So your computer isn't wrong. It added numbers that were never exactly a tenth and two tenths.",
+   "scene": "py",
+   "do": [
+    "title: Never *Exactly* @word=never",
+    "focus: terminal @word=added",
+    "badge: 0.1 + 0.2 @word=tenth"
+   ],
+   "delivery": "punch"
+  }
+ ]
+}

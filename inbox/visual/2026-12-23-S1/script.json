@@ -1,0 +1,297 @@
+{
+ "id": "2026-12-23-S1",
+ "format": "short",
+ "title": "Why Does JavaScript Claim null Is an Object?",
+ "topic": "Why typeof null returns object: the original type-tag implementation where object tag was 0 and null was the NULL pointer",
+ "playlist": "Developer Tools",
+ "music_mood": "drive",
+ "hook_text": "null is not an object. JavaScript says it is.",
+ "description": "Why typeof null returns \"object\" in JavaScript: the spec lists it, MDN traces it to the first implementation's type tags (objects tagged 0, null the NULL pointer), and a proposed fix was rejected.",
+ "tags": [
+  "javascript",
+  "typeof null",
+  "null is an object",
+  "javascript quirks",
+  "type tags",
+  "ecmascript",
+  "web development",
+  "programming",
+  "software engineering"
+ ],
+ "hashtags": [
+  "#javascript",
+  "#webdev",
+  "#programming"
+ ],
+ "comment": "What is the oldest JavaScript quirk you still trip over?",
+ "related_long": null,
+ "sources": [
+  "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof",
+  "https://tc39.es/ecma262/#sec-typeof-operator"
+ ],
+ "claims": [
+  {
+   "line": 0,
+   "claim": "typeof null returns the string object.",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof",
+   "quote": "typeof null === \"object\";"
+  },
+  {
+   "line": 1,
+   "claim": "typeof null is the string 'object'; run in Node v22.23.5 REPL on 2026-12-15, which prints 'object' (quoted, as on screen).",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof",
+   "quote": "typeof null === \"object\";"
+  },
+  {
+   "line": 2,
+   "claim": "typeof undefined is 'undefined' (Node v22.23.5 REPL prints 'undefined'); strings, numbers and booleans have their own results.",
+   "source": "https://tc39.es/ecma262/#sec-typeof-operator",
+   "quote": "If value is undefined, return \"undefined\"."
+  },
+  {
+   "line": 2,
+   "claim": "The spec gives strings, booleans and numbers their own typeof results.",
+   "source": "https://tc39.es/ecma262/#sec-typeof-operator",
+   "quote": "If value is a String, return \"string\"."
+  },
+  {
+   "line": 3,
+   "claim": "The spec's typeof algorithm returns object for null.",
+   "source": "https://tc39.es/ecma262/#sec-typeof-operator",
+   "quote": "If value is null, return \"object\"."
+  },
+  {
+   "line": 5,
+   "claim": "In the first JavaScript implementation values were a type tag plus a value.",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof",
+   "quote": "In the first implementation of JavaScript, JavaScript values were represented as a type tag and a value. The type tag for objects was `0`. `null` was represented as the NULL pointer (`0x00` in most platforms). Consequently, `null` had `0` as type tag, hence the `typeof` return value `\"object\"`."
+  },
+  {
+   "line": 6,
+   "claim": "The type tag for objects was 0.",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof",
+   "quote": "In the first implementation of JavaScript, JavaScript values were represented as a type tag and a value. The type tag for objects was `0`. `null` was represented as the NULL pointer (`0x00` in most platforms). Consequently, `null` had `0` as type tag, hence the `typeof` return value `\"object\"`."
+  },
+  {
+   "line": 7,
+   "claim": "null was the NULL pointer (0x00 on most platforms).",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof",
+   "quote": "In the first implementation of JavaScript, JavaScript values were represented as a type tag and a value. The type tag for objects was `0`. `null` was represented as the NULL pointer (`0x00` in most platforms). Consequently, `null` had `0` as type tag, hence the `typeof` return value `\"object\"`."
+  },
+  {
+   "line": 8,
+   "claim": "null therefore had tag 0, hence typeof returns object.",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof",
+   "quote": "In the first implementation of JavaScript, JavaScript values were represented as a type tag and a value. The type tag for objects was `0`. `null` was represented as the NULL pointer (`0x00` in most platforms). Consequently, `null` had `0` as type tag, hence the `typeof` return value `\"object\"`."
+  },
+  {
+   "line": 9,
+   "claim": "null instanceof Object is false: OrdinaryHasInstance returns false when the instance is not an Object (also run locally in Node).",
+   "source": "https://tc39.es/ecma262/#sec-ordinaryhasinstance",
+   "quote": "If instance is not an Object, return false."
+  },
+  {
+   "line": 10,
+   "claim": "Null is its own type with exactly one value, null.",
+   "source": "https://tc39.es/ecma262/#sec-ecmascript-language-types-null-type",
+   "quote": "The Null type has exactly one value, called"
+  },
+  {
+   "line": 10,
+   "claim": "Object.prototype.toString.call(null) gives '[object Null]' (spec step; Node REPL prints '[object Null]').",
+   "source": "https://tc39.es/ecma262/#sec-object.prototype.tostring",
+   "quote": "If the this value is null, return \"[object Null]\"."
+  },
+  {
+   "line": 11,
+   "claim": "A fix making typeof null === \"null\" was proposed via opt-in and rejected.",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof",
+   "quote": "A fix was proposed for ECMAScript (via an opt-in), but was rejected. It would have resulted in `typeof null === \"null\"`."
+  },
+  {
+   "line": 12,
+   "claim": "The result remains object, explained by the tag-0 history.",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof",
+   "quote": "In the first implementation of JavaScript, JavaScript values were represented as a type tag and a value. The type tag for objects was `0`. `null` was represented as the NULL pointer (`0x00` in most platforms). Consequently, `null` had `0` as type tag, hence the `typeof` return value `\"object\"`."
+  },
+  {
+   "line": 13,
+   "claim": "typeof null === \"object\" has held since the beginning of JavaScript (the line no longer says null still carries a tag today).",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof",
+   "quote": "This stands since the beginning of JavaScript"
+  }
+ ],
+ "scenes": {
+  "term": {
+   "kind": "terminal",
+   "prompt": "> "
+  },
+  "spec": {
+   "kind": "code",
+   "lang": "text",
+   "source": "If value is null,\n  return \"object\".\nIf value is a String,\n  return \"string\"."
+  },
+  "tags": {
+   "kind": "table",
+   "columns": [
+    "value",
+    "stored as"
+   ]
+  },
+  "check": {
+   "kind": "terminal",
+   "prompt": "> "
+  }
+ },
+ "lines": [
+  {
+   "text": "Null is not an object, yet JavaScript says it is.",
+   "scene": "term",
+   "do": [
+    "title: The *null* Oddity @word=Null",
+    "type: typeof null @word=object,",
+    "label: out 'object' @word=says"
+   ],
+   "delivery": "punch",
+   "sfx": "pop"
+  },
+  {
+   "text": "Run it in Node and you get the string object, every time.",
+   "scene": "term",
+   "do": [
+    "focus: terminal @word=Node",
+    "badge: a string: 'object' @word=string",
+    "focus: all @word=every"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Undefined gets its own answer, and so do strings, numbers, and booleans.",
+   "scene": "term",
+   "do": [
+    "type: typeof undefined @word=Undefined",
+    "label: out 'undefined' @word=own",
+    "badge: string · number · boolean @word=strings,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The spec does list it: if the value is null, return object.",
+   "scene": "spec",
+   "do": [
+    "title: What the *Spec* Says @word=spec",
+    "highlight: L1 @word=if",
+    "mark: L1:null @word=null,",
+    "highlight: L2 @word=return"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "But a spec line only records the result. It doesn't explain it.",
+   "scene": "spec",
+   "do": [
+    "focus: all @word=But",
+    "badge: what, not why @word=records",
+    "label: the reason is older @word=explain"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "In the first JavaScript engine, every value was a type tag plus a value.",
+   "scene": "tags",
+   "do": [
+    "title: Type *Tags* @word=first",
+    "row: any value | type tag + value @word=tag"
+   ],
+   "delivery": "normal",
+   "sfx": "whoosh"
+  },
+  {
+   "text": "Objects got tag zero.",
+   "scene": "tags",
+   "do": [
+    "row: an object | tag 0 @word=zero.",
+    "focus: row2 @word=Objects",
+    "badge: object = 0 @word=tag"
+   ],
+   "delivery": "punch",
+   "sfx": "pop"
+  },
+  {
+   "text": "And null was the NULL pointer, which is zero on most platforms.",
+   "scene": "tags",
+   "do": [
+    "row: null | NULL pointer 0x00 @word=null",
+    "mark: 0x00 @word=zero",
+    "label: so its tag read as 0 @word=platforms."
+   ],
+   "delivery": "normal",
+   "sfx": "ding"
+  },
+  {
+   "text": "Tag zero meant object, so typeof reported object.",
+   "scene": "tags",
+   "do": [
+    "focus: row2 row3 @word=Tag",
+    "badge: tag 0 -> object @word=object,",
+    "highlight: row3 @word=reported"
+   ],
+   "delivery": "reveal"
+  },
+  {
+   "text": "Is null really an object, then? No.",
+   "scene": "check",
+   "do": [
+    "title: Is It *Real*? @word=Is",
+    "type: null instanceof Object @word=really",
+    "label: out false @word=No."
+   ],
+   "delivery": "punch",
+   "sfx": "tick"
+  },
+  {
+   "text": "The spec calls Null its own type, with exactly one value.",
+   "scene": "check",
+   "do": [
+    "type: Object.prototype.toString.call(null) @word=Null",
+    "label: out '[object Null]' @word=type,",
+    "badge: one value: null @word=one"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A fix was proposed, so typeof null would return null. It was rejected.",
+   "scene": "check",
+   "do": [
+    "clear: stage @word=A",
+    "title: The *Fix* @word=fix",
+    "type: typeof null === \"null\" @word=null",
+    "strike: terminal @word=rejected."
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "So the answer stays object, a leftover from a zero tag.",
+   "scene": "check",
+   "do": [
+    "focus: terminal @word=answer",
+    "badge: leftover tag 0 @word=leftover",
+    "mark: object @word=object,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Null isn't an object. That answer has stood since JavaScript began.",
+   "scene": "term",
+   "do": [
+    "title: *Null* Is Not an Object @word=Null",
+    "type: typeof null @word=answer",
+    "label: out 'object' @word=began."
+   ],
+   "delivery": "punch",
+   "sfx": "ding"
+  }
+ ]
+}

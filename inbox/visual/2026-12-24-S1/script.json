@@ -1,0 +1,292 @@
+{
+ "id": "2026-12-24-S1",
+ "format": "short",
+ "title": "How Does Vite Start Without Bundling Your App First?",
+ "topic": "Why Vite's dev server starts fast: dependencies are pre-bundled once, source is served on demand over native ESM",
+ "playlist": "Developer Tools",
+ "music_mood": "drive",
+ "hook_text": "Vite doesn't bundle your app first.",
+ "description": "Why the Vite dev server starts quickly on big projects: dependencies are pre-bundled once (with Rolldown in Vite 8) and cached, while your own source is served on demand over native ES modules and transformed only when the browser asks for it.",
+ "tags": [
+  "vite",
+  "vite dev server",
+  "native esm",
+  "dependency pre-bundling",
+  "rolldown",
+  "javascript",
+  "frontend",
+  "web development",
+  "bundler",
+  "developer tools"
+ ],
+ "hashtags": [
+  "#vite",
+  "#javascript",
+  "#webdev"
+ ],
+ "comment": "What is the biggest project you have started a Vite dev server on?",
+ "related_long": null,
+ "sources": [
+  "https://vite.dev/guide/why",
+  "https://vite.dev/guide/dep-pre-bundling"
+ ],
+ "claims": [
+  {
+   "line": 0,
+   "claim": "Bundle-based dev servers bundle the whole app before serving; Vite serves source on demand.",
+   "source": "https://vite.dev/guide/why",
+   "quote": "In a bundle-based dev server, the entire application is bundled before it can be served."
+  },
+  {
+   "line": 1,
+   "claim": "Nothing is shown until the whole application is processed.",
+   "source": "https://vite.dev/guide/why",
+   "quote": "In a bundle-based dev server, the entire application is bundled before it can be served."
+  },
+  {
+   "line": 2,
+   "claim": "Vite splits the work into dependencies and source code.",
+   "source": "https://vite.dev/guide/why",
+   "quote": "Source code (your application code that changes frequently) is served on-demand over native ESM."
+  },
+  {
+   "line": 3,
+   "claim": "Dependencies are pre-bundled once.",
+   "source": "https://vite.dev/guide/why",
+   "quote": "Dependencies (libraries that rarely change) are pre-bundled once using fast native tooling, so they're ready instantly."
+  },
+  {
+   "line": 3,
+   "claim": "Pre-bundling is performed with Rolldown (docs v8.4.2).",
+   "source": "https://vite.dev/guide/dep-pre-bundling",
+   "quote": "The pre-bundling is performed with Rolldown, so it's typically very fast."
+  },
+  {
+   "line": 4,
+   "claim": "lodash-es has over 600 internal modules.",
+   "source": "https://vite.dev/guide/dep-pre-bundling",
+   "quote": "has over 600 internal modules!"
+  },
+  {
+   "line": 5,
+   "claim": "Unbundled, the browser makes 600+ HTTP requests at once.",
+   "source": "https://vite.dev/guide/dep-pre-bundling",
+   "quote": "the browser fires off 600+ HTTP requests at the same time!"
+  },
+  {
+   "line": 6,
+   "claim": "Pre-bundled into one module, one request.",
+   "source": "https://vite.dev/guide/dep-pre-bundling",
+   "quote": "we now only need one HTTP request instead!"
+  },
+  {
+   "line": 7,
+   "claim": "Cached in node_modules/.vite.",
+   "source": "https://vite.dev/guide/dep-pre-bundling",
+   "quote": "Vite caches the pre-bundled dependencies in `node_modules/.vite`."
+  },
+  {
+   "line": 7,
+   "claim": "Re-run triggers include the lockfile, patches folder, relevant vite.config fields and NODE_ENV.",
+   "source": "https://vite.dev/guide/dep-pre-bundling",
+   "quote": "Relevant fields in your `vite.config.js`, if present."
+  },
+  {
+   "line": 7,
+   "claim": "Lockfile content triggers a re-run.",
+   "source": "https://vite.dev/guide/dep-pre-bundling",
+   "quote": "Package manager lockfile content"
+  },
+  {
+   "line": 8,
+   "claim": "Native ESM loads JS files directly, no bundling first.",
+   "source": "https://vite.dev/guide/why",
+   "quote": "a way to load JavaScript files directly, without needing a tool to bundle them into a single file first."
+  },
+  {
+   "line": 9,
+   "claim": "Vite transforms each file as it is requested.",
+   "source": "https://vite.dev/guide/why",
+   "quote": "The browser loads only what it needs for the current page, and Vite transforms each file as it's requested."
+  },
+  {
+   "line": 10,
+   "claim": "Only what the current page needs is loaded; files are transformed on request.",
+   "source": "https://vite.dev/guide/why",
+   "quote": "The browser loads only what it needs for the current page, and Vite transforms each file as it's requested."
+  },
+  {
+   "line": 11,
+   "claim": "Dev server startup is nearly instant regardless of app size (docs state it in the past tense about Vite's design; huge codebases can still have slow page loads).",
+   "source": "https://vite.dev/guide/why",
+   "quote": "This meant dev server startup was nearly instant, regardless of application size."
+  }
+ ],
+ "scenes": {
+  "compare": {
+   "kind": "table",
+   "columns": [
+    "Dev server",
+    "Before first page"
+   ]
+  },
+  "deps": {
+   "kind": "network",
+   "nodes": [
+    "deps",
+    "rolldown",
+    "cache"
+   ],
+   "labels": {
+    "deps": "node_modules",
+    "rolldown": "Rolldown",
+    "cache": ".vite cache"
+   }
+  },
+  "serve": {
+   "kind": "sequence",
+   "actors": [
+    "browser",
+    "vite"
+   ]
+  }
+ },
+ "lines": [
+  {
+   "text": "Some dev servers bundle your whole app before they serve a single page. Vite doesn't.",
+   "scene": "compare",
+   "do": [
+    "row: Bundle-based | entire app bundled @word=bundle",
+    "row: Vite | serves on demand @word=Vite",
+    "mark: Vite @word=doesn't."
+   ],
+   "delivery": "punch",
+   "sfx": "pop"
+  },
+  {
+   "text": "There, nothing reaches the browser until the whole bundle is built.",
+   "scene": "compare",
+   "do": [
+    "focus: row1 @word=There,",
+    "badge: bundle first @word=until",
+    "label: wait for the whole bundle @word=built."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Vite splits your project in two. Dependencies on one side, your own source on the other.",
+   "scene": "deps",
+   "do": [
+    "title: Two *Kinds* of Code @word=splits",
+    "focus: deps @word=Dependencies",
+    "label: source is separate @word=source"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Dependencies get pre-bundled once, with Rolldown in the current Vite 8.",
+   "scene": "deps",
+   "do": [
+    "packet: deps -> rolldown label=pre-bundle @word=pre-bundled",
+    "focus: rolldown @word=Rolldown",
+    "badge: Vite 8 @word=Vite"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Why bother? lodash-es has over six hundred internal modules.",
+   "scene": "deps",
+   "do": [
+    "focus: deps @word=lodash-es",
+    "count: 0 -> 600 modules at=deps @word=six",
+    "label: lodash-es @word=internal"
+   ],
+   "delivery": "normal",
+   "sfx": "ding"
+  },
+  {
+   "text": "Imported as is, that means over six hundred browser requests at once.",
+   "scene": "deps",
+   "do": [
+    "badge: 600+ requests @word=six",
+    "fanout: req req req req @word=requests",
+    "focus: deps @word=browser"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "Pre-bundled into one module, it takes a single request instead.",
+   "scene": "deps",
+   "do": [
+    "clear: stage",
+    "packet: deps -> rolldown label=1 module @word=one",
+    "badge: 1 request @word=single"
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "It's cached in node_modules slash dot vite until your lockfile or config changes.",
+   "scene": "deps",
+   "do": [
+    "packet: rolldown -> cache label=cached @word=cached",
+    "focus: cache @word=vite",
+    "badge: rebuilt if lockfile or config changes @word=lockfile"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Your own source skips that. Native ES modules let the browser load files directly.",
+   "scene": "serve",
+   "do": [
+    "title: *Native* ESM @word=source",
+    "arrow: browser -> vite label=GET /src/main.ts @word=browser",
+    "label: no bundling step @word=directly."
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "The browser asks for a file, and Vite transforms just that file.",
+   "scene": "serve",
+   "do": [
+    "focus: vite @word=Vite",
+    "arrow: vite -> browser label=transformed module @word=transforms",
+    "badge: one file at a time @word=just"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Code this page never imports is not served or transformed yet.",
+   "scene": "serve",
+   "do": [
+    "clear: stage",
+    "arrow: browser -> vite label=GET /src/App.tsx @word=imports",
+    "label: other files: not served yet @word=yet."
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "That is why the server starts nearly instantly, however big your app is.",
+   "scene": "serve",
+   "do": [
+    "title: Startup *Stays* Fast @word=starts",
+    "card: nearly instant sub=server startup color=cyan @word=instantly,"
+   ],
+   "delivery": "punch",
+   "sfx": "ding"
+  },
+  {
+   "text": "Vite doesn't bundle your own code first. It waits for the browser to ask.",
+   "scene": "compare",
+   "do": [
+    "focus: row2 @word=Vite",
+    "mark: Vite @word=bundle",
+    "badge: waits for the browser @word=waits"
+   ],
+   "delivery": "normal"
+  }
+ ]
+}

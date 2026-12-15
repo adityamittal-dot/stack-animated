@@ -1,0 +1,276 @@
+{
+ "id": "2026-12-29-S1",
+ "format": "short",
+ "title": "How Does Linux Fork a Huge Process Without Copying RAM?",
+ "topic": "How fork() clones a memory-heavy process without copying its RAM up front: page tables are copied, frames are shared and write-protected, and a page is copied only on the first write (copy-on-write)",
+ "playlist": "Operating Systems",
+ "music_mood": "focus",
+ "hook_text": "A gigabyte forked in 15 ms.",
+ "description": "Why fork() on Linux is fast even for a huge process: the kernel copies the page tables, not the memory. Parent and child map the same physical frames, write-protected, and a page is copied only when either side writes to it (copy-on-write). Running example: a Python process holding 1 GiB, measured on Linux 7.3.6 with /proc/PID/smaps_rollup (Rss versus Pss versus Private_Dirty), plus the one cost fork keeps: duplicating page tables.",
+ "tags": [
+  "fork",
+  "copy on write",
+  "linux fork",
+  "page tables",
+  "virtual memory",
+  "smaps",
+  "pss",
+  "operating systems",
+  "linux kernel",
+  "computer science"
+ ],
+ "hashtags": [
+  "#linux",
+  "#programming",
+  "#operatingsystems"
+ ],
+ "comment": "Which of your programs forks a big process, and did you ever see the fork itself take noticeable time?",
+ "related_long": null,
+ "sources": [
+  "https://man7.org/linux/man-pages/man2/fork.2.html",
+  "https://docs.kernel.org/filesystems/proc.html",
+  "https://docs.kernel.org/mm/page_tables.html",
+  "https://raw.githubusercontent.com/torvalds/linux/v6.12/mm/memory.c",
+  "https://man7.org/linux/man-pages/man5/proc_pid_smaps.5.html",
+  "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-api.pdf"
+ ],
+ "claims": [
+  {
+   "line": 0,
+   "claim": "A fork child is a duplicate of the parent process.",
+   "source": "https://man7.org/linux/man-pages/man2/fork.2.html",
+   "quote": "The child process is an exact duplicate of the parent process"
+  },
+  {
+   "line": 2,
+   "claim": "On Linux, fork's penalty is duplicating page tables and creating a task structure; the pages are copy-on-write.",
+   "source": "https://man7.org/linux/man-pages/man2/fork.2.html",
+   "quote": "Under Linux, fork() is implemented using copy-on-write pages, so the only penalty that it incurs is the time and memory required to duplicate the parent's page tables,"
+  },
+  {
+   "line": 3,
+   "claim": "The MMU translates virtual to physical addresses using page tables (page walks).",
+   "source": "https://docs.kernel.org/mm/page_tables.html",
+   "quote": "MMU uses the page walks to determine the physical address and create the map."
+  },
+  {
+   "line": 4,
+   "claim": "Fork duplicates the parent's page tables for the child and uses copy-on-write pages instead of copying them.",
+   "source": "https://man7.org/linux/man-pages/man2/fork.2.html",
+   "quote": "is the time and memory required to duplicate the parent's page tables,"
+  },
+  {
+   "line": 5,
+   "claim": "At fork (__copy_present_ptes), writable entries of a COW (private writable) mapping are write-protected in both parent and child; shared mappings are not.",
+   "source": "https://raw.githubusercontent.com/torvalds/linux/v6.12/mm/memory.c",
+   "quote": "If it's a COW mapping, write protect it both processes."
+  },
+  {
+   "line": 6,
+   "claim": "Parent and child run in separate memory spaces; writes by one do not affect the other.",
+   "source": "https://man7.org/linux/man-pages/man2/fork.2.html",
+   "quote": "The child process and the parent process run in separate memory spaces."
+  },
+  {
+   "line": 6,
+   "claim": "Copy-on-Write is one of the expected causes of page faults.",
+   "source": "https://docs.kernel.org/mm/page_tables.html",
+   "quote": "There are common and expected causes of page faults."
+  },
+  {
+   "line": 7,
+   "claim": "smaps reports Rss, the process's proportional share (Pss) and clean/dirty shared and private page counts.",
+   "source": "https://docs.kernel.org/filesystems/proc.html",
+   "quote": "the process’s proportional share of this mapping (PSS); and the number of clean and dirty shared and private pages"
+  },
+  {
+   "line": 7,
+   "claim": "smaps_rollup sums the smaps values over all mappings of the process.",
+   "source": "https://docs.kernel.org/filesystems/proc.html",
+   "quote": "but their values are the sums of the corresponding values for all mappings of"
+  },
+  {
+   "line": 7,
+   "claim": "PSS divides each page by the number of processes sharing it.",
+   "source": "https://docs.kernel.org/filesystems/proc.html",
+   "quote": "where each page is divided by the number of processes sharing it."
+  },
+  {
+   "line": 9,
+   "claim": "Writes in one process after fork do not affect the other (memory writes, mappings).",
+   "source": "https://man7.org/linux/man-pages/man2/fork.2.html",
+   "quote": "performed by one of the processes do not affect the other."
+  },
+  {
+   "line": 10,
+   "claim": "Fork's cost is the time to duplicate the parent's page tables.",
+   "source": "https://man7.org/linux/man-pages/man2/fork.2.html",
+   "quote": "the only penalty that it incurs is the time and memory required to duplicate the parent's page tables,"
+  },
+  {
+   "line": 11,
+   "claim": "Linux implements fork with copy-on-write pages.",
+   "source": "https://man7.org/linux/man-pages/man2/fork.2.html",
+   "quote": "Under Linux, fork() is implemented using copy-on-write pages"
+  }
+ ],
+ "scenes": {
+  "cost": {
+   "kind": "code",
+   "lang": "python",
+   "title": "1 GiB Python process",
+   "source": "buf = bytearray(b\"x\") * (1 << 30)\nbytearray(buf)   # full copy: 516 ms\nos.fork()        # fork: 14.5 ms"
+  },
+  "mem": {
+   "kind": "network",
+   "nodes": [
+    "parent",
+    "child",
+    "ram"
+   ],
+   "labels": {
+    "parent": "parent page table",
+    "child": "child page table",
+    "ram": "physical frames"
+   },
+   "show_all": true
+  },
+  "run": {
+   "kind": "table",
+   "title": "smaps_rollup, MB",
+   "columns": [
+    "Moment",
+    "Rss",
+    "Pss"
+   ]
+  }
+ },
+ "lines": [
+  {
+   "text": "A full copy of one gigabyte took my machine about half a second.",
+   "scene": "cost",
+   "do": [
+    "title: One *gigabyte* @word=full",
+    "highlight: L2 @word=copy",
+    "badge: full copy 516 ms @word=half"
+   ],
+   "delivery": "punch",
+   "sfx": "pop"
+  },
+  {
+   "text": "Forking a process that holds that gigabyte took about fifteen milliseconds.",
+   "scene": "cost",
+   "do": [
+    "highlight: L3 @word=Forking",
+    "badge: fork 14.5 ms @word=fifteen",
+    "label: median of 7 forks, Linux 7.3.6 @word=milliseconds."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So fork doesn't copy your memory. It copies the map to it.",
+   "scene": "mem",
+   "do": [
+    "title: Copy the *map* @word=So",
+    "focus: ram @word=memory.",
+    "focus: parent child @word=map"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Every process has page tables, which translate its addresses into frames of RAM.",
+   "scene": "mem",
+   "do": [
+    "focus: parent @word=page",
+    "packet: parent -> ram label=address to frame @word=translate",
+    "label: page tables: address to frame @word=frames"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "At fork, the child gets its own copy of those tables, pointing at the same frames.",
+   "scene": "mem",
+   "do": [
+    "focus: child @word=child",
+    "packet: child -> ram label=same frames @word=pointing",
+    "badge: no RAM copied @word=same"
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "The kernel also marks private writable pages read-only, in both processes.",
+   "scene": "mem",
+   "do": [
+    "badge: read-only @word=read-only",
+    "focus: parent child @word=both",
+    "label: private writable: write-protected @word=marks"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Then the first write to a page faults, and only that one page gets copied.",
+   "scene": "mem",
+   "do": [
+    "packet: child -> ram label=write @word=first",
+    "badge: page fault @word=faults,",
+    "label: only that page is copied @word=copied"
+   ],
+   "delivery": "punch",
+   "sfx": "ding"
+  },
+  {
+   "text": "Here is a real run, in megabytes. Pss splits each shared page between its users.",
+   "scene": "run",
+   "do": [
+    "title: Real *run*, MB @word=Here",
+    "row: parent, before fork | 1034 | 1029 @word=real",
+    "label: Pss = proportional share @word=Pss"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The child shows a gigabyte resident, but its share is only about half.",
+   "scene": "run",
+   "do": [
+    "row: child, after fork | 1030 | 514 @word=child",
+    "highlight: row2 @word=resident,",
+    "badge: Pss 514 @word=half."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Write to a tenth of the pages, and about a hundred megabytes turn private.",
+   "scene": "run",
+   "do": [
+    "row: child, wrote 10% | 1031 | 566 @word=Write",
+    "badge: Private_Dirty 102 MB @word=hundred",
+    "highlight: row3 @word=private."
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Fork isn't free, though: it still copies the page tables, and that takes time.",
+   "scene": "mem",
+   "do": [
+    "badge: not free @word=Fork",
+    "focus: parent child @word=copies",
+    "label: page tables still copied @word=takes"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So a fork pays for a page only when someone writes to it.",
+   "scene": "mem",
+   "do": [
+    "focus: all @word=So",
+    "card: Copy-on-write sub=pay when you write color=cyan @word=pays",
+    "label: map now, pages later @word=writes"
+   ],
+   "delivery": "punch",
+   "sfx": "ding"
+  }
+ ]
+}
