@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-15T23:01",
+ "updated": "2026-12-16T00:00",
  "open_slots_next_days": {
   "long": [],
   "short": []
@@ -105,15 +105,25 @@
    "title": "How Does Linux Fork a Huge Process Without Copying RAM?",
    "writer": "claude",
    "facts_checked": true
+  },
+  "2026-12-30-S1": {
+   "title": "How Does nginx Decide Which Server Gets Your Request?",
+   "writer": "claude",
+   "facts_checked": true
+  },
+  "2026-12-31-S1": {
+   "title": "How Does TypeScript Know a Type Inside an if Block?",
+   "writer": "claude",
+   "facts_checked": true
   }
  },
  "unused_topics": {
   "long": 15,
-  "short": 15
+  "short": 13
  },
  "topics_wanted": {
   "long": 0,
-  "short": 0
+  "short": 2
  },
  "all_titles_used_or_planned": [
   "How Does Kubernetes Heal Crashed Pods Without Scripts?",
@@ -151,6 +161,8 @@
   "How Does a Database Index Find One Row Among Millions?",
   "Why Can Postgres Block Writes at 2 Billion Transactions?",
   "How Does Linux Fork a Huge Process Without Copying RAM?",
+  "How Does nginx Decide Which Server Gets Your Request?",
+  "How Does TypeScript Know a Type Inside an if Block?",
   "How Does Kubernetes Heal Crashed Pods Without Scripts?",
   "How Did One Command Take Facebook Offline for Six Hours?",
   "Why Do Coding Agents Burn Through Context Windows So Fast?",
@@ -213,35 +225,6 @@
   "How Could One Logged Text String Run Code on a Server?"
  ],
  "recent_videos": [
-  {
-   "title": "Why Does JavaScript Claim null Is an Object?",
-   "first_line": "Null is not an object, yet JavaScript says it is.",
-   "music_mood": "drive",
-   "scene_kinds": [
-    "terminal",
-    "code",
-    "table",
-    "terminal"
-   ]
-  },
-  {
-   "title": "How Does Virtual Memory Give Each Program Its Own RAM?",
-   "first_line": "Run the same program twice at the same time, and both copies print the exact same memory address.",
-   "music_mood": "tension",
-   "scene_kinds": [
-    "terminal",
-    "code",
-    "network",
-    "table",
-    "table",
-    "network",
-    "steps",
-    "sequence",
-    "table",
-    "table",
-    "table"
-   ]
-  },
   {
    "title": "How Does Vite Start Without Bundling Your App First?",
    "first_line": "Some dev servers bundle your whole app before they serve a single page. Vite doesn't.",
@@ -391,6 +374,32 @@
     "code",
     "network",
     "table"
+   ]
+  },
+  {
+   "title": "How Does nginx Decide Which Server Gets Your Request?",
+   "first_line": "Nine requests hit nginx, and three of them wait four full seconds.",
+   "music_mood": "drive",
+   "scene_kinds": [
+    "terminal",
+    "network",
+    "code",
+    "terminal",
+    "terminal",
+    "table"
+   ]
+  },
+  {
+   "title": "How Does TypeScript Know a Type Inside an if Block?",
+   "first_line": "This variable has three different types, and I never changed it.",
+   "music_mood": "focus",
+   "scene_kinds": [
+    "code",
+    "terminal",
+    "code",
+    "terminal",
+    "code",
+    "terminal"
    ]
   }
  ],
