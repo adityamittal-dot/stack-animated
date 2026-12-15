@@ -1,0 +1,1113 @@
+{
+ "id": "2026-12-25-L",
+ "format": "long",
+ "title": "How Does One Redis Thread Serve So Many Clients?",
+ "topic": "How Redis serves thousands of concurrent connections on one main command thread: non-blocking sockets and epoll multiplexing, in-RAM commands that run one at a time, and the stalls from slow commands and fork with copy-on-write; plus optional io-threads and what changed in Redis 8",
+ "playlist": "Databases",
+ "music_mood": "tension",
+ "thumbnail": {
+  "text": "One Thread"
+ },
+ "description": "Redis accepts ten thousand clients by default and runs commands on one thread. We follow one instance with a million keys to see how non-blocking sockets and epoll let one thread serve them all, why commands run one at a time in RAM, and what stalls the loop: a KEYS call, a fork with copy-on-write, and slow fsyncs. We also cover io-threads, which is optional and changed in Redis 8.",
+ "tags": [
+  "redis single thread",
+  "redis epoll",
+  "redis event loop",
+  "redis io-threads",
+  "redis latency",
+  "redis fork copy on write",
+  "redis slowlog",
+  "redis keys command",
+  "redis persistence",
+  "redis 8",
+  "database internals",
+  "how redis works"
+ ],
+ "hashtags": [
+  "#redis",
+  "#databases",
+  "#backend"
+ ],
+ "chapters": [
+  {
+   "line": 0,
+   "title": "Ten Thousand Clients, One Thread"
+  },
+  {
+   "line": 4,
+   "title": "The Obvious Design Fails"
+  },
+  {
+   "line": 8,
+   "title": "The Event Loop"
+  },
+  {
+   "line": 14,
+   "title": "One Command at a Time"
+  },
+  {
+   "line": 20,
+   "title": "When One Command Is Slow"
+  },
+  {
+   "line": 29,
+   "title": "The Fork Stall"
+  },
+  {
+   "line": 41,
+   "title": "Threads Around the Loop"
+  }
+ ],
+ "sources": [
+  "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+  "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency-monitor/",
+  "https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/",
+  "https://redis.io/docs/latest/develop/get-started/faq/",
+  "https://redis.io/docs/latest/develop/reference/clients/",
+  "https://redis.io/docs/latest/operate/oss_and_stack/reference/internals/internals-rediseventlib/",
+  "https://raw.githubusercontent.com/redis/redis/unstable/redis.conf",
+  "https://redis.io/docs/latest/commands/keys/",
+  "https://redis.io/docs/latest/commands/slowlog-get/",
+  "https://redis.io/docs/latest/develop/using-commands/pipelining/",
+  "https://raw.githubusercontent.com/redis/redis/8.0/00-RELEASENOTES",
+  "https://redis.io/blog/redis-8-0-m03-is-out-even-more-performance-new-features/"
+ ],
+ "claims": [
+  {
+   "line": 0,
+   "claim": "maxclients defaults to 10,000.",
+   "source": "https://redis.io/docs/latest/develop/reference/clients/",
+   "quote": "The default is 10,000 clients."
+  },
+  {
+   "line": 0,
+   "claim": "A single process serves all client requests.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "This means that a single process serves all the client requests, using a technique called"
+  },
+  {
+   "line": 1,
+   "claim": "Redis serves one request at a time, sequentially.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "This means that Redis can serve a single request in every given moment, so all the requests are served sequentially."
+  },
+  {
+   "line": 4,
+   "claim": "A blocking read stops a server from accepting other connections.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/reference/internals/internals-rediseventlib/",
+   "quote": "how could the server for example accept other connection requests when its blocked in a file I/O operation."
+  },
+  {
+   "line": 6,
+   "claim": "Client sockets are non-blocking; the event library uses the OS polling facility.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/reference/internals/internals-rediseventlib/",
+   "quote": "They use the operating system's polling facility along with timers."
+  },
+  {
+   "line": 8,
+   "claim": "On Linux, ae registers descriptors with epoll_ctl and calls epoll_wait to get fired events.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/reference/internals/internals-rediseventlib/",
+   "quote": "functions does an epoll_wait on the epoll descriptor and populates the"
+  },
+  {
+   "line": 9,
+   "claim": "New client sockets are made non-blocking.",
+   "source": "https://redis.io/docs/latest/develop/reference/clients/",
+   "quote": "The client socket is put in the non-blocking state since Redis uses multiplexing and non-blocking I/O."
+  },
+  {
+   "line": 9,
+   "claim": "TCP_NODELAY is set.",
+   "source": "https://redis.io/docs/latest/develop/reference/clients/",
+   "quote": "option is set in order to ensure that there are no delays to the connection."
+  },
+  {
+   "line": 9,
+   "claim": "A readable file event is created for the client.",
+   "source": "https://redis.io/docs/latest/develop/reference/clients/",
+   "quote": "file event is created so that Redis is able to collect the client queries as soon as new data is available to read on the socket."
+  },
+  {
+   "line": 11,
+   "claim": "Queries read from a client are processed sequentially.",
+   "source": "https://redis.io/docs/latest/develop/reference/clients/",
+   "quote": "However once new data is read from a client, all the queries contained in the current buffers are processed sequentially."
+  },
+  {
+   "line": 12,
+   "claim": "One read() per readable event so fast senders do not penalize others.",
+   "source": "https://redis.io/docs/latest/develop/reference/clients/",
+   "quote": "This ensures that if we have multiple clients connected, and a few send queries at a high rate, other clients are not penalized and will not experience latency issues."
+  },
+  {
+   "line": 13,
+   "claim": "Past maxclients Redis sends an error and closes the connection.",
+   "source": "https://redis.io/docs/latest/develop/reference/clients/",
+   "quote": "it tries to send an error to the client in order to make it aware of this condition, closing the connection immediately."
+  },
+  {
+   "line": 13,
+   "claim": "The OS file descriptor limit can lower maxclients.",
+   "source": "https://redis.io/docs/latest/develop/reference/clients/",
+   "quote": "then the maximum number of clients is updated to match the number of clients it is really able to handle under the current operating system limit."
+  },
+  {
+   "line": 14,
+   "claim": "GET and SET run in constant, very small time.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "this is not a problem at all since these commands are executed in constant (and very small) time."
+  },
+  {
+   "line": 15,
+   "claim": "Requests are served one at a time.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "This means that Redis can serve a single request in every given moment, so all the requests are served sequentially."
+  },
+  {
+   "line": 16,
+   "claim": "To use more cores, run multiple Redis instances.",
+   "source": "https://redis.io/docs/latest/develop/get-started/faq/",
+   "quote": "However, to maximize CPU usage you can start multiple instances of Redis in the same box and treat them as different servers."
+  },
+  {
+   "line": 17,
+   "claim": "CPU is rarely the bottleneck; Redis is usually memory or network bound.",
+   "source": "https://redis.io/docs/latest/develop/get-started/faq/",
+   "quote": "It's not very frequent that CPU becomes your bottleneck with Redis, as usually Redis is either memory or network bound."
+  },
+  {
+   "line": 18,
+   "claim": "Without pipelining each command costs read()/write() syscalls; the context switch is a huge speed penalty.",
+   "source": "https://redis.io/docs/latest/develop/using-commands/pipelining/",
+   "quote": "This involves calling the `read()` and `write()` syscall, that means going from user land to kernel land. The context switch is a huge speed penalty."
+  },
+  {
+   "line": 21,
+   "claim": "KEYS is O(N) over the keys in the database.",
+   "source": "https://redis.io/docs/latest/commands/keys/",
+   "quote": "O(N) with N being the number of keys in the database, under the assumption that the key names in the database and the given pattern have limited length."
+  },
+  {
+   "line": 21,
+   "claim": "Redis serves all requests with a single thread.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "but this does not change the fact that Redis serves all the requests using a single thread."
+  },
+  {
+   "line": 22,
+   "claim": "An entry-level laptop scans 1 million keys in 40 ms.",
+   "source": "https://redis.io/docs/latest/commands/keys/",
+   "quote": "For example, Redis running on an entry level laptop can scan a 1 million key database in 40 milliseconds."
+  },
+  {
+   "line": 23,
+   "claim": "SORT, LREM, SUNION operate on many elements; intersecting big sets can take long.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "For instance taking the intersection of two big sets can take a considerable amount of time."
+  },
+  {
+   "line": 24,
+   "claim": "Slow log entries: threshold slowlog-log-slower-than; fields include ID, timestamp, microseconds, args, client IP:port.",
+   "source": "https://redis.io/docs/latest/commands/slowlog-get/",
+   "quote": "A new entry is added to the slow log whenever a command exceeds the execution time threshold defined by the `slowlog-log-slower-than` configuration directive."
+  },
+  {
+   "line": 24,
+   "claim": "Execution time is in microseconds.",
+   "source": "https://redis.io/docs/latest/commands/slowlog-get/",
+   "quote": "The amount of time needed for its execution, in microseconds."
+  },
+  {
+   "line": 25,
+   "claim": "Execution time excludes client I/O; only the blocked stage is measured.",
+   "source": "https://redis.io/docs/latest/commands/slowlog-get/",
+   "quote": "The execution time does not include I/O operations like talking with the client, sending the reply and so forth, but just the time needed to actually execute the command"
+  },
+  {
+   "line": 26,
+   "claim": "Latency monitoring is off by default.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency-monitor/",
+   "quote": "Monitoring is turned off by default (threshold set to 0), even if the actual cost of latency monitoring is near zero."
+  },
+  {
+   "line": 26,
+   "claim": "Only a fixed list of events is monitored; threshold example 100 ms.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency-monitor/",
+   "quote": "the threshold should be set to log all the events blocking the server for a time equal or greater to 100 milliseconds."
+  },
+  {
+   "line": 27,
+   "claim": "LATENCY LATEST returns latest samples; LATENCY DOCTOR a human-readable report; events include command, fork, expire-cycle.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency-monitor/",
+   "quote": "replies with a human-readable latency analysis report."
+  },
+  {
+   "line": 27,
+   "claim": "LATENCY LATEST.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency-monitor/",
+   "quote": "returns the latest latency samples for all events."
+  },
+  {
+   "line": 28,
+   "claim": "Use SCAN to iterate incrementally instead of KEYS.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "iterate the key space and other large collections incrementally"
+  },
+  {
+   "line": 28,
+   "claim": "KEYS page points to SCAN.",
+   "source": "https://redis.io/docs/latest/commands/keys/",
+   "quote": "If you're looking for a way to find keys in a subset of your keyspace, consider using"
+  },
+  {
+   "line": 29,
+   "claim": "RDB: Redis forks and the child writes a temporary RDB file.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/",
+   "quote": "The child starts to write the dataset to a temporary RDB file."
+  },
+  {
+   "line": 30,
+   "claim": "The parent never does disk I/O for RDB.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/",
+   "quote": "The parent process will never perform disk I/O or alike."
+  },
+  {
+   "line": 30,
+   "claim": "fork runs in the main thread and can induce latency.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "The fork operation (running in the main thread) can induce latency by itself."
+  },
+  {
+   "line": 31,
+   "claim": "Fork copies the page table.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "This is especially true for the page table associated to the virtual memory mechanism."
+  },
+  {
+   "line": 32,
+   "claim": "24 GB with 4 kB pages: 48 MB page table to allocate and copy.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "So a large 24 GB Redis instance requires a page table of 24 GB / 4 kB * 8 = 48 MB."
+  },
+  {
+   "line": 32,
+   "claim": "Allocate and copy 48 MB.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "which will involve allocating and copying 48 MB of memory."
+  },
+  {
+   "line": 33,
+   "claim": "Fork can stop Redis serving clients for ms or up to a second.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/",
+   "quote": "fork() can be time consuming if the dataset is big, and may result in Redis stopping serving clients for some milliseconds or even for one second if the dataset is very big and the CPU performance is not great."
+  },
+  {
+   "line": 34,
+   "claim": "Measured fork times from the docs (via latest_fork_usec).",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "Data is obtained performing a BGSAVE and looking at the"
+  },
+  {
+   "line": 34,
+   "claim": "Physical Xeon: 6.9GB in 62 ms.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "6.9GB RSS forked into 62 milliseconds (9 milliseconds per GB)."
+  },
+  {
+   "line": 34,
+   "claim": "EC2 old Xen: 6.1GB in 1460 ms.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "6.1GB RSS forked in 1460 milliseconds (239.3 milliseconds per GB)."
+  },
+  {
+   "line": 34,
+   "claim": "EC2 new Xen: 1GB in 10 ms.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "1GB RSS forked in 10 milliseconds (10 milliseconds per GB)."
+  },
+  {
+   "line": 35,
+   "claim": "Parent and child share pages; a page is duplicated only when changed.",
+   "source": "https://redis.io/docs/latest/develop/get-started/faq/",
+   "quote": "A page will be duplicated only when it changes in the child or in the parent."
+  },
+  {
+   "line": 36,
+   "claim": "Writes during the save change pages, which get copied (inferred from copy-on-write).",
+   "source": "https://redis.io/docs/latest/develop/get-started/faq/",
+   "quote": "the parent and child process will *share* the common memory pages."
+  },
+  {
+   "line": 37,
+   "claim": "With THP, a busy instance can copy almost the whole process memory after fork.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "In a busy instance, a few event loops runs will cause commands to target a few thousand of pages, causing the copy on write of almost the whole process memory."
+  },
+  {
+   "line": 38,
+   "claim": "THP causes big latency and memory usage; disable it.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "This will result in big latency and big memory usage."
+  },
+  {
+   "line": 39,
+   "claim": "write(2) and fdatasync(2) can block; fdatasync from ms to seconds.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "The fdatasync(2) call is a worse source of latency as with many combinations of kernels and file systems used it can take from a few milliseconds to a few seconds to complete, especially in the case of some other process doing I/O."
+  },
+  {
+   "line": 40,
+   "claim": "appendfsync everysec fsyncs in a different thread.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "It uses a different thread, and if the fsync is still in progress Redis uses a buffer to delay the write(2) call up to two seconds"
+  },
+  {
+   "line": 40,
+   "claim": "INFO latest_fork_usec gives fork time.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "Data is obtained performing a BGSAVE and looking at the"
+  },
+  {
+   "line": 40,
+   "claim": "The latency monitor has a fork event.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency-monitor/",
+   "quote": "The framework monitors and logs latency spikes in the execution time of these events:"
+  },
+  {
+   "line": 41,
+   "claim": "Mostly single threaded; since 2.4 background threads for slow disk I/O; requests served by one thread.",
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+   "quote": "I said that Redis is *mostly* single threaded since actually from Redis 2.4 we use threads in Redis in order to perform some slow I/O operations in the background, mainly related to disk I/O, but this does not change the fact that Redis serves all the requests using a single thread."
+  },
+  {
+   "line": 42,
+   "claim": "4.0 threaded actions: background deletes.",
+   "source": "https://redis.io/docs/latest/develop/get-started/faq/",
+   "quote": "As of version 4.0, Redis has started implementing threaded actions. For now this is limited to deleting objects in the background and blocking commands implemented via Redis modules."
+  },
+  {
+   "line": 42,
+   "claim": "UNLINK is a threaded operation.",
+   "source": "https://raw.githubusercontent.com/redis/redis/unstable/redis.conf",
+   "quote": "operations such as UNLINK, slow I/O accesses and other things that are"
+  },
+  {
+   "line": 43,
+   "claim": "I/O threads since 6.0: socket reads, writes, parsing.",
+   "source": "https://redis.io/blog/redis-8-0-m03-is-out-even-more-performance-new-features/",
+   "quote": "Since 6.0, Redis has been able to use I/O threads to handle client requests, including socket reads, socket writes, and command parsing."
+  },
+  {
+   "line": 43,
+   "claim": "Main thread processes queries and generates replies.",
+   "source": "https://redis.io/blog/redis-8-0-m03-is-out-even-more-performance-new-features/",
+   "quote": "The main thread processes the queries from the I/O threads and generates replies."
+  },
+  {
+   "line": 43,
+   "claim": "Threading is disabled by default.",
+   "source": "https://raw.githubusercontent.com/redis/redis/unstable/redis.conf",
+   "quote": "By default threading is disabled, we suggest enabling it only in machines"
+  },
+  {
+   "line": 44,
+   "claim": "8.0: new I/O threading implementation.",
+   "source": "https://raw.githubusercontent.com/redis/redis/8.0/00-RELEASENOTES",
+   "quote": "A new I/O threading implementation which enables throughput increase on multi-core environments"
+  },
+  {
+   "line": 44,
+   "claim": "io-threads-do-reads no longer effective.",
+   "source": "https://raw.githubusercontent.com/redis/redis/8.0/00-RELEASENOTES",
+   "quote": "`io-threads-do-reads` is no longer effective."
+  },
+  {
+   "line": 45,
+   "claim": "Enable only with 4+ cores.",
+   "source": "https://raw.githubusercontent.com/redis/redis/unstable/redis.conf",
+   "quote": "that have at least 4 or more cores, leaving at least one spare core."
+  },
+  {
+   "line": 45,
+   "claim": "Only if you have performance problems.",
+   "source": "https://raw.githubusercontent.com/redis/redis/unstable/redis.conf",
+   "quote": "We also recommend using threaded I/O only if you actually have performance"
+  },
+  {
+   "line": 45,
+   "claim": "Four cores: try 3 I/O threads.",
+   "source": "https://raw.githubusercontent.com/redis/redis/unstable/redis.conf",
+   "quote": "So for instance if you have a four cores boxes, try to use 3 I/O"
+  },
+  {
+   "line": 46,
+   "claim": "Commands still run on the main thread with I/O threads.",
+   "source": "https://redis.io/blog/redis-8-0-m03-is-out-even-more-performance-new-features/",
+   "quote": "The main thread processes the queries from the I/O threads and generates replies."
+  }
+ ],
+ "scenes": {
+  "hook": {
+   "kind": "network",
+   "nodes": [
+    "web",
+    "worker",
+    "cron",
+    "redis"
+   ],
+   "labels": {
+    "web": "app server",
+    "worker": "worker",
+    "cron": "cron job",
+    "redis": "redis-server"
+   },
+   "show_all": true
+  },
+  "naive": {
+   "kind": "sequence",
+   "actors": [
+    "thread",
+    "quiet",
+    "busy"
+   ],
+   "labels": {
+    "thread": "one thread",
+    "quiet": "quiet client",
+    "busy": "busy client"
+   }
+  },
+  "loop": {
+   "kind": "steps",
+   "title": "One turn of the loop"
+  },
+  "exec": {
+   "kind": "sequence",
+   "actors": [
+    "a",
+    "redis",
+    "b"
+   ],
+   "labels": {
+    "a": "client A",
+    "redis": "redis-server",
+    "b": "client B"
+   }
+  },
+  "term": {
+   "kind": "terminal",
+   "prompt": "redis> "
+  },
+  "stall": {
+   "kind": "sequence",
+   "actors": [
+    "app",
+    "redis",
+    "eng"
+   ],
+   "labels": {
+    "app": "app servers",
+    "redis": "redis-server",
+    "eng": "redis-cli"
+   }
+  },
+  "slow": {
+   "kind": "table",
+   "title": "One SLOWLOG GET entry",
+   "columns": [
+    "Field",
+    "Meaning"
+   ]
+  },
+  "mon": {
+   "kind": "code",
+   "lang": "bash",
+   "title": "latency monitor",
+   "source": "# off by default (threshold 0)\nCONFIG SET latency-monitor-threshold 100\nLATENCY LATEST\nLATENCY DOCTOR"
+  },
+  "fork": {
+   "kind": "network",
+   "nodes": [
+    "redis",
+    "child",
+    "disk"
+   ],
+   "labels": {
+    "redis": "redis-server",
+    "child": "child process",
+    "disk": "dump.rdb"
+   },
+   "show_all": true
+  },
+  "forktab": {
+   "kind": "table",
+   "title": "Fork time, docs measurements",
+   "columns": [
+    "Machine",
+    "Memory",
+    "Fork time"
+   ]
+  },
+  "fork2": {
+   "kind": "network",
+   "nodes": [
+    "web",
+    "redis",
+    "child"
+   ],
+   "labels": {
+    "web": "app server",
+    "redis": "redis-server",
+    "child": "child process"
+   },
+   "show_all": true
+  },
+  "cfg": {
+   "kind": "code",
+   "lang": "bash",
+   "title": "redis.conf",
+   "source": "# THREADED I/O (off by default)\n# io-threads 4\n# io-threads 1: main thread as usual\n\n# older option, no longer effective in 8.0\n# io-threads-do-reads yes"
+  },
+  "recap_title": {
+   "kind": "title",
+   "text": "Ten Thousand, One Thread",
+   "sub": "epoll, tiny commands, three stalls"
+  },
+  "recap": {
+   "kind": "table",
+   "title": "Where one thread can stall",
+   "columns": [
+    "Cause",
+    "Detail"
+   ]
+  }
+ },
+ "lines": [
+  {
+   "text": "Redis accepts ten thousand client connections by default, and a single thread serves every one of them.",
+   "scene": "hook",
+   "do": [
+    "badge: maxclients 10000 @word=thousand",
+    "packet: web -> redis label=GET @word=connections",
+    "packet: worker -> redis label=SET @word=single",
+    "packet: cron -> redis label=GET @word=serves"
+   ],
+   "delivery": "punch",
+   "sfx": "tick@0.3"
+  },
+  {
+   "text": "That sounds wrong. A thread does one thing at a time, so everyone else should be standing in line.",
+   "scene": "hook",
+   "do": [
+    "focus: redis @word=sounds",
+    "badge: one request at a time @word=one",
+    "focus: all @word=standing"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Here is the instance we will follow all the way through. It holds a million keys, and a fleet of app servers keeps sending it GET commands.",
+   "scene": "hook",
+   "do": [
+    "label: redis a million keys @word=holds",
+    "packet: web -> redis label=GET @word=fleet",
+    "packet: worker -> redis label=GET @word=sending",
+    "focus: all @word=commands."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "One engineer is about to make that instance slow without touching a single client. To see how, we first need to see why it was fast.",
+   "scene": "hook",
+   "do": [
+    "focus: redis @word=engineer",
+    "badge: slow, with no new clients @word=slow",
+    "badge: why was it fast? @word=why",
+    "focus: all @word=fast."
+   ],
+   "delivery": "reveal",
+   "sfx": "ding"
+  },
+  {
+   "text": "The simple server design reads from a socket and waits until bytes arrive. With one thread, that wait is a trap.",
+   "scene": "naive",
+   "do": [
+    "arrow: thread -> quiet label=read() and wait @word=reads",
+    "badge: blocking read @word=waits",
+    "focus: thread quiet @word=trap."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "While the thread sits on a quiet client, a busy client two sockets over gets no answer, and nobody new can connect.",
+   "scene": "naive",
+   "do": [
+    "arrow: busy -> thread label=GET, no reply @word=busy",
+    "badge: new client waits too @word=nobody",
+    "focus: busy @word=connect."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So Redis doesn't park on any one client's socket. It asks the operating system which of its sockets are ready, and works only on those.",
+   "scene": "naive",
+   "do": [
+    "clear: stage @word=park",
+    "badge: ask the OS, then work @word=asks",
+    "label: thread polls the OS @word=ready,",
+    "focus: thread @word=only"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Our million-key instance now has a plan: watch every socket at once, and touch only the ones with something to say.",
+   "scene": "naive",
+   "do": [
+    "badge: watch all sockets @word=watch",
+    "badge: touch only ready ones @word=touch",
+    "focus: all @word=say."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "On Linux, that question is epoll. Redis's own event library registers sockets with epoll, and one epoll_wait call returns the ones that are ready.",
+   "scene": "loop",
+   "do": [
+    "title: The *event loop* @word=epoll.",
+    "step: epoll_wait returns ready sockets @word=epoll_wait",
+    "badge: Linux: epoll @word=Linux,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "When a client connects, Redis makes its socket non-blocking, sets TCP_NODELAY, and registers a readable event, so it hears about queries the moment they land.",
+   "scene": "loop",
+   "do": [
+    "step: new socket: non-blocking @word=non-blocking,",
+    "badge: TCP_NODELAY @word=TCP_NODELAY,",
+    "step: readable event registered @word=readable"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So ten thousand clients cost ten thousand sockets on a watch list, not ten thousand threads sitting in a wait.",
+   "scene": "loop",
+   "do": [
+    "clear: stage @word=ten",
+    "badge: 10000 sockets, 1 thread @word=sockets",
+    "focus: all @word=threads"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Each pass through the loop boils down to four jobs. Ask which sockets are ready, read from each one, run what came in, and send the replies.",
+   "scene": "loop",
+   "do": [
+    "step: ask epoll which sockets are ready @word=Ask",
+    "step: read once from each @word=read",
+    "step: run what came in @word=run",
+    "step: send the replies @word=send"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The read happens once per ready client on purpose. The documentation says that way a few fast senders do not penalize everyone else.",
+   "scene": "loop",
+   "do": [
+    "clear: stage @word=read",
+    "badge: one read() per turn @word=once",
+    "badge: fast senders cannot hog @word=penalize"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "There is a ceiling. Past maxclients, a new client gets an error and the connection closes, and the operating system's file descriptor limit can lower that ceiling.",
+   "scene": "loop",
+   "do": [
+    "clear: stage @word=ceiling.",
+    "badge: past maxclients: error @word=Past",
+    "badge: fd limit can lower it @word=descriptor"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Once a command is read, running it is the cheap part. The data sits in RAM, in plain data structures, and a GET or a SET takes constant, very small time.",
+   "scene": "exec",
+   "do": [
+    "arrow: a -> redis label=GET k1 @word=Once",
+    "arrow: redis -> a label=value @word=RAM,",
+    "badge: O(1), in RAM @word=constant,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "And only one thread runs commands. Two commands never run at the same moment, so there is nothing for them to fight over.",
+   "scene": "exec",
+   "do": [
+    "arrow: b -> redis label=SET k2 @word=thread",
+    "arrow: redis -> b label=OK @word=moment,",
+    "focus: redis @word=nothing"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That is the trade. You give up running commands on many cores. To use more cores, the FAQ suggests running more Redis instances.",
+   "scene": "exec",
+   "do": [
+    "badge: one core runs commands @word=trade.",
+    "focus: redis @word=give",
+    "badge: more cores: more instances @word=instances."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "It also says that CPU is seldom what limits Redis. Usually memory or the network is the limit.",
+   "scene": "exec",
+   "do": [
+    "clear: stage @word=also",
+    "badge: CPU rarely the limit @word=seldom",
+    "badge: memory or network bound @word=Usually"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The network is where the time goes. Without pipelining, every command pays for a read and a write system call, and the documentation calls that context switch a huge speed penalty.",
+   "scene": "exec",
+   "do": [
+    "badge: read() + write() per command @word=pipelining,",
+    "arrow: a -> redis label=read() @word=read",
+    "arrow: redis -> a label=write() @word=write",
+    "badge: context switch: huge penalty @word=huge"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So the fast path is simple: pick ready clients, run tiny commands, reply. Everything depends on every command staying tiny, and our engineer is about to break that.",
+   "scene": "exec",
+   "do": [
+    "clear: stage @word=simple:",
+    "badge: ready, tiny, reply @word=tiny",
+    "focus: redis @word=Everything",
+    "badge: all commands stay small @word=depends"
+   ],
+   "delivery": "reveal",
+   "sfx": "ding"
+  },
+  {
+   "text": "The engineer opens redis-cli and types KEYS star, to find one key by name.",
+   "scene": "term",
+   "do": [
+    "type: KEYS * @word=types",
+    "press: enter @word=star,",
+    "badge: scans every key @word=find"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "KEYS walks every key in the database. The documentation lists it as O of N, and it runs on the same thread that serves everyone.",
+   "scene": "term",
+   "do": [
+    "badge: O(N) over all keys @word=every",
+    "focus: all @word=documentation",
+    "badge: same thread as everyone @word=same"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The docs say an entry-level laptop can scan a million keys in forty milliseconds. Sounds tiny. But while it runs, none of our app servers gets an answer.",
+   "scene": "stall",
+   "do": [
+    "arrow: eng -> redis label=KEYS * @word=laptop",
+    "arrow: app -> redis label=GET, waits @word=million",
+    "badge: 40 ms on a laptop @word=Sounds",
+    "label: app still waiting @word=answer."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Other commands hurt too. The latency page names SORT, LREM and SUNION, commands that work on many elements, like intersecting two big sets.",
+   "scene": "stall",
+   "do": [
+    "clear: stage @word=Other",
+    "badge: SORT, LREM, SUNION @word=SORT,",
+    "badge: big sets: slow @word=intersecting"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Redis keeps a slow log for this. It records commands that run longer than slowlog-log-slower-than, with the command, the client address, and the execution time in microseconds.",
+   "scene": "slow",
+   "do": [
+    "title: The *slow log* @word=slow",
+    "row: ID | unique progressive number @word=records",
+    "row: time | unix timestamp @word=run",
+    "row: duration | execution microseconds @word=slowlog-log-slower-than,",
+    "row: command | the argument array @word=command,",
+    "row: client | IP address and port @word=address,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Note what it measures. The time excludes talking to the client, and covers only the stage where the thread is blocked and cannot serve anyone else.",
+   "scene": "slow",
+   "do": [
+    "highlight: row3 @word=measures.",
+    "badge: execution only, no I/O @word=excludes",
+    "focus: all @word=blocked"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The latency monitor goes further. After CONFIG SET latency-monitor-threshold 100, Redis logs the events it monitors whenever one takes a hundred milliseconds or more.",
+   "scene": "mon",
+   "do": [
+    "badge: off by default @word=further.",
+    "highlight: L2 @word=latency-monitor-threshold",
+    "badge: 100 ms or more @word=hundred"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "LATENCY LATEST shows the newest spikes, and LATENCY DOCTOR writes a human-readable report. Event names include command, fork and expire-cycle.",
+   "scene": "mon",
+   "do": [
+    "highlight: L3 @word=LATEST",
+    "highlight: L4 @word=DOCTOR",
+    "badge: events: command, fork, expire-cycle @word=Event"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "For KEYS, the fix is SCAN, which walks the keyspace in small steps. The latency page recommends it, and between steps other clients get their turn.",
+   "scene": "mon",
+   "do": [
+    "clear: stage @word=fix",
+    "badge: SCAN: small steps @word=SCAN,",
+    "focus: all @word=recommends",
+    "badge: others get turns @word=turn."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Now say the instance takes a snapshot. With RDB, Redis forks, and the child writes the dataset to a temporary file while the parent keeps serving clients.",
+   "scene": "fork",
+   "do": [
+    "packet: redis -> child label=fork @word=forks,",
+    "packet: child -> disk label=dump.rdb @word=writes",
+    "badge: parent keeps serving @word=parent"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That keeps disk work off the main thread, with one catch. The fork call itself runs in the main thread, and the docs warn it can cause latency on its own.",
+   "scene": "fork",
+   "do": [
+    "badge: parent does no disk I/O @word=disk",
+    "focus: redis @word=catch.",
+    "badge: fork runs on the loop @word=fork",
+    "focus: all @word=latency"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Fork must copy the page table, the map from virtual to physical memory.",
+   "scene": "fork",
+   "do": [
+    "clear: stage @word=Fork",
+    "badge: page table copied @word=page",
+    "badge: virtual to physical map @word=map"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "For a 24 gigabyte instance with 4 kilobyte pages, the docs work that out to 48 megabytes to allocate and copy.",
+   "scene": "fork",
+   "do": [
+    "count: 24 -> 48 MB @word=24",
+    "badge: 4 kB pages @word=4",
+    "focus: all @word=copy."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The persistence page warns that with a very big dataset and a weak CPU, fork can pause clients for milliseconds, or even a whole second.",
+   "scene": "fork",
+   "do": [
+    "badge: stops serving clients @word=pause",
+    "badge: up to about a second @word=second.",
+    "focus: all @word=CPU,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The latency page lists measured fork times. A physical server forked 6.9 gigabytes in 62 milliseconds, while an old Xen instance needed 1460 milliseconds for 6.1 gigabytes.",
+   "scene": "forktab",
+   "do": [
+    "badge: docs measurements @word=measured",
+    "row: Linux physical machine | 6.9 GB | 62 ms @word=physical",
+    "row: EC2 old instance types, Xen | 6.1 GB | 1460 ms @word=Xen",
+    "row: EC2 new instance types, Xen | 1 GB | 10 ms @word=gigabytes."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "After the fork, parent and child share memory pages. Copy-on-write means a page is duplicated only when the parent or the child changes it.",
+   "scene": "fork2",
+   "do": [
+    "packet: redis -> child label=shared pages @word=share",
+    "badge: copy only on change @word=duplicated",
+    "focus: all @word=changes"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That is where our traffic comes back. Every write from our app servers touches a page, and a touched page gets copied while the child is still saving.",
+   "scene": "fork2",
+   "do": [
+    "packet: web -> redis label=SET @word=write",
+    "badge: write = page copied @word=copied",
+    "label: redis memory grows @word=saving."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Transparent huge pages make it worse. After a fork, a busy instance can copy almost the whole process memory.",
+   "scene": "fork2",
+   "do": [
+    "clear: stage @word=Transparent",
+    "badge: huge pages @word=huge",
+    "badge: copy nearly all memory @word=almost"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The docs tie that to big latency and big memory use, and say to disable transparent huge pages.",
+   "scene": "fork2",
+   "do": [
+    "badge: big latency @word=latency",
+    "badge: big memory use @word=memory",
+    "focus: all @word=disable"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The append-only file has its own stall. A write or fsync can block, and fdatasync can take from a few milliseconds to a few seconds on some kernels and file systems.",
+   "scene": "fork2",
+   "do": [
+    "clear: stage @word=append-only",
+    "badge: write() can block @word=write",
+    "badge: fsync: ms to seconds @word=milliseconds"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "With appendfsync everysec, Redis runs that fsync in another thread. You can watch the fork too: INFO reports latest_fork_usec, and the latency monitor has a fork event.",
+   "scene": "fork2",
+   "do": [
+    "badge: everysec: fsync in a thread @word=everysec,",
+    "badge: INFO: latest_fork_usec @word=INFO",
+    "focus: all @word=event."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So is Redis really single threaded? The documentation says mostly. Since 2.4 it uses background threads for slow disk work, and requests are still served by one thread.",
+   "scene": "cfg",
+   "do": [
+    "badge: mostly single threaded @word=mostly.",
+    "badge: since 2.4: disk threads @word=2.4",
+    "focus: all @word=one"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Version 4.0 added threaded actions such as deleting objects in the background, and that is the idea behind UNLINK.",
+   "scene": "cfg",
+   "do": [
+    "clear: stage @word=Version",
+    "badge: 4.0: background delete @word=threaded",
+    "badge: UNLINK @word=UNLINK."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Then there is io-threads, off by default. Since Redis 6.0 it can thread socket reads, socket writes and parsing, while the main thread still processes the queries and builds the replies.",
+   "scene": "cfg",
+   "do": [
+    "highlight: L2 @word=io-threads,",
+    "badge: Redis 6.0+: off by default @word=6.0",
+    "badge: main thread runs queries @word=main"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Version matters here. The 8.0 release notes describe a new I/O threading implementation, and say the old io-threads-do-reads setting is no longer effective.",
+   "scene": "cfg",
+   "do": [
+    "badge: Redis 8.0: new implementation @word=8.0",
+    "highlight: L6 @word=io-threads-do-reads",
+    "focus: all @word=effective."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The config file advises it only on boxes with four or more cores, and only for a real performance problem. On four cores, try three I/O threads.",
+   "scene": "cfg",
+   "do": [
+    "badge: 4+ cores, only if needed @word=four",
+    "highlight: L2 @word=performance",
+    "badge: 4 cores: try 3 threads @word=three",
+    "focus: all @word=threads."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "None of that rescues a slow command. An I/O thread can read and write sockets for you, but KEYS still runs where commands run, and the other clients still wait.",
+   "scene": "cfg",
+   "do": [
+    "clear: stage @word=None",
+    "badge: commands still run on the main thread @word=read",
+    "badge: KEYS still blocks @word=KEYS"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Back to ten thousand clients. One non-blocking socket each, one epoll_wait for the ready ones, and tiny commands run one at a time in RAM.",
+   "scene": "recap_title",
+   "do": [
+    "title: Ten Thousand, *One* Thread @word=Back",
+    "badge: sockets + epoll @word=epoll_wait",
+    "badge: tiny commands in RAM @word=RAM."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The same design hides three stalls: a slow command, a fork that copies a page table and then pages, and a disk write that blocks.",
+   "scene": "recap",
+   "do": [
+    "row: Slow command | KEYS, SORT, SUNION @word=stalls:",
+    "row: Fork | page table, copy-on-write @word=fork",
+    "row: Disk | fsync, write @word=disk"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So check the slow log, turn on the latency monitor, and keep your commands small.",
+   "scene": "recap",
+   "do": [
+    "row: Watch | SLOWLOG, LATENCY @word=check",
+    "row: Iterate | SCAN, not KEYS @word=monitor,",
+    "focus: all @word=small."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "One thread is fast because nothing in it waits. The day something does, ten thousand clients wait with it.",
+   "scene": "recap",
+   "do": [
+    "focus: all @word=nothing",
+    "card: ten thousand wait color=amber @word=ten"
+   ],
+   "delivery": "slow"
+  }
+ ]
+}
