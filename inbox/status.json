@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-15T16:24",
+ "updated": "2026-12-15T21:02",
  "open_slots_next_days": {
   "long": [],
   "short": []
@@ -18,11 +18,6 @@
   },
   "2026-12-19-L": {
    "title": "Why Do React Server Components Never Ship to Your Browser?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-20-L": {
-   "title": "How Does Raft Keep Nodes Agreeing When Leaders Die?",
    "writer": "claude",
    "facts_checked": true
   },
@@ -134,11 +129,11 @@
   "Why Does WHERE col != 'foo' Drop NULL Rows in SQL?",
   "How Packets Cross into a Docker Container",
   "Why Docker Leaves a Mystery Shim Process Running",
+  "How Does Raft Keep Nodes Agreeing When Leaders Die?",
   "Why CrashLoopBackOff Doesn't Replace the Pod",
   "How Does Kafka Deliver Disk Logs at Network Speed?",
   "How Does TCP Find Your Bandwidth Limit?",
   "Why Do React Server Components Never Ship to Your Browser?",
-  "How Does Raft Keep Nodes Agreeing When Leaders Die?",
   "How Does Rust Manage Memory Without a Garbage Collector?",
   "Why One Timestamp Kills Your AI Prompt Cache",
   "Why Can't You Jump to Character 100 in UTF-8?",
