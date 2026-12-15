@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-15T16:00",
+ "updated": "2026-12-15T16:11",
  "open_slots_next_days": {
   "long": [],
   "short": []
@@ -39,86 +39,86 @@
   "2026-12-22-L": {
    "title": "Why Can't You Jump to Character 100 in UTF-8?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2026-12-22-S1": {
    "title": "How Does an AI Agent Discover Tools Over MCP?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2026-12-23-L": {
    "title": "Why Don't Postgres Readers and Writers Block Each Other?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2026-12-23-S1": {
    "title": "Why Does JavaScript Claim null Is an Object?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2026-12-24-L": {
    "title": "How Does Virtual Memory Give Each Program Its Own RAM?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2026-12-24-S1": {
    "title": "How Does Vite Start Without Bundling Your App First?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2026-12-25-L": {
    "title": "How Does One Redis Thread Serve So Many Clients?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2026-12-25-S1": {
    "title": "How Can a Bloom Filter Rule Out a Key It Never Stored?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2026-12-26-L": {
    "title": "How Does Git Store Every Version Without Copying It All?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2026-12-26-S1": {
    "title": "Why Does React Lose Your Component State?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2026-12-27-L": {
    "title": "How Does HTTPS Prove You Reached the Real Server?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2026-12-27-S1": {
    "title": "Why Does 0.1 + 0.2 Break in Almost Every Language?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2026-12-28-L": {
    "title": "How Does a Database Index Find One Row Among Millions?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2026-12-28-S1": {
    "title": "Why Can Postgres Block Writes at 2 Billion Transactions?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2026-12-29-S1": {
    "title": "How Does Linux Fork a Huge Process Without Copying RAM?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   }
  },
  "unused_topics": {
-  "long": 0,
-  "short": 0
- },
- "topics_wanted": {
   "long": 15,
   "short": 15
+ },
+ "topics_wanted": {
+  "long": 0,
+  "short": 0
  },
  "all_titles_used_or_planned": [
   "How Does Kubernetes Heal Crashed Pods Without Scripts?",
@@ -185,7 +185,37 @@
   "Why Can Postgres Block Writes at 2 Billion Transactions?",
   "How Does Linux Fork a Huge Process Without Copying RAM?",
   "How Does HTTPS Prove You Reached the Real Server?",
-  "How Does a Database Index Find One Row Among Millions?"
+  "How Does a Database Index Find One Row Among Millions?",
+  "How Does Postgres Survive a Crash in the Middle of a Write?",
+  "How Does Kubernetes Pick Which Node Runs Your Pod?",
+  "How Does React Turn a State Change Into Pixels?",
+  "How Does Go Collect Garbage While Your Program Keeps Running?",
+  "How Does Redis Keep Your Data After a Restart?",
+  "How Do Embeddings Let an AI Search by Meaning?",
+  "How Does WebAssembly Run Untrusted Code Safely?",
+  "How Does Kubernetes Update an App Without Downtime?",
+  "How Does Postgres Choose the Fastest Way to Run a Query?",
+  "How Does nginx Decide Which Server Gets Your Request?",
+  "How Does TypeScript Know a Type Inside an if Block?",
+  "Why Does git rebase Give Your Commits New IDs?",
+  "How Does git bisect Find a Bad Commit So Fast?",
+  "Why Does One Changed Line Rebuild Your Whole Dockerfile?",
+  "How Does an LLM Choose Its Next Word?",
+  "How Does a Kubernetes Service Find Pods That Keep Moving?",
+  "How Does Vite Swap Code Without Reloading the Page?",
+  "How Does Redis Delete Expired Keys Nobody Asks For?",
+  "How Does Linux Decide Which Program Runs Next?",
+  "How Can Two Strangers Agree on a Secret in Public?",
+  "How Does Linux Choose What to Kill When RAM Runs Out?",
+  "How Does Linux Turn a File Path Into the Actual File?",
+  "Why Does TCP Need Three Messages to Say Hello?",
+  "How Does a Database Transaction Undo Half-Finished Work?",
+  "What Happens When a Linux Pipe Fills Up?",
+  "How Does a Python Dictionary Find a Key Instantly?",
+  "Why Did Removing a Few Servers Take Down Amazon S3?",
+  "How Did a 43-Second Network Cut Break GitHub for a Day?",
+  "How Did Deleting Eleven Lines Break Thousands of Projects?",
+  "How Could One Logged Text String Run Code on a Server?"
  ],
  "recent_videos": [
   {
@@ -259,7 +289,7 @@
   },
   {
    "title": "How Does Git Store Every Version Without Copying It All?",
-   "first_line": "One line changes in a 2,222-byte file, and Git saves a whole new file of 2,183 bytes.",
+   "first_line": "One line changes in a 2,222-byte file, and Git stores a complete new copy of all 2,183 bytes.",
    "music_mood": "focus",
    "scene_kinds": [
     "table",
@@ -294,7 +324,7 @@
   },
   {
    "title": "How Does HTTPS Prove You Reached the Real Server?",
-   "first_line": "A server says it is example.com. Why would your browser believe it before sending a single byte?",
+   "first_line": "A server says it is example.com. Why would your browser believe it before sending your request?",
    "music_mood": "focus",
    "scene_kinds": [
     "network",
@@ -349,7 +379,7 @@
   },
   {
    "title": "Why Can Postgres Block Writes at 2 Billion Transactions?",
-   "first_line": "Postgres can refuse your INSERT, just to protect rows you wrote months ago.",
+   "first_line": "Postgres can refuse your INSERT, just to protect rows you wrote long ago.",
    "music_mood": "focus",
    "scene_kinds": [
     "network",

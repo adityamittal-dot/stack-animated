@@ -1,1 +1,0 @@
-{"pass": true, "changed": ["3: 'all do this' beside Python/Perl/C/Java implied identical output; now notes some languages round when printing (Python tutorial)", "10: typed math.isclose without import would raise NameError; import added", "py/nd scenes: invented prompts 'python3 >'/'node >' replaced by '>>> '/'> '", "1, 12: trimmed to stay at 165 words"], "unresolved": []}

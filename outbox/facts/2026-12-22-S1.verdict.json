@@ -1,1 +1,0 @@
-{"pass": true, "changed": ["L13: 'Whatever the server does' -> 'Whatever tools a server offers' (only servers with the tools capability answer tools/list)", "claims: added request-shape and tool-execution-error quotes"], "unresolved": []}

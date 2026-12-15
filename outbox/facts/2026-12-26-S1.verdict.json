@@ -1,1 +1,0 @@
-{"pass": true, "changed": ["1: 'Nothing deleted your text' contradicted the reset; reworded", "7: reset explained as a different element type at the same position, per the docs", "nest scene: controlled input had no onChange (read-only); onChange added", "11: badge key = Ana -> key = userId"], "unresolved": []}
