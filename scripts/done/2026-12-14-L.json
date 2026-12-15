@@ -1274,6 +1274,6 @@
     "publish_at": "2026-12-15T14:30:00Z",
     "url": "https://youtu.be/kmN7Uhb60E4",
     "comment": "When edge DNS servers lose contact with core data centers, should they withdraw their BGP prefixes—or stay reachable in a degraded state?",
-    "comment_posted": false
+    "comment_posted": true
   }
 }
