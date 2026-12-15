@@ -177,79 +177,79 @@
  ],
  "claims": [
   {
-   "line": 1,
+   "line": 0,
    "claim": "With prompt caching, a request whose cached block changes cannot reuse the cache (the hash never matches); a timestamp is the docs' own example.",
    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
    "quote": "Confirm your breakpoint is on a block that stays identical across requests. Cache writes occur only at the breakpoint, and if that block changes (timestamps, per-request context, the incoming message), the prefix hash never matches."
   },
   {
-   "line": 2,
+   "line": 1,
    "claim": "The cache is held as KV (key-value) cache representations.",
    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
    "quote": "KV (key-value) cache representations and cryptographic hashes of cached content are held in memory only and are not stored at rest."
   },
   {
-   "line": 2,
+   "line": 1,
    "claim": "Cache reads cost 0.1x the base input price (ninety percent less).",
    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
    "quote": "Cache read tokens are 0.1 times the base input tokens price (see the table footnote for per-model exceptions)."
   },
   {
-   "line": 2,
+   "line": 1,
    "claim": "Some models price cache hits even lower (0.05x).",
    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
    "quote": "Cache hits and refreshes on Claude Opus 5.5 and Claude Sonnet 5.5 are priced at 0.05x the base input price."
   },
   {
-   "line": 3,
+   "line": 2,
    "claim": "Cache prefixes are built in a hierarchy starting from tools.",
    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
    "quote": "Cache prefixes are created in the following order: tools, system, then messages. This order forms a hierarchy where each level builds upon the previous ones."
   },
   {
-   "line": 4,
+   "line": 3,
    "claim": "Prompt caching covers the full prefix in exact order: tools, system, and messages.",
    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
    "quote": "Prompt caching covers the full prefix: tools, system, and messages (in that order), up to and including the block designated with cache_control."
   },
   {
-   "line": 5,
+   "line": 4,
    "claim": "Marking a block with cache_control writes a hash of the prefix ending at that block.",
    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
    "quote": "Marking a block with cache_control writes exactly one cache entry: a hash of the prefix ending at that block."
   },
   {
-   "line": 5,
+   "line": 4,
    "claim": "A cache hit needs the prompt identical up to the breakpoint.",
    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
    "quote": "Cache hits require 100 percent identical prompt segments, including all text and images up to and including the block marked with cache control."
   },
   {
-   "line": 6,
+   "line": 5,
    "claim": "Changes at any level in the tools -> system -> messages hierarchy invalidate that level and all subsequent levels.",
    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
    "quote": "Changes at each level invalidate that level and all subsequent levels."
   },
   {
-   "line": 7,
+   "line": 6,
    "claim": "A timestamp that changes per request makes the prefix hash differ.",
    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
    "quote": "Request 2: The timestamp differs, so the prefix hash at block 6 differs."
   },
   {
-   "line": 8,
+   "line": 7,
    "claim": "5-minute cache writes cost 1.25x the base input token price.",
    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
    "quote": "Cache write tokens with a 5-minute TTL are 1.25 times the base input tokens price."
   },
   {
-   "line": 9,
+   "line": 8,
    "claim": "Dynamic content such as timestamps should go at the end or into later messages.",
    "source": "https://developers.openai.com/api/docs/guides/prompt-caching",
    "quote": "If developer instructions or shared material contain timestamps, user-specific content, or other dynamic content, place those at the end rather than the beginning, or move them into later conversation messages."
   },
   {
-   "line": 9,
+   "line": 8,
    "claim": "Stable instructions should come first.",
    "source": "https://developers.openai.com/api/docs/guides/prompt-caching",
    "quote": "Put stable developer instructions and shared reference material first."
