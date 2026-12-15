@@ -1,0 +1,1 @@
+{"pass": true, "changed": ["2: SST files get a Bloom filter only when a filter policy is set; narration and badge now say so", "3, 4, 7: illustrative keys and slot numbers now labelled 'example:' on screen", "2, 4: claim quotes updated to the wiki's exact text"], "unresolved": []}

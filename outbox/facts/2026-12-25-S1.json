@@ -1,0 +1,280 @@
+{
+ "id": "2026-12-25-S1",
+ "format": "short",
+ "title": "How Can a Bloom Filter Rule Out a Key It Never Stored?",
+ "topic": "How a RocksDB Bloom filter proves a key is absent with a small bit array: one zero bit means definitely not there, all ones mean maybe",
+ "playlist": "Databases",
+ "music_mood": "drive",
+ "hook_text": "It proves a key is missing without storing it.",
+ "description": "How storage engines skip needless disk reads: a Bloom filter hashes each key onto a shared bit array. Any zero bit at a key's positions proves the key is absent, while overlapping ones can only say maybe, which is where false positives come from. Running example: the RocksDB SST Bloom filter, about 10 bits per key for roughly a 1% false positive rate.",
+ "tags": [
+  "bloom filter",
+  "rocksdb",
+  "lsm tree",
+  "database internals",
+  "hash functions",
+  "false positive",
+  "storage engine",
+  "data structures",
+  "system design",
+  "computer science"
+ ],
+ "hashtags": [
+  "#databases",
+  "#programming",
+  "#datastructures"
+ ],
+ "comment": "Where have you seen a probabilistic answer that was good enough: a Bloom filter, a cache, a hash check?",
+ "related_long": null,
+ "sources": [
+  "https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter",
+  "https://cassandra.apache.org/doc/latest/cassandra/managing/operating/bloom_filters.html",
+  "https://en.wikipedia.org/wiki/Bloom_filter",
+  "https://doi.org/10.1145/362686.362692"
+ ],
+ "claims": [
+  {
+   "line": 0,
+   "claim": "A Bloom filter is a bit array that answers whether a key may exist or definitely does not exist.",
+   "source": "https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter",
+   "quote": "this bit array may be used to determine if the key may exist or definitely does not exist in the key set."
+  },
+  {
+   "line": 1,
+   "claim": "Bloom filters let Cassandra avoid checking every SSTable file for a requested partition; a miss otherwise means a scan for nothing.",
+   "source": "https://cassandra.apache.org/doc/latest/cassandra/managing/operating/bloom_filters.html",
+   "quote": "To avoid checking every SSTable data file for the partition being requested,"
+  },
+  {
+   "line": 1,
+   "claim": "A negative filter answer saves the search of the data block.",
+   "source": "https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter",
+   "quote": "negative responses (i.e., key does not exist) of the filter saves the search from the data block"
+  },
+  {
+   "line": 2,
+   "claim": "When a filter policy is set, every new SST file contains a Bloom filter.",
+   "source": "https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter",
+   "quote": "when the filter policy is set, every newly created SST file will contain a Bloom filter"
+  },
+  {
+   "line": 3,
+   "claim": "Writing a key applies several hash functions, each setting one bit to 1.",
+   "source": "https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter",
+   "quote": "Multiple hash functions are applied to the given key, each specifying a bit in the array that will be set to 1."
+  },
+  {
+   "line": 4,
+   "claim": "At read time the same hash functions are applied to the search key and the bits are probed.",
+   "source": "https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter",
+   "quote": "At read time also the same hash functions are applied on the search key, the bits are checked, i.e., probe"
+  },
+  {
+   "line": 5,
+   "claim": "If at least one probe returns 0, the key definitely does not exist.",
+   "source": "https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter",
+   "quote": "the key definitely does not exist if at least one of the probes return 0"
+  },
+  {
+   "line": 6,
+   "claim": "A negative response from the filter spares the data block search.",
+   "source": "https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter",
+   "quote": "negative responses (i.e., key does not exist) of the filter saves the search from the data block"
+  },
+  {
+   "line": 7,
+   "claim": "All-ones probes cannot confirm the key: the filter only says the key may exist (bits can be set by other keys; shown as an illustration).",
+   "source": "https://cassandra.apache.org/doc/latest/cassandra/managing/operating/bloom_filters.html",
+   "quote": "While bloom filters can not guarantee that the data exists in a given SSTable,"
+  },
+  {
+   "line": 8,
+   "claim": "When the filter suggests the key might exist, RocksDB searches the actual data block.",
+   "source": "https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter",
+   "quote": "If the filter suggests that the key might exist, then it searches the actual data block for the key."
+  },
+  {
+   "line": 9,
+   "claim": "Cassandra scans an SSTable for a row that is not there when the filter is wrong (false positive).",
+   "source": "https://cassandra.apache.org/doc/latest/cassandra/managing/operating/bloom_filters.html",
+   "quote": "where Cassandra may scan an SSTable for a row, only to find that it does not exist on the disk."
+  },
+  {
+   "line": 9,
+   "claim": "False positive matches are possible, but false negatives are not.",
+   "source": "https://en.wikipedia.org/wiki/Bloom_filter",
+   "quote": "False positive matches are possible, but false negatives are not."
+  },
+  {
+   "line": 10,
+   "claim": "About 10 bits of space per key is the generated filter size, and 9.9 bits per key is a 1% false positive rate.",
+   "source": "https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter",
+   "quote": "9.9 bits per key (1% false positive rate) is 99% as effective as 100 bits per key"
+  },
+  {
+   "line": 10,
+   "claim": "RocksDB generates filters using about 10 bits of space per key.",
+   "source": "https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter",
+   "quote": "This generates filters using about 10 bits of space per key"
+  },
+  {
+   "line": 11,
+   "claim": "Possible answers are only 'may exist' or 'definitely does not exist'.",
+   "source": "https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter",
+   "quote": "this bit array may be used to determine if the key may exist or definitely does not exist in the key set."
+  }
+ ],
+ "scenes": {
+  "lookup": {
+   "kind": "network",
+   "nodes": [
+    "query",
+    "filter",
+    "disk"
+   ],
+   "labels": {
+    "query": "Get(key)",
+    "filter": "Bloom filter",
+    "disk": "SST data block"
+   }
+  },
+  "bits": {
+   "kind": "code",
+   "lang": "text",
+   "source": "slot: 0 1 2 3 4 5 6 7 8 9\nbits: 0 1 0 0 1 0 1 0 0 1"
+  }
+ },
+ "lines": [
+  {
+   "text": "RocksDB can tell you a key is missing without ever storing that key.",
+   "scene": "lookup",
+   "do": [
+    "title: Missing *Key* @word=RocksDB",
+    "focus: filter @word=tell",
+    "badge: key never stored @word=storing"
+   ],
+   "delivery": "punch",
+   "sfx": "pop"
+  },
+  {
+   "text": "Checking every file on disk for a key that isn't there is wasted work.",
+   "scene": "lookup",
+   "do": [
+    "packet: query -> disk label=Get @word=Checking",
+    "focus: disk @word=disk",
+    "strike: disk @word=wasted",
+    "label: empty read @word=work."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So, once you set a filter policy, each new file gets a bit array of zeros and ones.",
+   "scene": "bits",
+   "do": [
+    "title: Bit *Array* @word=filter",
+    "badge: filter policy set @word=policy,",
+    "highlight: L2 @word=array",
+    "label: one array per SST file @word=file"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "Write a key, and several hash functions each pick a bit to set to one.",
+   "scene": "bits",
+   "do": [
+    "label: example: user:7 sets slots 1, 4, 9 @word=pick",
+    "badge: hash functions @word=hash",
+    "highlight: L2 @word=one."
+   ],
+   "delivery": "normal",
+   "sfx": "pop"
+  },
+  {
+   "text": "Look up a key, and the same hash functions pick the same bits.",
+   "scene": "bits",
+   "do": [
+    "badge: same bits @word=same",
+    "label: example: user:9 probes slots 1, 5, 9 @word=pick"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "If even one of those bits is zero, the key is definitely not there.",
+   "scene": "bits",
+   "do": [
+    "highlight: L2 @word=If",
+    "badge: slot 5 is zero @word=zero,",
+    "mark: zero @word=zero,",
+    "label: definitely absent @word=definitely"
+   ],
+   "delivery": "punch",
+   "sfx": "ding"
+  },
+  {
+   "text": "That answer is final, so RocksDB skips the data block.",
+   "scene": "lookup",
+   "do": [
+    "badge: final answer @word=That",
+    "packet: filter -> query label=absent @word=final,",
+    "strike: disk @word=skips",
+    "focus: filter @word=data"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "But all ones proves nothing, because other keys set those bits.",
+   "scene": "bits",
+   "do": [
+    "badge: all ones @word=ones",
+    "label: example: bits set by other keys @word=other"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Then the filter only says maybe, and RocksDB searches the block anyway.",
+   "scene": "lookup",
+   "do": [
+    "packet: filter -> disk label=maybe @word=maybe,",
+    "focus: disk @word=searches",
+    "badge: maybe @word=filter"
+   ],
+   "delivery": "normal",
+   "sfx": "tick"
+  },
+  {
+   "text": "A wrong maybe is a false positive, but a stored key is never missed.",
+   "scene": "lookup",
+   "do": [
+    "badge: false positive @word=false",
+    "label: no false negatives @word=never",
+    "focus: all @word=stored",
+    "mark: false positive @word=missed."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Spend about ten bits per key, and false positives fall to about one percent.",
+   "scene": "lookup",
+   "do": [
+    "badge: filter size @word=Spend",
+    "count: 0 -> 10 bits per key @word=ten",
+    "label: filter size vs error rate @word=fall",
+    "row: 10 bits per key -> ~1% false positives @word=percent."
+   ],
+   "delivery": "normal",
+   "sfx": "ding"
+  },
+  {
+   "text": "One zero proves absence. A row of ones proves nothing.",
+   "scene": "bits",
+   "do": [
+    "highlight: L1 @word=One",
+    "title: Zero *Proves* @word=One",
+    "highlight: L2 @word=row",
+    "card: One zero = absent sub=all ones = maybe color=cyan @word=nothing."
+   ],
+   "delivery": "punch"
+  }
+ ]
+}
