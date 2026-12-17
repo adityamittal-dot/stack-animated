@@ -479,8 +479,10 @@
    "text": "That sounds backwards for a system that keeps everything on disk.",
    "scene": "hook",
    "do": [
-    "focus: orders @word=That",
-    "label: everything on disk @word=disk"
+    "focus: all @word=That",
+    "label: backwards for a disk system? @word=backwards",
+    "focus: orders @word=keeps",
+    "label: everything on disk @word=everything"
    ],
    "delivery": "normal"
   },
@@ -513,7 +515,7 @@
    "do": [
     "focus: orders @word=Kafka",
     "label: five design choices @word=neither",
-    "row: log -> offsets -> retention -> cache -> sendfile @word=reasons",
+    "row: log -> offsets -> retention -> pagecache -> sendfile @word=reasons",
     "mark: design choices @word=choices",
     "focus: all @word=topic"
    ],
@@ -612,8 +614,8 @@
    "text": "The topic itself is divided into a set of such totally ordered partitions, and the log on the broker is just a directory of files.",
    "scene": "log",
    "do": [
-    "label: partition 0 is one of several @word=The",
-    "focus: all @word=totally",
+    "focus: all @word=The",
+    "label: partition 0 is one of several @word=divided",
     "badge: directory of files @word=broker",
     "label: a directory of files @word=directory"
    ],
@@ -693,9 +695,9 @@
    "scene": "pos",
    "do": [
     "highlight: row1 @word=Billing",
-    "label: billing read 0..2 -> next offset 3 @word=2",
+    "label: billing read 0..2 -> next offset 3 @word=Billing",
     "highlight: row2 @word=analytics",
-    "label: analytics read 0..4 -> next offset 5 @word=4",
+    "label: analytics read 0..4 -> next offset 5 @word=analytics",
     "label: same log, two independent offsets @word=keeps",
     "focus: all @word=same"
    ],
@@ -722,8 +724,8 @@
    "do": [
     "focus: broker @word=Kafka",
     "label: producers push to broker @word=producers",
+    "focus: billing @word=consumers",
     "label: consumers pull at their own pace @word=consumers",
-    "focus: billing @word=pull",
     "focus: all @word=pace"
    ],
    "delivery": "normal"
@@ -845,7 +847,7 @@
    "text": "A modern operating system will happily divert all free memory to disk caching, and all disk reads and writes go through that unified cache.",
    "scene": "cache",
    "do": [
-    "focus: pagecache @word=A",
+    "label: free memory used for disk cache @word=free",
     "packet: pagecache -> disk label=flush later @word=memory",
     "highlight: disk @word=reads",
     "focus: pagecache disk @word=cache"
@@ -872,7 +874,8 @@
     "focus: pagecache @word=Kafka",
     "label: OS pagecache only @word=Kafka",
     "label: no second cache @word=process",
-    "label: avoids storing everything twice @word=twice"
+    "label: avoids storing everything twice @word=duplicated",
+    "focus: all @word=twice"
    ],
    "delivery": "normal"
   },
@@ -1074,6 +1077,7 @@
     "highlight: L2 @word=TLS",
     "label: TLS/SSL runs in user space @word=user",
     "highlight: L4 @word=SSL_sendfile",
+    "label: SSL_sendfile not supported @word=SSL_sendfile",
     "mark: L4:sendfile @word=currently"
    ],
    "delivery": "punch"
@@ -1128,6 +1132,7 @@
    "scene": "recap",
    "do": [
     "label: disks are slow @word=Disks",
+    "label: designed disk structure @word=properly",
     "row: log -> offsets -> retention -> pagecache -> sendfile @word=designed",
     "label: as fast as the network @word=fast"
    ],
