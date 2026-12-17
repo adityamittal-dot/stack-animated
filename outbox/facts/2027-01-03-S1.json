@@ -1,0 +1,310 @@
+{
+  "id": "2027-01-03-S1",
+  "format": "short",
+  "title": "Why Does One Changed Line Rebuild Your Whole Dockerfile?",
+  "topic": "Docker layer cache invalidation: a changed layer invalidates every later layer; order COPY of dependency files first",
+  "playlist": "Developer Tools",
+  "music_mood": "drive",
+  "hook_text": "One line changed. Why rebuild everything?",
+  "description": "Why changing one line of code makes Docker rerun npm install: each instruction is a layer, a changed layer invalidates every layer after it, and copying package.json before the rest of your source keeps the install layer cached.",
+  "tags": [
+    "docker layer cache",
+    "dockerfile cache invalidation",
+    "docker build slow",
+    "dockerfile best practices",
+    "docker layers",
+    "npm install docker",
+    "docker build cache",
+    "devops",
+    "docker tutorial",
+    "docker explained"
+  ],
+  "hashtags": [
+    "#docker",
+    "#devops",
+    "#programming"
+  ],
+  "comment": "Which layer in your Dockerfile changes most often?",
+  "related_long": null,
+  "sources": [
+    "https://docs.docker.com/build/cache/invalidation/",
+    "https://docs.docker.com/build/cache/",
+    "https://docs.docker.com/build/cache/optimize/"
+  ],
+  "scenes": {
+    "term": {
+      "kind": "terminal",
+      "prompt": "$ "
+    },
+    "bad": {
+      "kind": "code",
+      "lang": "dockerfile",
+      "title": "Dockerfile",
+      "source": "FROM node\nWORKDIR /app\nCOPY . .\nRUN npm install"
+    },
+    "good": {
+      "kind": "code",
+      "lang": "dockerfile",
+      "title": "Dockerfile",
+      "source": "FROM node\nWORKDIR /app\nCOPY package.json .\nRUN npm install\nCOPY . ."
+    },
+    "stack": {
+      "kind": "steps",
+      "title": "Order"
+    }
+  },
+  "lines": [
+    {
+      "text": "You changed one line of code, and Docker reinstalled every dependency.",
+      "scene": "term",
+      "do": [
+        "type: docker build . @word=changed",
+        "press: enter @word=Docker",
+        "badge: npm install again @word=reinstalled"
+      ],
+      "delivery": "punch"
+    },
+    {
+      "text": "Same Dockerfile, same packages, install ran again.",
+      "scene": "term",
+      "do": [
+        "label: nothing reused @word=again.",
+        "focus: all @word=Same"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Each Dockerfile instruction is one layer of your image, stacked in order.",
+      "scene": "bad",
+      "do": [
+        "highlight: L1 @word=instruction",
+        "highlight: L3 @word=layer",
+        "highlight: L4 @word=stacked"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Docker caches each layer and reuses it while its instruction and files stay the same.",
+      "scene": "bad",
+      "do": [
+        "badge: cached @word=caches",
+        "focus: all @word=reuses",
+        "label: reused if unchanged @word=same."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Change one layer, and every layer after it reruns too.",
+      "scene": "bad",
+      "do": [
+        "mark: L3:COPY @word=Change",
+        "badge: layer changed @word=layer,",
+        "label: everything below reruns @word=after"
+      ],
+      "delivery": "punch"
+    },
+    {
+      "text": "Look at this common Dockerfile: copy everything, then run npm install.",
+      "scene": "bad",
+      "do": [
+        "focus: code @word=Look",
+        "badge: common pattern @word=common",
+        "mark: L3:COPY @word=copy",
+        "mark: L4:npm @word=npm"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Edit one source file and the copy layer changes.",
+      "scene": "bad",
+      "do": [
+        "badge: src edited @word=Edit",
+        "highlight: L3 @word=copy",
+        "label: COPY layer changed @word=changes."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "That invalidates the cache, so npm install runs again, though package.json never changed.",
+      "scene": "bad",
+      "do": [
+        "badge: cache invalidated @word=invalidates",
+        "mark: L4:npm @word=runs",
+        "label: package.json unchanged @word=never"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "The fix is order. Copy only package.json first, then run npm install.",
+      "scene": "good",
+      "do": [
+        "code: dockerfile @word=fix",
+        "mark: L3:COPY @word=package.json",
+        "mark: L4:npm @word=npm"
+      ],
+      "delivery": "punch"
+    },
+    {
+      "text": "Now source edits no longer touch the install layer.",
+      "scene": "good",
+      "do": [
+        "focus: code @word=Now",
+        "badge: install cached @word=install",
+        "label: source edits skip npm install @word=touch"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Copy the rest of your source afterward, so edits rebuild only the last layers.",
+      "scene": "good",
+      "do": [
+        "mark: L5:COPY @word=rest",
+        "badge: only last layers @word=rebuild",
+        "label: edits stay cheap @word=layers.",
+        "focus: code @word=Copy",
+        "badge: source copied last @word=afterward,"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Put what changes least at the top, and what changes often at the bottom.",
+      "scene": "stack",
+      "do": [
+        "title: Stable *Top*, Volatile *Bottom* @word=Put",
+        "row: package.json -> npm install -> source @word=least",
+        "badge: changes least: top @word=top,",
+        "badge: changes often: bottom @word=bottom."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "A changed file reruns its layer and every layer beneath.",
+      "scene": "stack",
+      "do": [
+        "badge: below = rebuilt @word=beneath.",
+        "focus: all @word=changed",
+        "label: order is the fix @word=reruns"
+      ],
+      "delivery": "reveal"
+    },
+    {
+      "text": "So the next time one line of code changes, ask what sits below it.",
+      "scene": "term",
+      "do": [
+        "title: One *Line* Changed @word=line",
+        "card: What sits below? color=cyan @word=below"
+      ],
+      "delivery": "punch"
+    }
+  ],
+  "claims": [
+    {
+      "line": 0,
+      "claim": "Changing any file in the common COPY . . layout reinstalls all dependencies.",
+      "source": "https://docs.docker.com/build/cache/optimize/",
+      "quote": "Updating any file causes a reinstall of all dependencies every time you build the Docker image"
+    },
+    {
+      "line": 1,
+      "claim": "Dependencies reinstall even though they did not change.",
+      "source": "https://docs.docker.com/build/cache/optimize/",
+      "quote": "even if the dependencies didn't change since last time."
+    },
+    {
+      "line": 2,
+      "claim": "Each Dockerfile instruction translates to a layer in the image.",
+      "source": "https://docs.docker.com/build/cache/",
+      "quote": "Each instruction in this Dockerfile translates to a layer in your final image."
+    },
+    {
+      "line": 3,
+      "claim": "The cache is used only if a cached layer matches the instruction exactly.",
+      "source": "https://docs.docker.com/build/cache/invalidation/",
+      "quote": "If no cached layer matches the instruction exactly, the cache is invalidated."
+    },
+    {
+      "line": 3,
+      "claim": "For COPY, the cache is invalidated if the files' metadata changed.",
+      "source": "https://docs.docker.com/build/cache/invalidation/",
+      "quote": "During cache lookup, cache is invalidated if the file metadata has changed for any of the files involved."
+    },
+    {
+      "line": 4,
+      "claim": "When a layer changes, all downstream layers are rebuilt.",
+      "source": "https://docs.docker.com/build/cache/",
+      "quote": "Once a layer changes, then all downstream layers need to be rebuilt as well."
+    },
+    {
+      "line": 5,
+      "claim": "The common inefficient Dockerfile copies all files and then runs npm install.",
+      "source": "https://docs.docker.com/build/cache/optimize/",
+      "quote": "This Dockerfile is rather inefficient."
+    },
+    {
+      "line": 6,
+      "claim": "Updating any file changes the COPY . . layer.",
+      "source": "https://docs.docker.com/build/cache/optimize/",
+      "quote": "Updating any file causes a reinstall of all dependencies every time you build the Docker image"
+    },
+    {
+      "line": 6,
+      "claim": "The COPY layer gets invalidated.",
+      "source": "https://docs.docker.com/build/cache/",
+      "quote": "When the layer with the `COPY` command gets invalidated, all layers that follow will need to run again, too:"
+    },
+    {
+      "line": 7,
+      "claim": "After invalidation, later instructions do not use the cache.",
+      "source": "https://docs.docker.com/build/cache/invalidation/",
+      "quote": "Once the cache is invalidated, all subsequent Dockerfile commands generate new images and the cache isn't used."
+    },
+    {
+      "line": 7,
+      "claim": "Dependencies reinstall even if they did not change.",
+      "source": "https://docs.docker.com/build/cache/optimize/",
+      "quote": "even if the dependencies didn't change since last time."
+    },
+    {
+      "line": 8,
+      "claim": "Fix: split COPY, copy package management files first, then install.",
+      "source": "https://docs.docker.com/build/cache/optimize/",
+      "quote": "Instead, the `COPY` command can be split in two."
+    },
+    {
+      "line": 8,
+      "claim": "Copy package.json first.",
+      "source": "https://docs.docker.com/build/cache/optimize/",
+      "quote": "First, copy over the package management files (in this case, `package.json` and `yarn.lock`)."
+    },
+    {
+      "line": 9,
+      "claim": "With dependencies installed in earlier layers, a project file change does not rebuild them.",
+      "source": "https://docs.docker.com/build/cache/optimize/",
+      "quote": "there is no need to rebuild those layers when a project file has changed."
+    },
+    {
+      "line": 10,
+      "claim": "Copy the frequently changing source code last.",
+      "source": "https://docs.docker.com/build/cache/optimize/",
+      "quote": "Finally, copy over the project source code, which is subject to frequent change."
+    },
+    {
+      "line": 11,
+      "claim": "Steps that change often go near the end.",
+      "source": "https://docs.docker.com/build/cache/optimize/",
+      "quote": "Steps that change often should appear near the end of the Dockerfile,"
+    },
+    {
+      "line": 12,
+      "claim": "A changed layer is rebuilt along with all layers after it.",
+      "source": "https://docs.docker.com/build/cache/",
+      "quote": "Whenever a layer changes, that layer will need to be re-built."
+    },
+    {
+      "line": 12,
+      "claim": "Layers after it are affected too.",
+      "source": "https://docs.docker.com/build/cache/",
+      "quote": "If a layer changes, all other layers that come after it are also affected."
+    }
+  ]
+}
