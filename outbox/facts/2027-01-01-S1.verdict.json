@@ -1,0 +1,11 @@
+{
+ "pass": true,
+ "changed": [
+  "0: 'changes nothing in your code' corrected; new IDs limited to replayed commits",
+  "11: re-sourced and reworded (no longer cites --force-rebase)",
+  "9: 'pulled' -> 'built on', 'can cause'",
+  "1: SHA-1 label removed",
+  "quotes made exact"
+ ],
+ "unresolved": []
+}
