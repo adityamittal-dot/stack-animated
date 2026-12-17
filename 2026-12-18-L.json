@@ -375,6 +375,7 @@
    "do": [
     "packet: server -> router label=too much @word=Send",
     "focus: router @word=router",
+    "label: Queue overflows, packets dropped @word=fills",
     "badge: queue full, packets dropped @word=discarding"
    ],
    "delivery": "normal",
@@ -385,6 +386,8 @@
    "scene": "hook_net",
    "do": [
     "focus: client server @word=waste",
+    "badge: send too little = unused link @word=Send",
+    "badge: wasted capacity @word=waste",
     "label: Wasted capacity @word=perfectly"
    ],
    "delivery": "normal"
@@ -395,7 +398,8 @@
    "do": [
     "focus: client @word=Nobody",
     "badge: no number to read @word=number",
-    "label: Try, watch, adjust @word=try"
+    "label: Try, watch, adjust @word=try",
+    "badge: probe and observe @word=watch"
    ],
    "delivery": "normal"
   },
@@ -406,6 +410,7 @@
     "focus: server client @word=answer",
     "badge: speed up -> break -> back off @word=blunt",
     "packet: router -> client label=faster @word=speeds",
+    "label: Speed up until packet loss @word=speeds",
     "label: Backs off after loss @word=backs",
     "focus: all @word=again"
    ],
@@ -417,6 +422,7 @@
    "scene": "hook_net",
    "do": [
     "focus: all @word=Our",
+    "badge: running example @word=example",
     "label: Example download path @word=download",
     "focus: server client @word=path",
     "packet: server -> router label=example @word=follow",
@@ -471,10 +477,10 @@
    "scene": "limits",
    "do": [
     "label: Pipe size = cwnd @word=cwnd",
-    "badge: keep the pipe full @word=full",
+    "badge: keep the pipe full @word=pipe",
     "step: Returning ACKs unlock the next send @word=Acknowledgments",
-    "highlight: step4 @word=Acknowledgments",
-    "badge: ACKs unlock new data @word=next"
+    "badge: ACKs unlock new data @word=Acknowledgments",
+    "highlight: step4 @word=Acknowledgments"
    ],
    "delivery": "normal"
   },
@@ -663,7 +669,7 @@
    "do": [
     "label: router Queue fills up @word=queue",
     "packet: server -> router label=burst @word=absorbs",
-    "badge: finite queue @word=maximum",
+    "badge: finite queue @word=absorbs",
     "label: router Queue has a max length @word=maximum"
    ],
    "delivery": "normal"
@@ -696,7 +702,8 @@
    "text": "The router sends no message saying slow down. For this style of TCP, the missing packet is the signal.",
    "scene": "queue_net",
    "do": [
-    "label: router No explicit message @word=message",
+    "label: No explicit message from router @word=message",
+    "badge: no slow-down message @word=slow",
     "focus: server @word=TCP",
     "badge: loss = signal @word=missing"
    ],
@@ -755,6 +762,7 @@
    "do": [
     "step: ssthresh = max(FlightSize/2, 2 segments) @word=Next",
     "highlight: step4 @word=ssthresh",
+    "badge: ssthresh = half FlightSize @word=half",
     "count: 48 -> 24 segments @word=forty-eight"
    ],
    "delivery": "normal",
@@ -766,8 +774,9 @@
    "do": [
     "step: cwnd falls to ssthresh @word=cwnd",
     "highlight: step5 @word=threshold",
-    "badge: cwnd 48 -> 24 @word=half",
-    "mark: ssthresh @word=half"
+    "mark: ssthresh @word=threshold",
+    "badge: cwnd 48 -> 24 @word=window",
+    "label: Window cut in half @word=half"
    ],
    "delivery": "punch",
    "sfx": "pop@0.8"
@@ -820,6 +829,7 @@
    "scene": "rules_code",
    "do": [
     "highlight: L4-L5 @word=congestion",
+    "label: +1 segment per round trip @word=grows",
     "mark: L5:RTT @word=round"
    ],
    "delivery": "normal",
@@ -830,7 +840,8 @@
    "scene": "rules_code",
    "do": [
     "highlight: L7 @word=loss",
-    "mark: L7:max @word=half"
+    "mark: L7:max @word=half",
+    "label: Never below 2 segments @word=never"
    ],
    "delivery": "normal",
    "sfx": "pop@0.6"
@@ -882,8 +893,10 @@
    "text": "Round after round, you creep toward forty again, until the queue overflows once more.",
    "scene": "saw_table",
    "do": [
+    "label: Creep toward ~40 -> queue overflows @word=creep",
     "row: loss near 40 | 20 | ssthresh = 20 @word=overflows",
-    "highlight: row5 @word=overflows"
+    "highlight: row5 @word=overflows",
+    "badge: queue overflows near 40 @word=once"
    ],
    "delivery": "punch",
    "sfx": "pop@1.5"
@@ -931,8 +944,8 @@
    "text": "Notice what that means. The sender finds the limit by crossing it, over and over.",
    "scene": "saw_table",
    "do": [
-    "mark: loss near 40 @word=crossing",
-    "label: Sender finds limit by crossing it @word=limit"
+    "label: Sender finds limit by crossing it @word=sender",
+    "mark: loss near 40 @word=crossing"
    ],
    "delivery": "normal"
   },
@@ -1011,6 +1024,7 @@
    "do": [
     "highlight: L4 @word=RFC",
     "badge: most widely deployed @word=widely",
+    "row: RFC 9438 -> widely deployed standard @word=deployed",
     "label: out # RFC 9438: default in Linux, Windows, Apple @word=standard",
     "highlight: L5 @word=standard"
    ],
@@ -1022,6 +1036,7 @@
    "scene": "term_linux",
    "do": [
     "badge: cubic growth, not linear @word=line",
+    "row: straight line -> cubic(time since loss) @word=cubic",
     "label: out # growth = cubic(time since last loss) @word=cubic",
     "highlight: L6 @word=time"
    ],
@@ -1065,7 +1080,8 @@
    "text": "So your download never learns the link speed. It keeps testing it.",
    "scene": "recap",
    "do": [
-    "title: Speed up. Overflow. *Back off.* @word=never"
+    "title: Speed up. Overflow. *Back off.* @word=never",
+    "label: Keeps testing the link speed @word=testing"
    ],
    "delivery": "normal"
   },
@@ -1084,7 +1100,8 @@
    "scene": "recap",
    "do": [
     "mark: Loop @word=loop",
-    "row: 3 segments -> Probe -> Drop -> Halve @word=three",
+    "badge: probe -> drop -> halve @word=loop",
+    "row: 3 segments -> Probe -> Drop -> Halve @word=starts",
     "label: Answers how TCP finds the limit @word=question"
    ],
    "delivery": "normal"
@@ -1094,6 +1111,7 @@
    "scene": "recap",
    "do": [
     "mark: Probing @word=overshoot",
+    "badge: always probing @word=overshoot",
     "label: Repeated overshoot finds the limit @word=overshoot"
    ],
    "delivery": "reveal"
