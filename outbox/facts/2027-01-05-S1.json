@@ -1,0 +1,320 @@
+{
+  "id": "2027-01-05-S1",
+  "format": "short",
+  "title": "How Does a Kubernetes Service Find Pods That Keep Moving?",
+  "topic": "Service label selectors, EndpointSlices and the cluster IP",
+  "playlist": "Networking",
+  "music_mood": "focus",
+  "hook_text": "Pods keep moving. Now what?",
+  "description": "How a Kubernetes Service finds Pods that come and go: the label selector, the controller that scans for matching Pods, EndpointSlices that are updated as Pods come and go, kube-proxy, and the single cluster IP clients keep calling.",
+  "tags": [
+    "kubernetes service",
+    "endpointslices",
+    "label selector",
+    "cluster ip",
+    "kube-proxy",
+    "kubernetes networking",
+    "k8s explained",
+    "devops",
+    "kubernetes pods",
+    "service discovery"
+  ],
+  "hashtags": [
+    "#kubernetes",
+    "#devops",
+    "#programming"
+  ],
+  "comment": "Do you rely on Service DNS names or cluster IPs in your apps?",
+  "related_long": null,
+  "sources": [
+    "https://kubernetes.io/docs/concepts/services-networking/service/",
+    "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/",
+    "https://kubernetes.io/docs/reference/networking/virtual-ips/"
+  ],
+  "scenes": {
+    "net": {
+      "kind": "network",
+      "nodes": [
+        "client",
+        "svc",
+        "proxy",
+        "p1",
+        "p2"
+      ],
+      "labels": {
+        "client": "client",
+        "svc": "Service",
+        "proxy": "kube-proxy",
+        "p1": "Pod A",
+        "p2": "Pod B"
+      },
+      "show_all": true
+    },
+    "code": {
+      "kind": "code",
+      "lang": "yaml",
+      "title": "service.yaml",
+      "source": "apiVersion: v1\nkind: Service\nspec:\n  selector:\n    app.kubernetes.io/name: MyApp"
+    },
+    "tab": {
+      "kind": "table",
+      "title": "EndpointSlice",
+      "columns": [
+        "Endpoint",
+        "State"
+      ]
+    }
+  },
+  "lines": [
+    {
+      "text": "How does a Service find Pods that keep moving?",
+      "scene": "net",
+      "do": [
+        "title: Pods That *Move* @word=Pods",
+        "packet: client -> svc label=request @word=Service",
+        "focus: svc @word=find"
+      ],
+      "delivery": "punch"
+    },
+    {
+      "text": "Pods come and go, and each one gets its own IP address.",
+      "scene": "net",
+      "do": [
+        "clear: stage",
+        "label: Pods come and go @word=come",
+        "badge: own IP each @word=IP"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "A Service never lists Pods by name. It usually holds a label selector.",
+      "scene": "code",
+      "do": [
+        "badge: no Pod names @word=name.",
+        "code: yaml @word=label",
+        "highlight: L4 @word=selector",
+        "label: match by label @word=selector."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "When you create it, Kubernetes assigns the Service a cluster IP.",
+      "scene": "net",
+      "do": [
+        "title: One *Address* @word=assigns",
+        "badge: cluster IP @word=cluster",
+        "focus: svc @word=Service"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "A controller keeps watching for Pods whose labels match that selector.",
+      "scene": "net",
+      "do": [
+        "packet: svc -> p1 label=match @word=watching",
+        "packet: svc -> p2 label=match @word=Pods",
+        "label: labels match @word=labels"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Then it writes them into EndpointSlices, lists of the Service's network endpoints.",
+      "scene": "net",
+      "do": [
+        "badge: EndpointSlices @word=EndpointSlices,",
+        "mark: svc @word=endpoints."
+      ],
+      "delivery": "normal",
+      "sfx": "pop"
+    },
+    {
+      "text": "Each matching Pod appears there, marked ready or not.",
+      "scene": "tab",
+      "do": [
+        "title: *EndpointSlice* @word=Each",
+        "row: Pod A | ready @word=matching",
+        "row: Pod B | ready @word=ready."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "A Pod dies, a replacement starts, and the slices are updated to match.",
+      "scene": "net",
+      "do": [
+        "label: Pod replaced @word=dies",
+        "badge: slices updated @word=updated",
+        "focus: all @word=match."
+      ],
+      "delivery": "normal",
+      "sfx": "tick"
+    },
+    {
+      "text": "By default, each slice holds at most one hundred endpoints.",
+      "scene": "tab",
+      "do": [
+        "row: max endpoints | 100 @word=hundred",
+        "badge: 100 per slice @word=default,"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "On a typical cluster, kube-proxy on every node uses these slices to route Service traffic.",
+      "scene": "net",
+      "do": [
+        "focus: proxy @word=kube-proxy",
+        "packet: proxy -> p1 label=route @word=route",
+        "label: slices drive routing @word=slices"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Clients just call the cluster IP and never have to track the backends.",
+      "scene": "net",
+      "do": [
+        "packet: client -> svc label=cluster IP @word=call",
+        "label: no backend list @word=track"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "So clients get one address, while the Pods behind it keep moving.",
+      "scene": "net",
+      "do": [
+        "focus: svc @word=address,",
+        "badge: one address @word=one",
+        "label: Pods behind it @word=Pods",
+        "label: keep moving @word=moving."
+      ],
+      "delivery": "punch"
+    },
+    {
+      "text": "That is how a Service finds Pods that keep moving, because it never stops looking.",
+      "scene": "net",
+      "do": [
+        "badge: That is it @word=That",
+        "title: Never Stops *Looking* @word=Service",
+        "focus: svc @word=finds",
+        "label: it keeps looking @word=never",
+        "focus: all @word=looking."
+      ],
+      "delivery": "reveal",
+      "sfx": "ding"
+    }
+  ],
+  "claims": [
+    {
+      "line": 1,
+      "claim": "Pods are ephemeral.",
+      "source": "https://kubernetes.io/docs/concepts/services-networking/service/",
+      "quote": "Pods are ephemeral resources (you should not expect that an individual Pod is reliable and durable)."
+    },
+    {
+      "line": 1,
+      "claim": "Each Pod gets its own IP address.",
+      "source": "https://kubernetes.io/docs/concepts/services-networking/service/",
+      "quote": "Each Pod gets its own IP address (Kubernetes expects network plugins to ensure this)."
+    },
+    {
+      "line": 1,
+      "claim": "The set of running Pods changes from moment to moment.",
+      "source": "https://kubernetes.io/docs/concepts/services-networking/service/",
+      "quote": "the set of Pods running in one moment in time could be different from the set of Pods running that application a moment later."
+    },
+    {
+      "line": 2,
+      "claim": "A Service's Pods are usually chosen by a selector.",
+      "source": "https://kubernetes.io/docs/concepts/services-networking/service/",
+      "quote": "The set of Pods targeted by a Service is usually determined by a selector that you define."
+    },
+    {
+      "line": 2,
+      "claim": "Example selector label app.kubernetes.io/name: MyApp.",
+      "source": "https://kubernetes.io/docs/concepts/services-networking/service/",
+      "quote": "The Service targets TCP port 9376 on any Pod with the app.kubernetes.io/name: MyApp label."
+    },
+    {
+      "line": 3,
+      "claim": "Kubernetes assigns the Service a cluster IP.",
+      "source": "https://kubernetes.io/docs/concepts/services-networking/service/",
+      "quote": "Kubernetes assigns this Service an IP address (the cluster IP)"
+    },
+    {
+      "line": 4,
+      "claim": "The Service's controller continuously scans for Pods matching its selector.",
+      "source": "https://kubernetes.io/docs/concepts/services-networking/service/",
+      "quote": "The controller for that Service continuously scans for Pods that match its selector"
+    },
+    {
+      "line": 5,
+      "claim": "It updates the Service's EndpointSlices.",
+      "source": "https://kubernetes.io/docs/concepts/services-networking/service/",
+      "quote": "then makes any necessary updates to the set of EndpointSlices for the Service."
+    },
+    {
+      "line": 5,
+      "claim": "An EndpointSlice references a set of network endpoints.",
+      "source": "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/",
+      "quote": "In Kubernetes, an EndpointSlice contains references to a set of network endpoints."
+    },
+    {
+      "line": 6,
+      "claim": "EndpointSlices reference all Pods matching the selector.",
+      "source": "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/",
+      "quote": "These EndpointSlices include references to all the Pods that match the Service selector."
+    },
+    {
+      "line": 6,
+      "claim": "EndpointSlices store a ready condition per endpoint.",
+      "source": "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/",
+      "quote": "The three conditions are serving, terminating, and ready."
+    },
+    {
+      "line": 7,
+      "claim": "EndpointSlices are updated whenever the Pod set changes.",
+      "source": "https://kubernetes.io/docs/concepts/services-networking/service/",
+      "quote": "Kubernetes updates the EndpointSlices for a Service whenever the set of Pods in a Service changes."
+    },
+    {
+      "line": 8,
+      "claim": "Default maximum 100 endpoints per slice.",
+      "source": "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/",
+      "quote": "By default, the control plane creates and manages EndpointSlices to have no more than 100 endpoints each."
+    },
+    {
+      "line": 9,
+      "claim": "kube-proxy uses EndpointSlices as source of truth for routing.",
+      "source": "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/",
+      "quote": "EndpointSlices act as the source of truth for kube-proxy when it comes to how to route internal traffic."
+    },
+    {
+      "line": 9,
+      "claim": "Every node runs kube-proxy unless an alternative is deployed.",
+      "source": "https://kubernetes.io/docs/reference/networking/virtual-ips/",
+      "quote": "Every node in a Kubernetes cluster runs a kube-proxy"
+    },
+    {
+      "line": 10,
+      "claim": "kube-proxy redirects traffic for the cluster IP to one of the Service's endpoints.",
+      "source": "https://kubernetes.io/docs/reference/networking/virtual-ips/",
+      "quote": "and redirect that traffic to one of the Service's endpoints"
+    },
+    {
+      "line": 10,
+      "claim": "Clients need not track the backends.",
+      "source": "https://kubernetes.io/docs/concepts/services-networking/service/",
+      "quote": "nor should they need to keep track of the set of backends themselves."
+    },
+    {
+      "line": 11,
+      "claim": "Backend Pods may change while clients are unaware.",
+      "source": "https://kubernetes.io/docs/concepts/services-networking/service/",
+      "quote": "While the actual Pods that compose the backend set may change, the frontend clients should not need to be aware of that"
+    },
+    {
+      "line": 12,
+      "claim": "The controller continuously scans.",
+      "source": "https://kubernetes.io/docs/concepts/services-networking/service/",
+      "quote": "The controller for that Service continuously scans for Pods that match its selector"
+    }
+  ]
+}
