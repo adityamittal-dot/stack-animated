@@ -1,0 +1,1209 @@
+{
+  "id": "2027-01-05-L",
+  "format": "long",
+  "title": "How Does Kubernetes Update an App Without Downtime?",
+  "topic": "Deployment rolling updates, maxSurge and maxUnavailable, readiness probes and rollback",
+  "playlist": "Developer Tools",
+  "music_mood": "drive",
+  "thumbnail": {
+    "text": "Zero Downtime Updates"
+  },
+  "description": "How a Kubernetes Deployment rolls an app from v1 to v2 without downtime: the Pod template change that triggers a rollout, the new ReplicaSet scaling up while the old one scales down within maxSurge and maxUnavailable, readiness probes gating traffic, and rollback through revision history, following one four-replica web app.",
+  "tags": [
+    "kubernetes rolling update",
+    "kubernetes deployment",
+    "zero downtime deployment",
+    "maxsurge maxunavailable",
+    "readiness probe",
+    "kubectl rollout undo",
+    "kubernetes rollback",
+    "replicaset",
+    "kubernetes explained",
+    "devops",
+    "kubectl rollout status",
+    "k8s"
+  ],
+  "hashtags": [
+    "#kubernetes",
+    "#devops",
+    "#programming"
+  ],
+  "chapters": [
+    {
+      "line": 0,
+      "title": "Four Pods of v1"
+    },
+    {
+      "line": 7,
+      "title": "What Triggers a Rollout"
+    },
+    {
+      "line": 14,
+      "title": "Surge and Shrink"
+    },
+    {
+      "line": 27,
+      "title": "Readiness Gates Traffic"
+    },
+    {
+      "line": 38,
+      "title": "Watching It Roll Out"
+    },
+    {
+      "line": 45,
+      "title": "Rolling Back"
+    },
+    {
+      "line": 57,
+      "title": "The Whole Update"
+    }
+  ],
+  "sources": [
+    "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+    "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+    "https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/"
+  ],
+  "scenes": {
+    "term": {
+      "kind": "terminal",
+      "prompt": "$ "
+    },
+    "stp": {
+      "kind": "steps",
+      "title": "Rolling update"
+    },
+    "net": {
+      "kind": "network",
+      "nodes": [
+        "client",
+        "svc",
+        "dep",
+        "rs1",
+        "rs2"
+      ],
+      "labels": {
+        "client": "customers",
+        "svc": "Service",
+        "dep": "Deployment",
+        "rs1": "old ReplicaSet v1",
+        "rs2": "new ReplicaSet v2"
+      },
+      "show_all": true
+    },
+    "seq": {
+      "kind": "sequence",
+      "actors": [
+        "kubelet",
+        "app",
+        "dep",
+        "rs1",
+        "rs2"
+      ],
+      "labels": {
+        "kubelet": "kubelet",
+        "app": "your app",
+        "dep": "Deployment",
+        "rs1": "old v1",
+        "rs2": "new v2"
+      }
+    },
+    "code": {
+      "kind": "code",
+      "lang": "yaml",
+      "title": "shop.yaml",
+      "source": "spec:\n  template:\n    spec:\n      containers:\n      - name: web\n        image: shop:v2\n        readinessProbe:\n          tcpSocket:\n            port: 8080\n          initialDelaySeconds: 15\n          periodSeconds: 10"
+    },
+    "tabA": {
+      "kind": "table",
+      "title": "What triggers",
+      "columns": [
+        "Change",
+        "Result"
+      ]
+    },
+    "tabB": {
+      "kind": "table",
+      "title": "The two knobs",
+      "columns": [
+        "Setting",
+        "Meaning"
+      ]
+    },
+    "tabC": {
+      "kind": "table",
+      "title": "Our four replicas",
+      "columns": [
+        "Limit",
+        "Pods"
+      ]
+    },
+    "tabD": {
+      "kind": "table",
+      "title": "Revisions",
+      "columns": [
+        "Revision",
+        "Version"
+      ]
+    }
+  },
+  "lines": [
+    {
+      "text": "Right now four Pods of your shop app run version one, and customers are checking out.",
+      "scene": "term",
+      "do": [
+        "title: Update With *Zero* Downtime @word=Right",
+        "type: kubectl get pods @word=four",
+        "press: enter @word=Pods",
+        "badge: shop v1 x 4 @word=version",
+        "badge: live traffic @word=customers"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "You change the image to version two, and step by step, every Pod ends up running the new code.",
+      "scene": "term",
+      "do": [
+        "type: kubectl set image deployment/shop web=shop:v2 @word=image",
+        "press: enter @word=version",
+        "badge: v2 @word=new",
+        "label: no outage @word=step"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "The shop stays open the whole way through, with no downtime at all, and nobody had to schedule a maintenance window.",
+      "scene": "term",
+      "do": [
+        "badge: shop stays up @word=open",
+        "label: no maintenance window @word=window.",
+        "focus: all @word=nobody",
+        "focus: all @word=window."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "That is a Deployment rolling update, and this video follows that one update from start to finish.",
+      "scene": "stp",
+      "do": [
+        "title: One *Rolling* Update @word=Deployment",
+        "step: Trigger @word=rolling",
+        "step: Surge and shrink @word=update,",
+        "step: Probe @word=video",
+        "step: Verify @word=follows"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "We will see what triggers it, how old and new Pods trade places, what keeps traffic safe, and how you undo it.",
+      "scene": "stp",
+      "do": [
+        "focus: all @word=what",
+        "badge: 5. Roll back @word=undo",
+        "label: one app, v1 to v2 @word=We",
+        "focus: all @word=it."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "The Kubernetes docs make exactly this promise: a Deployment can be updated this way with zero downtime.",
+      "scene": "stp",
+      "do": [
+        "clear: stage",
+        "badge: zero downtime @word=zero",
+        "label: official promise @word=docs",
+        "focus: all @word=promise:",
+        "label: v1 to v2 @word=Deployment"
+      ],
+      "delivery": "punch"
+    },
+    {
+      "text": "Think of it as a promise about replacement. Pods are swapped a few at a time, so the old version keeps serving while the new one starts up.",
+      "scene": "stp",
+      "do": [
+        "badge: a few at a time @word=swapped",
+        "label: old keeps serving @word=serving",
+        "focus: all @word=Think",
+        "focus: all @word=up."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Your Deployment describes a Pod template, and that template is what the update is really about.",
+      "scene": "code",
+      "do": [
+        "code: yaml @word=Pod",
+        "highlight: L2 @word=template,",
+        "label: the Pod template @word=template",
+        "focus: all @word=about."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "A rollout starts only when that Pod template changes, and a new container image is exactly that kind of change.",
+      "scene": "code",
+      "do": [
+        "highlight: L6 @word=image",
+        "badge: template changed @word=changes,",
+        "label: image v1 to v2 @word=image",
+        "focus: all @word=change."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Scaling the Deployment from four to six replicas changes no template, so it triggers no rollout at all.",
+      "scene": "tabA",
+      "do": [
+        "title: What *Triggers* @word=Scaling",
+        "row: change image | rollout @word=four",
+        "row: template labels | rollout @word=triggers",
+        "row: scale replicas | no rollout @word=six"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "So our image change from v1 to v2 is the trigger, and now the Deployment controller takes over.",
+      "scene": "net",
+      "do": [
+        "title: Controller *Takes Over* @word=trigger,",
+        "focus: dep @word=Deployment",
+        "badge: v1 to v2 @word=image"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "It does not edit your running Pods. Instead it builds a brand new ReplicaSet, the object that keeps a set number of Pods running, for the new template.",
+      "scene": "net",
+      "do": [
+        "packet: dep -> rs2 label=create @word=builds",
+        "badge: new ReplicaSet @word=ReplicaSet,",
+        "label: v2 template @word=template.",
+        "focus: all @word=template."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "The controller tags each ReplicaSet and its Pods with a hash of the Pod template, so the old and new sets do not overlap.",
+      "scene": "net",
+      "do": [
+        "label: pod-template-hash @word=hash",
+        "badge: no overlap @word=overlap.",
+        "focus: rs1 rs2 @word=old",
+        "focus: all @word=overlap."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Notice that the Deployment controller does not delete v1 Pods itself. It changes how many Pods each ReplicaSet should have, and each ReplicaSet does the rest.",
+      "scene": "net",
+      "do": [
+        "label: replica counts change @word=how",
+        "badge: ReplicaSets do the work @word=rest.",
+        "focus: dep @word=controller",
+        "focus: all @word=rest."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Now the controller has two ReplicaSets: the old one owns four v1 Pods, and the new one starts out with no Pods yet.",
+      "scene": "net",
+      "do": [
+        "clear: stage",
+        "title: Two *ReplicaSets* @word=two",
+        "badge: old v1: 4 @word=old",
+        "badge: new v2: 0 @word=new",
+        "focus: all @word=Now"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "From here, the new set grows and the old set shrinks, a few Pods at a time, never all at once.",
+      "scene": "seq",
+      "do": [
+        "title: Trade *Places* @word=here,",
+        "arrow: dep -> rs2 label=scale up @word=grows",
+        "arrow: dep -> rs1 label=scale down @word=shrinks,"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "What controls that rate is two settings, maxSurge and maxUnavailable.",
+      "scene": "tabB",
+      "do": [
+        "title: The Two *Knobs* @word=settings,",
+        "row: maxSurge | extra Pods @word=maxSurge",
+        "row: maxUnavailable | missing Pods @word=maxUnavailable."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "maxSurge sets how many extra Pods are allowed above the number of replicas you asked for, during the update.",
+      "scene": "tabB",
+      "do": [
+        "highlight: row1 @word=maxSurge",
+        "label: above desired @word=above",
+        "focus: all @word=update."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "maxUnavailable sets how many of those desired Pods are allowed to be missing, or not yet available, during the update.",
+      "scene": "tabB",
+      "do": [
+        "highlight: row2 @word=maxUnavailable",
+        "label: below desired @word=missing,",
+        "focus: all @word=update."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "By default each is twenty five percent, so the Deployment keeps at least seventy five percent of the desired Pods up.",
+      "scene": "tabB",
+      "do": [
+        "row: default surge | 25% @word=each",
+        "row: default unavailable | 25% @word=twenty",
+        "badge: at least 75% up @word=seventy",
+        "focus: all @word=up."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "It also allows at most one hundred twenty five percent of the desired Pods, old and new together, not counting Pods still shutting down.",
+      "scene": "tabB",
+      "do": [
+        "badge: at most 125% @word=one",
+        "label: old plus new @word=old",
+        "focus: all @word=down."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "With our four replicas, that means at least three Pods are up and at most five exist at once.",
+      "scene": "tabC",
+      "do": [
+        "title: Our *Four* Replicas @word=four",
+        "row: minimum up | 3 @word=three",
+        "row: maximum total | 5 @word=five",
+        "badge: 4 replicas @word=our"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "You can set either one to a number or a percentage, but the two cannot both be zero.",
+      "scene": "tabC",
+      "do": [
+        "row: both zero | not allowed @word=zero.",
+        "label: needs room to move @word=cannot",
+        "focus: all @word=zero."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Here is the dance. One v2 Pod starts as a fifth Pod, and since one Pod may be missing, one v1 Pod can already go.",
+      "scene": "net",
+      "do": [
+        "packet: dep -> rs2 label=+1 v2 Pod @word=starts",
+        "badge: v1 x 4, v2 x 1 @word=fifth",
+        "badge: v1 x 3, v2 x 1 @word=go.",
+        "focus: rs2 @word=One"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "After that the rule is strict. No more v1 Pods leave until enough v2 Pods have come up.",
+      "scene": "net",
+      "do": [
+        "badge: no early kills @word=leave",
+        "label: new first, then old @word=enough",
+        "focus: all @word=up."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Each time a new Pod becomes ready, another old Pod can go, and the cycle repeats until all four run version two.",
+      "scene": "net",
+      "do": [
+        "badge: v1 x 3, v2 x 2 @word=old",
+        "badge: v1 x 2, v2 x 3 @word=cycle",
+        "badge: v1 x 0, v2 x 4 @word=four",
+        "focus: all @word=two."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "So with four replicas, the rollout never takes you below three available Pods, and your customers keep seeing a working shop.",
+      "scene": "net",
+      "do": [
+        "badge: 3 available minimum @word=three",
+        "label: shop stays up @word=working",
+        "focus: client @word=customers",
+        "focus: all @word=shop."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "But when exactly is a new Pod ready? A container can start long before your app can serve.",
+      "scene": "seq",
+      "do": [
+        "title: When Is It *Ready* @word=ready?",
+        "arrow: kubelet -> app label=container started @word=start",
+        "label: app still loading @word=serve."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Your shop might load a large catalog or wait on a database, and in that window it cannot answer requests.",
+      "scene": "seq",
+      "do": [
+        "badge: loading catalog @word=catalog",
+        "label: not ready yet @word=cannot",
+        "focus: all @word=requests."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "You would not want Kubernetes to restart it for that, but you also should not send it any requests yet.",
+      "scene": "seq",
+      "do": [
+        "focus: app @word=restart",
+        "badge: alive, not ready @word=send",
+        "focus: all @word=yet."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "That is the job of a readiness probe, a check the kubelet runs against your container.",
+      "scene": "code",
+      "do": [
+        "code: yaml @word=readiness",
+        "highlight: L7 @word=probe,",
+        "label: readinessProbe @word=probe,"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "In the docs example, the kubelet runs the first readiness probe fifteen seconds after the container starts.",
+      "scene": "code",
+      "do": [
+        "highlight: L10 @word=first",
+        "badge: initialDelaySeconds: 15 @word=fifteen",
+        "label: first check @word=first",
+        "focus: all @word=starts."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Until that check passes, the Pod does not count as ready, and Kubernetes Services send it no traffic at all.",
+      "scene": "net",
+      "do": [
+        "packet: client -> svc label=request @word=send",
+        "label: not ready, no traffic @word=not",
+        "focus: svc @word=Services"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "That is the safety catch at the heart of the whole design. Your Service only routes requests to Pods that are ready for them.",
+      "scene": "net",
+      "do": [
+        "packet: svc -> rs1 label=request @word=routes",
+        "badge: only ready Pods @word=only",
+        "mark: svc @word=Service",
+        "focus: all @word=them."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Readiness probes also keep running for the container's whole lifecycle, not just at startup.",
+      "scene": "net",
+      "do": [
+        "badge: probe keeps running @word=running",
+        "label: whole lifecycle @word=whole",
+        "focus: all @word=startup."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "So a v2 Pod that is slow to warm up just waits, while the remaining v1 Pods keep serving checkouts.",
+      "scene": "net",
+      "do": [
+        "badge: v2 warming up @word=warm",
+        "badge: v1 serves traffic @word=serving",
+        "focus: rs1 @word=v1",
+        "focus: all @word=checkouts."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "And since the rollout retires more old Pods only after new ones are ready, enough Pods keep serving throughout the swap.",
+      "scene": "net",
+      "do": [
+        "label: enough Pods serving @word=serving",
+        "badge: zero downtime @word=swap.",
+        "focus: all @word=swap."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "That is the whole mechanism, and it is simpler than it looks. Every step is gated on readiness, and the rollout never removes more Pods than your limit allows.",
+      "scene": "net",
+      "do": [
+        "badge: gate on readiness @word=readiness,",
+        "label: within your limit @word=limit",
+        "focus: svc @word=mechanism,",
+        "focus: all @word=allows."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "In a terminal you can watch this happen with kubectl rollout status for your Deployment.",
+      "scene": "term",
+      "do": [
+        "title: *Watching* It Roll @word=terminal",
+        "type: kubectl rollout status deployment/shop @word=rollout",
+        "press: enter @word=status"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "The docs show it printing waiting for rollout to finish, with a count of new replicas that have been updated.",
+      "scene": "term",
+      "do": [
+        "label: counts new replicas @word=count",
+        "badge: Waiting for rollout @word=waiting",
+        "focus: all @word=updated.",
+        "focus: all @word=updated."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "When it finishes, it reports that the deployment was successfully rolled out, and that is your signal.",
+      "scene": "term",
+      "do": [
+        "badge: successfully rolled out @word=successfully",
+        "label: rollout complete @word=signal.",
+        "focus: all @word=finishes,",
+        "focus: all @word=signal."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Then if you list the ReplicaSets in the cluster, the old one still exists, scaled to zero, while the new one holds four Pods.",
+      "scene": "net",
+      "do": [
+        "badge: old v1: 0 @word=scaled",
+        "badge: new v2: 4 @word=four",
+        "focus: rs1 rs2 @word=old"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Every new ReplicaSet bumps the Deployment's revision number, so this update became revision two.",
+      "scene": "tabD",
+      "do": [
+        "title: The *Revisions* @word=revision",
+        "row: 1 | shop v1 @word=update",
+        "row: 2 | shop v2 @word=two.",
+        "badge: new revision @word=Every"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "And that leftover ReplicaSet is not waste. It is the history that makes a rollback possible.",
+      "scene": "tabD",
+      "do": [
+        "highlight: row1 @word=leftover",
+        "label: kept on purpose @word=waste.",
+        "badge: undo possible @word=rollback",
+        "focus: all @word=possible."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "That matters in practice, because the ReplicaSet you replaced is exactly what you may need again an hour later.",
+      "scene": "tabD",
+      "do": [
+        "label: kept for rollback @word=need",
+        "badge: history is a feature @word=practice,",
+        "focus: all @word=ReplicaSet",
+        "focus: all @word=later."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Now imagine, days later, that version two has a bug that only shows up under real load, and checkouts begin to fail.",
+      "scene": "seq",
+      "do": [
+        "title: Something *Broke* @word=bug",
+        "badge: v2 bug @word=bug",
+        "label: checkouts failing @word=fail."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "You do not need to rebuild an image or edit any YAML, because Kubernetes keeps Deployment updates as versions you can return to.",
+      "scene": "seq",
+      "do": [
+        "badge: updates are versioned @word=versions",
+        "label: revert to stable @word=return",
+        "focus: all @word=to."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "First you can list the history with kubectl rollout history for your Deployment.",
+      "scene": "term",
+      "do": [
+        "type: kubectl rollout history deployment/shop @word=history",
+        "press: enter @word=Deployment.",
+        "label: list revisions @word=list"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "That table has a revision column and a change cause column, with one row for each revision still kept.",
+      "scene": "tabD",
+      "do": [
+        "row: 1 | shop v1 @word=revision",
+        "row: 2 | shop v2 @word=cause",
+        "label: one row per revision @word=row",
+        "focus: all @word=kept."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Then the command is kubectl rollout undo for the same Deployment.",
+      "scene": "term",
+      "do": [
+        "type: kubectl rollout undo deployment/shop @word=undo",
+        "press: enter @word=Deployment.",
+        "badge: rollback @word=undo"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "The docs show it replying that the deployment was rolled back.",
+      "scene": "term",
+      "do": [
+        "badge: rolled back @word=rolled",
+        "focus: all @word=replying",
+        "focus: all @word=back."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Behind the scenes, nothing special happens. The old ReplicaSet scales up and the new one scales down, with the same rules.",
+      "scene": "net",
+      "do": [
+        "packet: dep -> rs1 label=scale up @word=old",
+        "packet: dep -> rs2 label=scale down @word=new",
+        "label: same surge rules @word=same"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "So readiness probes still gate each v1 Pod, and the same safety limits apply while you go back.",
+      "scene": "net",
+      "do": [
+        "badge: readiness still gates @word=readiness",
+        "badge: 75% to 125% @word=limits",
+        "focus: svc @word=safety",
+        "focus: all @word=back."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "A rollback gets a new revision number too, so shop version one comes back as revision three.",
+      "scene": "tabD",
+      "do": [
+        "row: 3 | shop v1 again @word=rollback",
+        "badge: rollback is a revision @word=number",
+        "label: v1 is now revision 3 @word=three."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "How far back can you go? That depends on revisionHistoryLimit, the number of old ReplicaSets the Deployment keeps.",
+      "scene": "tabD",
+      "do": [
+        "badge: revisionHistoryLimit @word=revisionHistoryLimit,",
+        "label: how many to retain @word=keeps.",
+        "focus: all @word=keeps."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "By default it keeps ten, and older ones beyond that are cleaned up automatically in the background.",
+      "scene": "tabD",
+      "do": [
+        "row: default limit | 10 @word=ten,",
+        "label: older sets removed @word=cleaned",
+        "focus: all @word=background."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "A rollback is just another rolling update in the other direction, so it is as gentle as the first one and needs no downtime either.",
+      "scene": "net",
+      "do": [
+        "badge: gentle rollback @word=gentle",
+        "label: no downtime @word=downtime",
+        "focus: all @word=rollback",
+        "focus: all @word=either."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Let us replay the whole update. You changed the image, so the Pod template changed, and that triggered a rollout.",
+      "scene": "stp",
+      "do": [
+        "title: The *Whole* Update @word=replay",
+        "step: Template changes @word=changed",
+        "step: New ReplicaSet @word=rollout.",
+        "step: Surge, then shrink @word=Pod"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "A new ReplicaSet scaled up while the old one scaled down, inside the limits of maxSurge and maxUnavailable.",
+      "scene": "stp",
+      "do": [
+        "clear: stage",
+        "step: Create new ReplicaSet @word=new",
+        "step: Scale new up @word=up",
+        "step: Scale old down @word=down,",
+        "step: Stay within limits @word=limits"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Readiness probes decided when each new Pod could take traffic, so your Service only sent requests to Pods that were ready.",
+      "scene": "stp",
+      "do": [
+        "clear: stage",
+        "step: Probe says ready @word=Readiness",
+        "step: Service adds Pod @word=Service",
+        "badge: only ready Pods @word=ready."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "And the old ReplicaSets stayed behind as revisions, so one undo command could take you back to version one.",
+      "scene": "stp",
+      "do": [
+        "clear: stage",
+        "step: Revision kept @word=stayed",
+        "step: Undo available @word=undo",
+        "badge: v1 restorable @word=version"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "That is how four Pods of version one became four Pods of version two, with the shop staying open the whole time.",
+      "scene": "net",
+      "do": [
+        "title: v1 to *v2* @word=four",
+        "badge: v2 x 4 @word=four",
+        "focus: all @word=open"
+      ],
+      "delivery": "reveal",
+      "sfx": "ding"
+    },
+    {
+      "text": "By default, a rolling update does not swap your app in one jump. It grows the new version beside the old one, and gates every step on readiness.",
+      "scene": "net",
+      "do": [
+        "badge: grow beside, then retire @word=grows",
+        "label: new beside old @word=beside",
+        "focus: rs2 @word=version",
+        "focus: all @word=readiness."
+      ],
+      "delivery": "reveal"
+    }
+  ],
+  "claims": [
+    {
+      "line": 1,
+      "claim": "The image of a Deployment is changed with kubectl set image (container=image form).",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "kubectl set image deployment/nginx-deployment nginx=nginx:1.16.1"
+    },
+    {
+      "line": 2,
+      "claim": "A rolling update gives zero downtime.",
+      "source": "https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/",
+      "quote": "A rolling update allows a Deployment update to take place with zero downtime."
+    },
+    {
+      "line": 5,
+      "claim": "The docs promise zero downtime for a rolling update.",
+      "source": "https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/",
+      "quote": "A rolling update allows a Deployment update to take place with zero downtime."
+    },
+    {
+      "line": 6,
+      "claim": "Pods are replaced incrementally; new Pods start before old ones are removed.",
+      "source": "https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/",
+      "quote": "It does this by incrementally replacing the current Pods with new ones."
+    },
+    {
+      "line": 6,
+      "claim": "Kubernetes waits for new Pods to start before removing old Pods.",
+      "source": "https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/",
+      "quote": "Kubernetes waits for those new Pods to start before removing the old Pods."
+    },
+    {
+      "line": 7,
+      "claim": "An update is declared by changing the Deployment's Pod template.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "Declare the new state of the Pods by updating the PodTemplateSpec of the Deployment."
+    },
+    {
+      "line": 8,
+      "claim": "A rollout is triggered only by a Pod template change, such as a new container image.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "A Deployment's rollout is triggered if and only if the Deployment's Pod template"
+    },
+    {
+      "line": 9,
+      "claim": "Scaling does not trigger a rollout; template label or image changes do.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "Other updates, such as scaling the Deployment, do not trigger a rollout."
+    },
+    {
+      "line": 11,
+      "claim": "A new ReplicaSet is created for the updated template.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "A new ReplicaSet is created, and the Deployment gradually scales it up while scaling down the old ReplicaSet, ensuring Pods are replaced at a controlled rate."
+    },
+    {
+      "line": 11,
+      "claim": "A ReplicaSet keeps a stable set of replica Pods running.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+      "quote": "A ReplicaSet's purpose is to maintain a stable set of replica Pods running at any given time."
+    },
+    {
+      "line": 12,
+      "claim": "The pod-template-hash label keeps a Deployment's ReplicaSets from overlapping and is a hash of the Pod template.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "This label ensures that child ReplicaSets of a Deployment do not overlap. It is generated by hashing the PodTemplate of the ReplicaSet"
+    },
+    {
+      "line": 13,
+      "claim": "The ReplicaSet creates and deletes Pods to reach its desired number.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+      "quote": "A ReplicaSet then fulfills its purpose by creating and deleting Pods as needed to reach the desired number."
+    },
+    {
+      "line": 14,
+      "claim": "The update creates a new ReplicaSet alongside the old one.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "A new ReplicaSet is created, and the Deployment gradually scales it up while scaling down the old ReplicaSet, ensuring Pods are replaced at a controlled rate."
+    },
+    {
+      "line": 15,
+      "claim": "The new ReplicaSet is scaled up gradually while the old one is scaled down.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "A new ReplicaSet is created, and the Deployment gradually scales it up while scaling down the old ReplicaSet, ensuring Pods are replaced at a controlled rate."
+    },
+    {
+      "line": 16,
+      "claim": "maxUnavailable and maxSurge control the rolling update.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "to control the rolling update process."
+    },
+    {
+      "line": 17,
+      "claim": "maxSurge: maximum Pods over the desired number.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "is an optional field that specifies the maximum number of Pods that can be created over the desired number of Pods."
+    },
+    {
+      "line": 18,
+      "claim": "maxUnavailable: maximum Pods unavailable during the update.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "is an optional field that specifies the maximum number of Pods that can be unavailable during the update process."
+    },
+    {
+      "line": 19,
+      "claim": "Default 25% max unavailable, so at least 75% of desired Pods are up.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "By default, it ensures that at least 75% of the desired number of Pods are up (25% max unavailable)."
+    },
+    {
+      "line": 20,
+      "claim": "Default 25% max surge, so at most 125% of desired Pods.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "By default, it ensures that at most 125% of the desired number of Pods are up (25% max surge)."
+    },
+    {
+      "line": 20,
+      "claim": "Terminating Pods are not counted, so more Pods than expected can exist during a rollout.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "Kubernetes doesn't count terminating Pods when calculating the number of availableReplicas"
+    },
+    {
+      "line": 21,
+      "claim": "With 4 replicas the number of Pods is between 3 and 5.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "In case of a Deployment with 4 replicas, the number of Pods would be between 3 and 5."
+    },
+    {
+      "line": 22,
+      "claim": "Both values can be an absolute number or a percentage; maxSurge cannot be 0 if maxUnavailable is 0.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "The value cannot be 0 if maxUnavailable is 0."
+    },
+    {
+      "line": 22,
+      "claim": "maxUnavailable can be an absolute number or a percentage.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "The value can be an absolute number (for example, 5) or a percentage of desired Pods (for example, 10%)."
+    },
+    {
+      "line": 23,
+      "claim": "With maxUnavailable above zero, the old ReplicaSet can be scaled down right when the rollout starts.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "the old ReplicaSet can be scaled down to 70% of desired Pods immediately when the rolling update starts."
+    },
+    {
+      "line": 23,
+      "claim": "With maxSurge, the new ReplicaSet can be scaled up immediately, within the surge limit.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "the new ReplicaSet can be scaled up immediately when the rolling update starts"
+    },
+    {
+      "line": 24,
+      "claim": "Old Pods are not killed until enough new Pods have come up.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "It does not kill old Pods until a sufficient number of new Pods have come up, and does not create new Pods until a sufficient number of old Pods have been killed."
+    },
+    {
+      "line": 25,
+      "claim": "Once new Pods are ready, the old ReplicaSet is scaled down further.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "Once new Pods are ready, old ReplicaSet can be scaled down further, followed by scaling up the new ReplicaSet"
+    },
+    {
+      "line": 26,
+      "claim": "With 4 replicas the number of Pods is between 3 and 5.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "In case of a Deployment with 4 replicas, the number of Pods would be between 3 and 5."
+    },
+    {
+      "line": 28,
+      "claim": "Apps may load large data during startup or depend on external services.",
+      "source": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+      "quote": "For example, an application might need to load large data or configuration files during startup, or depend on external services after startup."
+    },
+    {
+      "line": 29,
+      "claim": "In that case you don't want to kill the app or send it requests.",
+      "source": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+      "quote": "you don't want to kill the application, but you don't want to send it requests either."
+    },
+    {
+      "line": 30,
+      "claim": "The kubelet runs readiness probes.",
+      "source": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+      "quote": "The kubelet will run the first readiness probe 15 seconds after the container starts."
+    },
+    {
+      "line": 31,
+      "claim": "In the TCP example, the first readiness probe runs 15 seconds after start (initialDelaySeconds: 15, periodSeconds: 10).",
+      "source": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+      "quote": "The kubelet will run the first readiness probe 15 seconds after the container starts."
+    },
+    {
+      "line": 32,
+      "claim": "A Pod is marked ready only when the probe succeeds; not-ready Pods get no Service traffic.",
+      "source": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+      "quote": "A pod with containers reporting that they are not ready does not receive traffic through Kubernetes Services."
+    },
+    {
+      "line": 32,
+      "claim": "If the probe succeeds the Pod is marked ready and receives traffic.",
+      "source": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+      "quote": "If the probe succeeds, the Pod will be marked as ready and will receive traffic from services."
+    },
+    {
+      "line": 33,
+      "claim": "The Service sends traffic only to Pods that can handle requests.",
+      "source": "https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/",
+      "quote": "If a Deployment is publicly exposed, the Service will send traffic only to Pods that can handle requests."
+    },
+    {
+      "line": 34,
+      "claim": "Readiness probes run during the container's whole lifecycle.",
+      "source": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+      "quote": "Readiness probes run on the container during its whole lifecycle."
+    },
+    {
+      "line": 35,
+      "claim": "A new Pod that is not ready receives no traffic; old ReplicaSet keeps serving.",
+      "source": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+      "quote": "A pod with containers reporting that they are not ready does not receive traffic through Kubernetes Services."
+    },
+    {
+      "line": 36,
+      "claim": "Old Pods are scaled down further only once new Pods are ready.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "Once new Pods are ready, old ReplicaSet can be scaled down further, followed by scaling up the new ReplicaSet"
+    },
+    {
+      "line": 37,
+      "claim": "The rollout keeps available Pods within the maxUnavailable limit.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "ensuring that the total number of Pods available at all times during the update is at least 70% of the desired Pods."
+    },
+    {
+      "line": 38,
+      "claim": "kubectl rollout status shows rollout status.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "kubectl rollout status deployment/nginx-deployment"
+    },
+    {
+      "line": 39,
+      "claim": "Output while waiting.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "Waiting for rollout to finish: 2 out of 3 new replicas have been updated..."
+    },
+    {
+      "line": 40,
+      "claim": "Output when done.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "deployment \"nginx-deployment\" successfully rolled out"
+    },
+    {
+      "line": 41,
+      "claim": "After the update the old ReplicaSet is scaled to 0 and the new one holds all replicas.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "as well as scaling down the old ReplicaSet to 0 replicas."
+    },
+    {
+      "line": 42,
+      "claim": "Each new ReplicaSet updates the Deployment's revision.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "Each new ReplicaSet updates the revision of the Deployment."
+    },
+    {
+      "line": 43,
+      "claim": "Revision history is stored in the ReplicaSets; deleting one loses the rollback.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "A Deployment's revision history is stored in the ReplicaSets it controls."
+    },
+    {
+      "line": 44,
+      "claim": "Old ReplicaSets are retained to allow rollback.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "specifies the number of old ReplicaSets to retain to allow rollback."
+    },
+    {
+      "line": 46,
+      "claim": "Updates are versioned and can be reverted.",
+      "source": "https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/",
+      "quote": "In Kubernetes, updates are versioned and any Deployment update can be reverted to a previous (stable) version."
+    },
+    {
+      "line": 47,
+      "claim": "kubectl rollout history lists revisions.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "kubectl rollout history deployment/nginx-deployment"
+    },
+    {
+      "line": 48,
+      "claim": "kubectl rollout history shows REVISION and CHANGE-CAUSE columns; CHANGE-CAUSE comes from an annotation.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "CHANGE-CAUSE is copied from the Deployment annotation kubernetes.io/change-cause to its revisions upon creation."
+    },
+    {
+      "line": 49,
+      "claim": "kubectl rollout undo rolls back.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "kubectl rollout undo deployment/nginx-deployment"
+    },
+    {
+      "line": 50,
+      "claim": "Undo output.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "deployment.apps/nginx-deployment rolled back"
+    },
+    {
+      "line": 51,
+      "claim": "A rollback only rolls back the Pod template, so the normal rollout mechanics apply.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "when you roll back to an earlier revision, only the Deployment's Pod template part is rolled back."
+    },
+    {
+      "line": 52,
+      "claim": "The default limits (25% max unavailable) apply to any rolling update.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "By default, it ensures that at least 75% of the desired number of Pods are up (25% max unavailable)."
+    },
+    {
+      "line": 53,
+      "claim": "Each rollback updates the revision (docs example: rollback to revision 2 shows revision=4).",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "Each rollback updates the revision of the Deployment."
+    },
+    {
+      "line": 54,
+      "claim": "revisionHistoryLimit sets how many old ReplicaSets to retain.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "to specify how many old ReplicaSets for this Deployment you want to retain."
+    },
+    {
+      "line": 55,
+      "claim": "Default 10; the rest are garbage-collected in the background.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "The rest will be garbage-collected in the background."
+    },
+    {
+      "line": 55,
+      "claim": "Default is 10.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "By default, 10 old ReplicaSets will be kept"
+    },
+    {
+      "line": 56,
+      "claim": "A rollback rolls back the Pod template, which is rolled out like any update.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "when you roll back to an earlier revision, only the Deployment's Pod template part is rolled back."
+    },
+    {
+      "line": 57,
+      "claim": "A template change triggers the rollout.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "A Deployment's rollout is triggered if and only if the Deployment's Pod template"
+    },
+    {
+      "line": 58,
+      "claim": "New ReplicaSet scaled up, old scaled down.",
+      "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "quote": "A new ReplicaSet is created, and the Deployment gradually scales it up while scaling down the old ReplicaSet, ensuring Pods are replaced at a controlled rate."
+    },
+    {
+      "line": 59,
+      "claim": "Not-ready Pods get no Service traffic.",
+      "source": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+      "quote": "A pod with containers reporting that they are not ready does not receive traffic through Kubernetes Services."
+    },
+    {
+      "line": 60,
+      "claim": "Updates can be reverted to a previous version.",
+      "source": "https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/",
+      "quote": "In Kubernetes, updates are versioned and any Deployment update can be reverted to a previous (stable) version."
+    },
+    {
+      "line": 61,
+      "claim": "Zero downtime rolling update.",
+      "source": "https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/",
+      "quote": "A rolling update allows a Deployment update to take place with zero downtime."
+    },
+    {
+      "line": 62,
+      "claim": "Default rolling update limits; Pods replaced incrementally.",
+      "source": "https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/",
+      "quote": "It does this by incrementally replacing the current Pods with new ones."
+    }
+  ]
+}
