@@ -364,7 +364,7 @@
    "do": [
     "packet: server -> router label=full burst @word=push",
     "focus: router @word=middle",
-    "label: router Unknown capacity @word=link",
+    "label: Unknown link capacity @word=link",
     "packet: router -> client label=fraction @word=fraction"
    ],
    "delivery": "normal"
@@ -429,9 +429,9 @@
    "scene": "limits",
    "do": [
     "title: The *Sender's* Limits @word=Start",
-    "step: cwnd: the sender's own limit @word=sender",
+    "step: cwnd: the sender's own limit @word=with",
     "badge: RFC 5681 @word=RFC",
-    "highlight: step1 @word=cwnd"
+    "highlight: step1 @word=window"
    ],
    "delivery": "normal"
   },
@@ -545,9 +545,9 @@
    "text": "Three acknowledgments, three segments of growth. The window is now six.",
    "scene": "window_seq",
    "do": [
-    "label: sender +3 segments from 3 ACKs @word=growth",
+    "label: sender +3 segments from 3 ACKs @word=Three",
     "badge: 3 ACKs -> +3 @word=growth",
-    "label: sender cwnd = 6 @word=six"
+    "label: sender cwnd = 6 @word=window"
    ],
    "delivery": "normal",
    "sfx": "pop@1.0"
@@ -569,7 +569,7 @@
    "do": [
     "arrow: sender -> receiver label=12 segments @word=doubles",
     "badge: doubles each round trip @word=doubles",
-    "label: sender cwnd: 3 -> 6 -> 12 -> 24 @word=fast"
+    "label: sender cwnd: 3 -> 6 -> 12 (doubling) @word=fast"
    ],
    "delivery": "punch",
    "sfx": "pop@1.2"
@@ -628,7 +628,8 @@
    "do": [
     "row: 5 | 48 | over the limit @word=forty-eight",
     "highlight: row5 @word=forty-eight",
-    "mark: 48 @word=more"
+    "mark: 48 @word=more",
+    "label: 48 > ~40 path limit @word=hold"
    ],
    "delivery": "punch",
    "sfx": "pop@1.0"
@@ -637,6 +638,7 @@
    "text": "Remember, the path in this example is made up, so the exact numbers are ours. The mechanism is the one in the RFC.",
    "scene": "ss_table",
    "do": [
+    "highlight: row4 @word=Remember",
     "label: Example numbers are illustrative @word=made",
     "focus: all @word=mechanism",
     "badge: mechanism from RFC 5681 @word=RFC"
@@ -661,7 +663,8 @@
    "do": [
     "label: router Queue fills up @word=queue",
     "packet: server -> router label=burst @word=absorbs",
-    "badge: finite queue @word=maximum"
+    "badge: finite queue @word=maximum",
+    "label: router Queue has a max length @word=maximum"
    ],
    "delivery": "normal"
   },
@@ -669,9 +672,11 @@
    "text": "Once it is full, the router drops the newest arrival. RFC 7567 calls that tail drop.",
    "scene": "queue_net",
    "do": [
-    "badge: tail drop @word=tail",
+    "focus: router @word=full",
+    "label: router Queue is full @word=full",
     "packet: server -> router label=dropped @word=drops",
-    "label: router Queue full -> packet dropped @word=newest"
+    "label: router Queue full -> packet dropped @word=newest",
+    "badge: tail drop @word=tail"
    ],
    "delivery": "punch",
    "sfx": "pop@0.5"
@@ -705,7 +710,7 @@
     "focus: all @word=Explicit",
     "label: router ECN marks packets instead @word=mark",
     "packet: router -> client label=ECN mark @word=mark",
-    "label: RFC 5681 relies on packet loss @word=loss"
+    "label: RFC 5681 relies on packet loss @word=builds"
    ],
    "delivery": "aside"
   },
@@ -748,9 +753,9 @@
    "text": "Next, ssthresh becomes the larger of half the data in flight or two segments. With forty-eight out, that is twenty-four.",
    "scene": "loss_steps",
    "do": [
-    "step: ssthresh = max(FlightSize/2, 2 segments) @word=larger",
+    "step: ssthresh = max(FlightSize/2, 2 segments) @word=Next",
     "highlight: step4 @word=ssthresh",
-    "count: 48 -> 24 segments @word=twenty-four"
+    "count: 48 -> 24 segments @word=forty-eight"
    ],
    "delivery": "normal",
    "sfx": "pop@1.8"
@@ -761,7 +766,8 @@
    "do": [
     "step: cwnd falls to ssthresh @word=cwnd",
     "highlight: step5 @word=threshold",
-    "badge: cwnd 48 -> 24 @word=half"
+    "badge: cwnd 48 -> 24 @word=half",
+    "mark: ssthresh @word=half"
    ],
    "delivery": "punch",
    "sfx": "pop@0.8"
@@ -770,9 +776,11 @@
    "text": "A retransmission timeout is harsher. There, cwnd can fall to a single segment.",
    "scene": "loss_steps",
    "do": [
-    "focus: all @word=harsher",
-    "badge: Timeout: cwnd can drop to 1 segment @word=harsher",
-    "label: Timeout drops cwnd to 1 segment @word=single"
+    "clear: stage @word=A",
+    "step: Timeout: cwnd can drop to 1 segment @word=timeout",
+    "highlight: step1 @word=harsher",
+    "badge: Timeout: cwnd drops to 1 segment @word=single",
+    "mark: 1 segment @word=single"
    ],
    "delivery": "normal"
   },
@@ -780,12 +788,9 @@
    "text": "After a timeout, the sender retransmits, then uses slow start to climb back from one segment to the new ssthresh. Only then does congestion avoidance take over again.",
    "scene": "loss_steps",
    "do": [
-    "clear: stage @word=After",
-    "step: Timeout: retransmit and restart in slow start @word=timeout",
-    "highlight: step1 @word=retransmits",
-    "step: Climb from 1 segment to ssthresh @word=climb",
-    "highlight: step2 @word=climb",
-    "step: Then switch to congestion avoidance @word=congestion",
+    "step: Retransmit, then slow start from 1 segment @word=retransmits",
+    "highlight: step2 @word=slow",
+    "step: Switch to congestion avoidance at ssthresh @word=congestion",
     "highlight: step3 @word=congestion"
    ],
    "delivery": "normal",
@@ -853,8 +858,11 @@
    "scene": "saw_table",
    "do": [
     "row: 1 round later | 25 | congestion avoidance @word=Twenty-five",
+    "highlight: row2 @word=Twenty-five",
     "row: 2 rounds later | 26 | congestion avoidance @word=twenty-six",
-    "row: 3 rounds later | 27 | congestion avoidance @word=twenty-seven"
+    "highlight: row3 @word=twenty-six",
+    "row: 3 rounds later | 27 | congestion avoidance @word=twenty-seven",
+    "highlight: row4 @word=twenty-seven"
    ],
    "delivery": "normal",
    "sfx": "tick@0.4"
@@ -864,6 +872,7 @@
    "scene": "saw_table",
    "do": [
     "focus: all @word=Compare",
+    "label: Slow start doubled; now +1 per RTT @word=doubled",
     "badge: +1 per round trip @word=steady",
     "highlight: row4 @word=climb"
    ],
@@ -883,7 +892,10 @@
    "text": "Halve, then climb. Halve, then climb. Plot the window over time, and it draws a sawtooth.",
    "scene": "saw_table",
    "do": [
+    "highlight: row1 @word=Halve",
+    "highlight: row4 @word=climb",
     "label: Sawtooth: halve, climb, halve, climb @word=Plot",
+    "focus: all @word=sawtooth",
     "badge: sawtooth @word=sawtooth"
    ],
    "delivery": "punch",
@@ -974,8 +986,8 @@
    "text": "CUBIC, specified in RFC 9438, says it has been adopted as the default in the Linux, Windows, and Apple stacks.",
    "scene": "term_linux",
    "do": [
-    "badge: RFC 9438 @word=CUBIC",
-    "type: sysctl net.ipv4.tcp_congestion_control @word=RFC",
+    "type: sysctl net.ipv4.tcp_congestion_control @word=CUBIC",
+    "badge: RFC 9438 @word=RFC",
     "press: enter @word=adopted",
     "label: out net.ipv4.tcp_congestion_control = cubic @word=default",
     "mark: cubic @word=Linux"
@@ -1032,7 +1044,8 @@
    "scene": "term_linux",
    "do": [
     "label: out # on loss: beta_cubic = 0.7 (vs 0.5 in Reno) @word=loss",
-    "count: 0.5 -> 0.7 factor @word=0.7"
+    "count: 0.5 -> 0.7 factor @word=multiplies",
+    "row: Reno: x0.5 -> CUBIC: x0.7 @word=0.7"
    ],
    "delivery": "punch",
    "sfx": "pop@1.0"
@@ -1043,8 +1056,8 @@
    "do": [
     "highlight: L2 @word=list",
     "mark: bbr @word=BBR",
-    "row: bbr: different approach @word=different",
-    "badge: BBR: different approach @word=approach"
+    "row: bbr -> different approach @word=different",
+    "badge: BBR in kernel list @word=list"
    ],
    "delivery": "aside"
   },
