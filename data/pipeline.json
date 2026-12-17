@@ -8,10 +8,6 @@
    "title": "How Does TCP Find Your Bandwidth Limit?",
    "from_long": null
   },
-  "2026-12-19-L": {
-   "title": "Why Do React Server Components Never Ship to Your Browser?",
-   "from_long": null
-  },
   "2026-12-21-L": {
    "title": "How Does Rust Manage Memory Without a Garbage Collector?",
    "from_long": null
@@ -76,16 +72,68 @@
    "title": "Why Can Postgres Block Writes at 2 Billion Transactions?",
    "from_long": null
   },
+  "2026-12-29-L": {
+   "title": "How Does Postgres Survive a Crash in the Middle of a Write?",
+   "from_long": null
+  },
   "2026-12-29-S1": {
    "title": "How Does Linux Fork a Huge Process Without Copying RAM?",
+   "from_long": null
+  },
+  "2026-12-30-L": {
+   "title": "How Does Kubernetes Pick Which Node Runs Your Pod?",
    "from_long": null
   },
   "2026-12-30-S1": {
    "title": "How Does nginx Decide Which Server Gets Your Request?",
    "from_long": null
   },
+  "2026-12-31-L": {
+   "title": "How Does React Turn a State Change Into Pixels?",
+   "from_long": null
+  },
   "2026-12-31-S1": {
    "title": "How Does TypeScript Know a Type Inside an if Block?",
+   "from_long": null
+  },
+  "2027-01-01-L": {
+   "title": "How Does Go Collect Garbage While Your Program Keeps Running?",
+   "from_long": null
+  },
+  "2027-01-01-S1": {
+   "title": "Why Does git rebase Give Your Commits New IDs?",
+   "from_long": null
+  },
+  "2027-01-02-L": {
+   "title": "How Does Redis Keep Your Data After a Restart?",
+   "from_long": null
+  },
+  "2027-01-02-S1": {
+   "title": "How Does git bisect Find a Bad Commit So Fast?",
+   "from_long": null
+  },
+  "2027-01-03-L": {
+   "title": "How Do Embeddings Let an AI Search by Meaning?",
+   "from_long": null
+  },
+  "2027-01-03-S1": {
+   "title": "Why Does One Changed Line Rebuild Your Whole Dockerfile?",
+   "from_long": null
+  },
+  "2027-01-04-L": {
+   "title": "How Does WebAssembly Run Untrusted Code Safely?",
+   "from_long": null
+  },
+  "2027-01-04-S1": {
+   "title": "How Does an LLM Choose Its Next Word?",
+   "from_long": null
+  },
+  "2027-01-05-L": {
+   "title": "How Does Kubernetes Update an App Without Downtime?",
+   "from_long": null
+  },
+  "2027-01-05-S1": {
+   "title": "How Does a Kubernetes Service Find Pods That Keep Moving?",
    "from_long": null
   }
  },
