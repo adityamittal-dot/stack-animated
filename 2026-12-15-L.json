@@ -514,8 +514,8 @@
    "scene": "hook",
    "do": [
     "focus: orders @word=Kafka",
-    "label: five design choices @word=neither",
     "row: log -> offsets -> retention -> pagecache -> sendfile @word=reasons",
+    "label: five design choices @word=short",
     "mark: design choices @word=choices",
     "focus: all @word=topic"
    ],
@@ -588,10 +588,10 @@
    "scene": "log",
    "do": [
     "label: constant-time appends and reads @word=Appends",
-    "mark: L2:order @word=reads",
-    "highlight: L3 @word=constant",
-    "label: reads do not block writes @word=block",
-    "badge: O(1) @word=other"
+    "highlight: L3 @word=reads",
+    "badge: O(1) @word=constant",
+    "mark: L3:order @word=time",
+    "label: reads do not block writes @word=block"
    ],
    "delivery": "normal"
   },
@@ -648,8 +648,8 @@
    "scene": "acks",
    "do": [
     "step: broker marks it consumed, then deletes it @word=Most",
-    "highlight: step2 @word=broker",
-    "mark: deletes @word=consumed"
+    "highlight: step2 @word=messaging",
+    "mark: deletes @word=delete"
    ],
    "delivery": "normal"
   },
@@ -658,10 +658,10 @@
    "scene": "acks",
    "do": [
     "step: mark early, crash: message lost @word=early",
-    "highlight: step3 @word=crash",
+    "highlight: step3 @word=early",
     "step: wait for ack, crash: consumed twice @word=wait",
-    "highlight: step4 @word=arrives",
-    "mark: twice @word=twice"
+    "highlight: step4 @word=wait",
+    "mark: twice @word=means"
    ],
    "delivery": "normal"
   },
@@ -791,9 +791,9 @@
    "scene": "keep",
    "do": [
     "step: default: 168 hours, a week @word=log.retention.hours",
-    "highlight: step3 @word=168",
+    "highlight: step3 @word=log.retention.hours",
     "step: log.retention.bytes: maximum size @word=log.retention.bytes",
-    "highlight: step4 @word=deleting"
+    "highlight: step4 @word=maximum"
    ],
    "delivery": "normal"
   },
@@ -924,7 +924,7 @@
    "scene": "batch",
    "do": [
     "step: bound: say 64kB or 10 ms @word=You",
-    "highlight: step3 @word=the",
+    "highlight: step3 @word=waiting",
     "mark: 64kB or 10 ms @word=64kB"
    ],
    "delivery": "normal"
@@ -934,7 +934,7 @@
    "scene": "batch",
    "do": [
     "step: small extra latency, better throughput @word=That",
-    "highlight: step4 @word=better",
+    "highlight: step4 @word=trades",
     "label: fewer, larger server I/O ops @word=fewer",
     "focus: all @word=servers"
    ],
@@ -972,7 +972,7 @@
    "do": [
     "step: app reads into a user-space buffer @word=Then",
     "highlight: step2 @word=application",
-    "label: copy 2: kernel -> user space (syscall 1) @word=kernel"
+    "label: copy 2: kernel -> user space (syscall 1) @word=reads"
    ],
    "delivery": "normal"
   },
@@ -982,7 +982,7 @@
    "do": [
     "step: app writes into a socket buffer @word=Then",
     "highlight: step3 @word=application",
-    "label: copy 3: user space -> socket buffer (syscall 2) @word=kernel"
+    "label: copy 3: user space -> socket buffer (syscall 2) @word=writes"
    ],
    "delivery": "normal"
   },
@@ -992,7 +992,7 @@
    "do": [
     "step: OS copies socket buffer to NIC buffer @word=Finally",
     "highlight: step4 @word=copies",
-    "label: copy 4: socket buffer -> NIC buffer @word=network",
+    "label: copy 4: socket buffer -> NIC buffer @word=copies",
     "mark: NIC buffer @word=where"
    ],
    "delivery": "normal"
@@ -1003,7 +1003,7 @@
    "do": [
     "focus: all @word=clearly",
     "badge: four copies, two system calls @word=four",
-    "label: four copies, two system calls @word=four"
+    "label: four copies, two system calls @word=inefficient"
    ],
    "delivery": "punch"
   },
@@ -1024,8 +1024,8 @@
    "do": [
     "label: Linux sendfile() syscall @word=On",
     "packet: pagecache -> nic label=sendfile @word=sendfile",
-    "focus: nic @word=to",
     "label: direct OS copy to NIC buffer @word=directly",
+    "focus: nic @word=final",
     "packet: nic -> billing label=chunk @word=needed"
    ],
    "delivery": "normal",
