@@ -1,0 +1,259 @@
+{
+ "id": "2027-01-02-S1",
+ "format": "short",
+ "title": "How Does git bisect Find a Bad Commit So Fast?",
+ "topic": "git bisect as binary search over commit history",
+ "playlist": "Developer Tools",
+ "music_mood": "focus",
+ "hook_text": "Which commit broke it?",
+ "description": "How git bisect uses binary search over your commit history to find the first bad commit, roughly ten steps for 675 revisions in Git's own example, including git bisect run with a test script.",
+ "tags": [
+  "git bisect",
+  "git bisect run",
+  "binary search",
+  "find bad commit",
+  "git debugging",
+  "git tutorial",
+  "git tips",
+  "developer tools",
+  "debugging",
+  "programming"
+ ],
+ "hashtags": [
+  "#git",
+  "#programming",
+  "#debugging"
+ ],
+ "comment": "Have you ever used git bisect run? Tell me what script you used.",
+ "related_long": null,
+ "sources": [
+  "https://git-scm.com/docs/git-bisect",
+  "https://git-scm.com/book/en/v2/Git-Tools-Debugging-with-Git"
+ ],
+ "scenes": {
+  "term": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "tab": {
+   "kind": "table",
+   "title": "Bisect range",
+   "columns": [
+    "Position",
+    "Action"
+   ]
+  },
+  "stp": {
+   "kind": "steps",
+   "title": "One round"
+  }
+ },
+ "lines": [
+  {
+   "text": "Your app broke somewhere in a long history. You can't read every commit.",
+   "scene": "term",
+   "do": [
+    "title: git *bisect* @word=Your",
+    "type: git bisect start @word=broke",
+    "press: enter @word=can't",
+    "badge: long history @word=history."
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "Git doesn't check them one by one. It binary searches your history for the commit that introduced the bug.",
+   "scene": "term",
+   "do": [
+    "badge: not one by one @word=one",
+    "badge: binary search @word=binary",
+    "label: finds the first bad commit @word=introduced"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "You mark the current commit bad, and name an older commit you know is good.",
+   "scene": "term",
+   "do": [
+    "type: git bisect bad @word=bad,",
+    "press: enter @word=bad,",
+    "type: git bisect good v1.2 @word=older",
+    "badge: example tag @word=know",
+    "press: enter @word=good."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Git then jumps to a commit roughly halfway between the two, and checks it out.",
+   "scene": "tab",
+   "do": [
+    "title: Pick the *Middle* @word=Git",
+    "row: old | good @word=jumps",
+    "row: middle | test @word=halfway",
+    "row: new | bad @word=checks",
+    "highlight: row2 @word=checks"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "You test it. If it works, the older half is gone. If it fails, the newer half is.",
+   "scene": "stp",
+   "do": [
+    "step: Test the middle @word=test",
+    "step: Works: drop older half @word=works,",
+    "step: Fails: drop newer half @word=fails,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So every answer halves the range. Git's own example says six hundred seventy-five revisions left is roughly ten steps.",
+   "scene": "tab",
+   "do": [
+    "title: Halve the *Range* @word=halves",
+    "row: 675 left | roughly 10 steps @word=six",
+    "row: 337 left | roughly 9 steps @word=ten"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "When nothing is left to test, Git names the first bad commit.",
+   "scene": "term",
+   "do": [
+    "badge: first bad commit @word=names",
+    "label: refs/bisect/bad points at it @word=first"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Better, hand it a script. With git bisect run, exit zero means good, and one through one twenty-seven means bad.",
+   "scene": "term",
+   "do": [
+    "type: git bisect run make @word=script.",
+    "press: enter @word=script.",
+    "badge: exit 0 = good @word=zero",
+    "badge: 1-127 = bad @word=bad."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Except one twenty-five, which means skip.",
+   "scene": "term",
+   "do": [
+    "badge: 125 = skip @word=twenty-five,",
+    "label: cannot be tested @word=skip"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "When you finish, git bisect reset takes you back to where you started.",
+   "scene": "term",
+   "do": [
+    "type: git bisect reset @word=git",
+    "press: enter @word=reset",
+    "label: back on original HEAD @word=back"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "So don't read history. Halve it, again and again, until one commit is left.",
+   "scene": "term",
+   "do": [
+    "clear: stage @word=So",
+    "title: Halve *History* @word=Halve",
+    "badge: one commit left @word=until"
+   ],
+   "delivery": "normal"
+  }
+ ],
+ "claims": [
+  {
+   "line": 1,
+   "claim": "git bisect uses binary search to find the commit that introduced a bug.",
+   "source": "https://git-scm.com/docs/git-bisect",
+   "quote": "This command uses a binary search algorithm to find which commit in your project’s history introduced a bug."
+  },
+  {
+   "line": 2,
+   "claim": "Mark the current commit bad and a known-good older commit good (v1.2 is the docs' example tag).",
+   "source": "https://git-scm.com/docs/git-bisect",
+   "quote": "v2.6.13-rc2 is known to be good"
+  },
+  {
+   "line": 2,
+   "claim": "Current version bad.",
+   "source": "https://git-scm.com/docs/git-bisect",
+   "quote": "Current version is bad"
+  },
+  {
+   "line": 2,
+   "claim": "v1.2 as a good tag in the docs' example.",
+   "source": "https://git-scm.com/docs/git-bisect",
+   "quote": "HEAD is bad, v1.2 is good"
+  },
+  {
+   "line": 3,
+   "claim": "Git selects a commit in the middle of the range and checks it out.",
+   "source": "https://git-scm.com/docs/git-bisect",
+   "quote": "selects a commit in the middle of that range of history, checks it out"
+  },
+  {
+   "line": 4,
+   "claim": "If the middle commit is broken the bug came before it; if not, after it.",
+   "source": "https://git-scm.com/book/en/v2/Git-Tools-Debugging-with-Git",
+   "quote": "If it does, then it was introduced sometime before this middle commit; if it doesn’t, then the problem was introduced sometime after the middle commit."
+  },
+  {
+   "line": 5,
+   "claim": "Docs example: 675 revisions left, roughly 10 steps; then 337, roughly 9.",
+   "source": "https://git-scm.com/docs/git-bisect",
+   "quote": "Bisecting: 675 revisions left to test after this (roughly 10 steps)"
+  },
+  {
+   "line": 5,
+   "claim": "Second example line.",
+   "source": "https://git-scm.com/docs/git-bisect",
+   "quote": "Bisecting: 337 revisions left to test after this (roughly 9 steps)"
+  },
+  {
+   "line": 6,
+   "claim": "When no revisions are left, git prints the first bad commit; refs/bisect/bad points at it.",
+   "source": "https://git-scm.com/docs/git-bisect",
+   "quote": "Eventually there will be no more revisions left to inspect, and the command will print out a description of the first bad commit."
+  },
+  {
+   "line": 6,
+   "claim": "refs/bisect/bad.",
+   "source": "https://git-scm.com/docs/git-bisect",
+   "quote": "will be left pointing at that commit."
+  },
+  {
+   "line": 7,
+   "claim": "bisect run: exit 0 good, 1-127 except 125 bad.",
+   "source": "https://git-scm.com/docs/git-bisect",
+   "quote": "should exit with code 0 if the current source code is good/old, and exit with a code between 1 and 127 (inclusive), except 125, if the current source code is bad/new."
+  },
+  {
+   "line": 7,
+   "claim": "git bisect run make is a docs example.",
+   "source": "https://git-scm.com/docs/git-bisect",
+   "quote": "\"make\" builds the app"
+  },
+  {
+   "line": 8,
+   "claim": "Exit 125: cannot be tested, revision skipped.",
+   "source": "https://git-scm.com/docs/git-bisect",
+   "quote": "The special exit code 125 should be used when the current source code cannot be tested. If the script exits with this code, the current revision will be skipped"
+  },
+  {
+   "line": 9,
+   "claim": "git bisect reset returns to where you were before you started.",
+   "source": "https://git-scm.com/book/en/v2/Git-Tools-Debugging-with-Git",
+   "quote": "you should run git bisect reset to reset your HEAD to where you were before you started"
+  },
+  {
+   "line": 9,
+   "claim": "Docs: returns to the original HEAD.",
+   "source": "https://git-scm.com/docs/git-bisect",
+   "quote": "After a bisect session, to clean up the bisection state and return to the original HEAD, issue the following command:"
+  }
+ ]
+}
