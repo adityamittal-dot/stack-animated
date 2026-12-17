@@ -1,9 +1,0 @@
-{"pass": true, "changed": [
- "Every technical line now has a claim with an exact quote (63 claims, was 13); added Google ML Crash Course, Google similarity-measures page and Voyage AI/MongoDB migration doc as sources",
- "Lines 40-42 reordered so pgvector is introduced before its README/code is used; chapter 'Vectors In Postgres' moved from line 42 to 40; banned 'simply' removed",
- "Unquoted 'own explanations' (training/similar usage, different models incomparable, cosine distance vs similarity flip) replaced with quoted statements; 'cannot compare' softened to 'generally not comparable'",
- "Line 45: <-> named as L2 distance per README; code card comments fixed and mark: line numbers corrected",
- "Real value added: text-embedding-3-small returns 1536 numbers by default (count: 2 -> 1536); toy ranking hedged as 'in our sketch' / 'should'",
- "Overclaims cut: 'never write a synonym list', 'checks every row', 'index can skip rows', 'slow part done a single time'",
- "Directive fixes: packet with undefined nodes a -> b, strike: on a table, first row of ex table on its first line; 6.85 s visual-gap warning gone (max 5.79 s)"
-], "unresolved": []}

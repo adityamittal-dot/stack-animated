@@ -1,6 +1,0 @@
-{"pass": true, "changed": [
- "package.json-first fix now quoted from docs.docker.com/build/cache/optimize/ (was flagged DOUBTFUL); source added",
- "Overclaims fixed: 'still from scratch' (line 1), 'only rebuilds when package.json changes' (line 9), 'only the layers beneath' rerun (line 12)",
- "Close paraphrases of docs sentences reworded (lines 2, 4)",
- "Code scenes get WORKDIR /app as in Docker's example; step: in code scene replaced by highlight:, mark line numbers fixed; two @word anchors that matched nothing fixed"
-], "unresolved": []}

@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17T14:55",
+ "updated": "2026-12-17T15:36",
  "open_slots_next_days": {
   "long": [],
   "short": []
@@ -13,11 +13,6 @@
   },
   "2026-12-18-L": {
    "title": "How Does TCP Find Your Bandwidth Limit?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-19-L": {
-   "title": "Why Do React Server Components Never Ship to Your Browser?",
    "writer": "claude",
    "facts_checked": true
   },
@@ -104,7 +99,7 @@
   "2026-12-29-L": {
    "title": "How Does Postgres Survive a Crash in the Middle of a Write?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2026-12-29-S1": {
    "title": "How Does Linux Fork a Huge Process Without Copying RAM?",
@@ -114,7 +109,7 @@
   "2026-12-30-L": {
    "title": "How Does Kubernetes Pick Which Node Runs Your Pod?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2026-12-30-S1": {
    "title": "How Does nginx Decide Which Server Gets Your Request?",
@@ -124,7 +119,7 @@
   "2026-12-31-L": {
    "title": "How Does React Turn a State Change Into Pixels?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2026-12-31-S1": {
    "title": "How Does TypeScript Know a Type Inside an if Block?",
@@ -134,52 +129,52 @@
   "2027-01-01-L": {
    "title": "How Does Go Collect Garbage While Your Program Keeps Running?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2027-01-01-S1": {
    "title": "Why Does git rebase Give Your Commits New IDs?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2027-01-02-L": {
    "title": "How Does Redis Keep Your Data After a Restart?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2027-01-02-S1": {
    "title": "How Does git bisect Find a Bad Commit So Fast?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2027-01-03-L": {
    "title": "How Do Embeddings Let an AI Search by Meaning?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2027-01-03-S1": {
    "title": "Why Does One Changed Line Rebuild Your Whole Dockerfile?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2027-01-04-L": {
    "title": "How Does WebAssembly Run Untrusted Code Safely?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2027-01-04-S1": {
    "title": "How Does an LLM Choose Its Next Word?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2027-01-05-L": {
    "title": "How Does Kubernetes Update an App Without Downtime?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   },
   "2027-01-05-S1": {
    "title": "How Does a Kubernetes Service Find Pods That Keep Moving?",
    "writer": "claude",
-   "facts_checked": false
+   "facts_checked": true
   }
  },
  "unused_topics": {
@@ -208,7 +203,6 @@
   "Why CrashLoopBackOff Doesn't Replace the Pod",
   "How Does Kafka Deliver Disk Logs at Network Speed?",
   "How Does TCP Find Your Bandwidth Limit?",
-  "Why Do React Server Components Never Ship to Your Browser?",
   "How Does Rust Manage Memory Without a Garbage Collector?",
   "Why One Timestamp Kills Your AI Prompt Cache",
   "Why Can't You Jump to Character 100 in UTF-8?",
@@ -358,7 +352,7 @@
   },
   {
    "title": "Why Does git rebase Give Your Commits New IDs?",
-   "first_line": "Rebase changes nothing in your code, yet every commit it touches gets a new ID.",
+   "first_line": "Rebase replays your commits with the same changes, yet every replayed commit comes out with a new ID.",
    "music_mood": "drive",
    "scene_kinds": [
     "title",
@@ -451,7 +445,7 @@
   },
   {
    "title": "How Does an LLM Choose Its Next Word?",
-   "first_line": "Your chatbot writes one word at a time, and every word is a roll of weighted dice.",
+   "first_line": "Your chatbot writes one token at a time, and when it samples, each token is a weighted dice roll.",
    "music_mood": "drive",
    "scene_kinds": [
     "network",
