@@ -491,7 +491,7 @@
    "scene": "hook",
    "do": [
     "focus: all @word=We",
-    "label: disks are slow? @word=are",
+    "label: disks are slow? @word=disks",
     "label: forgets on delivery @word=queue",
     "mark: forgets @word=forgets"
    ],
@@ -528,7 +528,7 @@
    "do": [
     "title: Disks: slow and *fast* @word=Start",
     "row: Linear writes | about 600MB/sec @word=Start",
-    "label: slow vs fast @word=slower",
+    "label: slow vs fast @word=both",
     "highlight: row1 @word=faster",
     "label: depends on how they are used @word=depending"
    ],
@@ -683,7 +683,7 @@
    "do": [
     "row: analytics | orders-0 | 5 @word=So",
     "focus: all @word=single",
-    "label: next offset to consume = one integer @word=integer",
+    "label: next offset to consume = one integer @word=position",
     "mark: 3 @word=next",
     "mark: 5 @word=one"
    ],
@@ -780,7 +780,8 @@
    "scene": "keep",
    "do": [
     "highlight: step1 @word=The",
-    "step: size: discard when the log reaches a limit @word=data",
+    "mark: fixed period @word=fixed",
+    "step: size: discard when the log reaches a limit @word=when",
     "highlight: step2 @word=size"
    ],
    "delivery": "normal"
@@ -924,7 +925,7 @@
    "do": [
     "step: bound: say 64kB or 10 ms @word=You",
     "highlight: step3 @word=the",
-    "mark: 10 ms @word=64kB"
+    "mark: 64kB or 10 ms @word=64kB"
    ],
    "delivery": "normal"
   },
@@ -961,7 +962,7 @@
     "label: one chunk on its way to billing @word=chunk",
     "highlight: step1 @word=First",
     "label: copy 1: disk -> pagecache @word=reads",
-    "mark: pagecache @word=from"
+    "mark: pagecache @word=into"
    ],
    "delivery": "normal"
   },
@@ -1050,7 +1051,7 @@
    "do": [
     "focus: pagecache @word=With",
     "label: reused across consumer groups @word=two",
-    "label: copied into pagecache once @word=once",
+    "label: copied into pagecache once @word=copied",
     "packet: pagecache -> nic label=reused @word=reused",
     "packet: nic -> billing label=sent @word=consumption"
    ],
@@ -1112,7 +1113,7 @@
     "mark: Log @word=log",
     "label: append and serve chunks @word=broker",
     "label: each group keeps one integer @word=each",
-    "mark: Offsets @word=each"
+    "mark: one integer @word=each"
    ],
    "delivery": "normal"
   },
@@ -1134,6 +1135,7 @@
     "label: disks are slow @word=Disks",
     "label: designed disk structure @word=properly",
     "row: log -> offsets -> retention -> pagecache -> sendfile @word=designed",
+    "mark: disk structure @word=structure",
     "label: as fast as the network @word=fast"
    ],
    "delivery": "reveal"
