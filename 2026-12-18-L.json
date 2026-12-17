@@ -1,0 +1,1089 @@
+{
+ "id": "2026-12-18-L",
+ "format": "long",
+ "title": "How Does TCP Find Your Bandwidth Limit?",
+ "topic": "How TCP discovers link capacity with no signal from the network: slow start, router queue overflow and drops, fast retransmit, congestion avoidance, the AIMD sawtooth, and CUBIC as the modern Linux default",
+ "playlist": "Networking",
+ "music_mood": "focus",
+ "thumbnail": {
+  "text": "TCP Finds Limits"
+ },
+ "description": "How TCP finds how fast it can send over a path it cannot see: the congestion window, slow start, router queues and tail drop, three duplicate ACKs, ssthresh, congestion avoidance and the sawtooth, built from RFC 5681 sections 3.1 and 3.2, plus a look at CUBIC (RFC 9438) and where BBR fits.",
+ "tags": [
+  "tcp congestion control",
+  "slow start",
+  "congestion avoidance",
+  "aimd sawtooth",
+  "how tcp works",
+  "cwnd",
+  "ssthresh",
+  "cubic tcp",
+  "bbr",
+  "tail drop",
+  "networking explained",
+  "operating systems"
+ ],
+ "hashtags": [
+  "#tcp",
+  "#networking",
+  "#linux"
+ ],
+ "chapters": [
+  {
+   "line": 0,
+   "title": "A Link You Cannot See"
+  },
+  {
+   "line": 7,
+   "title": "One Window Rules the Sender"
+  },
+  {
+   "line": 15,
+   "title": "Slow Start"
+  },
+  {
+   "line": 26,
+   "title": "Where the Drops Come From"
+  },
+  {
+   "line": 39,
+   "title": "Congestion Avoidance and the Sawtooth"
+  },
+  {
+   "line": 54,
+   "title": "Modern Linux: CUBIC and BBR"
+  }
+ ],
+ "sources": [
+  "https://www.rfc-editor.org/rfc/rfc5681.html",
+  "https://www.rfc-editor.org/rfc/rfc9438.html",
+  "https://www.rfc-editor.org/rfc/rfc7567.html"
+ ],
+ "claims": [
+  {
+   "line": 7,
+   "claim": "cwnd is a sender-side limit on data sent before an ACK.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "The congestion window (cwnd) is a sender-side limit on the amount of data the sender can transmit into the network before receiving an acknowledgment (ACK)"
+  },
+  {
+   "line": 12,
+   "claim": "The minimum of cwnd and rwnd governs transmission.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "The minimum of cwnd and rwnd governs data transmission."
+  },
+  {
+   "line": 13,
+   "claim": "ssthresh determines whether slow start or congestion avoidance is used.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "is used to determine whether the slow start or congestion avoidance algorithm is used to control data transmission"
+  },
+  {
+   "line": 14,
+   "claim": "The algorithms use loss as the congestion signal.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "work in terms of using loss as the signal of congestion"
+  },
+  {
+   "line": 15,
+   "claim": "Initial window is 3*SMSS for 1095 < SMSS <= 2190 bytes.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "IW = 3 * SMSS bytes and MUST NOT be more than 3 segments"
+  },
+  {
+   "line": 16,
+   "claim": "Slow start increments cwnd by at most SMSS per ACK of new data.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "a TCP increments cwnd by at most SMSS bytes for each ACK received that cumulatively acknowledges new data"
+  },
+  {
+   "line": 19,
+   "claim": "Doubling per round trip is arithmetic from the per-ACK rule (3 ACKs give +3), not a quoted claim; the per-ACK rule itself is quoted.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "cwnd += min (N, SMSS)"
+  },
+  {
+   "line": 23,
+   "claim": "The initial ssthresh is arbitrarily high so slow start continues until congestion is seen (path size of 40 is a made-up example).",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "The initial value of ssthresh SHOULD be set arbitrarily high"
+  },
+  {
+   "line": 27,
+   "claim": "A router queue has a maximum length; packets beyond it are dropped.",
+   "source": "https://www.rfc-editor.org/rfc/rfc7567.html",
+   "quote": "accept packets for the queue until the maximum length is reached, then reject (drop) subsequent incoming packets"
+  },
+  {
+   "line": 28,
+   "claim": "Dropping the most recent arrival when the queue is full is called tail drop.",
+   "source": "https://www.rfc-editor.org/rfc/rfc7567.html",
+   "quote": "is dropped when the queue is full"
+  },
+  {
+   "line": 30,
+   "claim": "RFC 5681 works in terms of loss as the signal of congestion.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "using loss as the signal of congestion"
+  },
+  {
+   "line": 31,
+   "claim": "ECN could also be used as a signal.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "Explicit Congestion Notification (ECN) could also be used"
+  },
+  {
+   "line": 32,
+   "claim": "Three duplicate ACKs indicate a segment has been lost.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "The fast retransmit algorithm uses the arrival of 3 duplicate ACKs"
+  },
+  {
+   "line": 33,
+   "claim": "After 3 duplicate ACKs TCP retransmits without waiting for the retransmission timer.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "without waiting for the retransmission timer to expire"
+  },
+  {
+   "line": 35,
+   "claim": "ssthresh = max(FlightSize/2, 2*SMSS) on loss.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "ssthresh = max (FlightSize / 2, 2*SMSS)"
+  },
+  {
+   "line": 36,
+   "claim": "On the next ACK of new data after recovery, cwnd is set to ssthresh.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "a TCP MUST set cwnd to ssthresh"
+  },
+  {
+   "line": 37,
+   "claim": "After a timeout cwnd is no more than the loss window, 1 full-sized segment.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "cwnd MUST be set to no more than the loss window, LW, which equals 1 full-sized segment"
+  },
+  {
+   "line": 41,
+   "claim": "Congestion avoidance adds roughly 1 full-sized segment per RTT.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "During congestion avoidance, cwnd is incremented by roughly 1 full-sized segment per round-trip time (RTT)"
+  },
+  {
+   "line": 40,
+   "claim": "Slow start is used when cwnd < ssthresh.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "The slow start algorithm is used when cwnd < ssthresh"
+  },
+  {
+   "line": 50,
+   "claim": "RFC 5681 cites early work on additive-increase, multiplicative-decrease congestion control.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "Additional early work in additive-increase, multiplicative-decrease congestion control"
+  },
+  {
+   "line": 53,
+   "claim": "Setting ssthresh high lets network conditions dictate the sending rate.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "Setting ssthresh as high as possible allows the network conditions, rather than some arbitrary host limit, to dictate the sending rate"
+  },
+  {
+   "line": 55,
+   "claim": "RFC 9438 calls Reno the classical congestion control that CUBIC improves on.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9438.html",
+   "quote": "substantial benefits over classical Reno congestion control"
+  },
+  {
+   "line": 56,
+   "claim": "CUBIC adopted as default in Linux, Windows, Apple stacks.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9438.html",
+   "quote": "CUBIC has been adopted as the default TCP congestion control algorithm in the Linux, Windows, and Apple stacks"
+  },
+  {
+   "line": 59,
+   "claim": "CUBIC uses a cubic window increase in terms of time since last congestion event.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9438.html",
+   "quote": "CUBIC [HRX08] uses a cubic window increase function in terms of the elapsed time from the last congestion event"
+  },
+  {
+   "line": 61,
+   "claim": "beta_cubic SHOULD be 0.7, different from RFC 5681's decrease factor.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9438.html",
+   "quote": "SHOULD be set to 0.7, which is different from the multiplicative decrease factor used in [RFC5681]"
+  },
+  {
+   "line": 20,
+   "claim": "Slow start ends when cwnd exceeds ssthresh or when congestion is observed.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "Slow start ends when cwnd exceeds ssthresh"
+  },
+  {
+   "line": 11,
+   "claim": "cwnd limits data sent before an ACK is received (pipe analogy is illustrative).",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "before receiving an acknowledgment (ACK)"
+  },
+  {
+   "line": 29,
+   "claim": "Tail drop signals congestion only when the queue has become full.",
+   "source": "https://www.rfc-editor.org/rfc/rfc7567.html",
+   "quote": "since tail drop signals congestion (via a packet drop) only when the queue has become full"
+  },
+  {
+   "line": 34,
+   "claim": "A duplicate ACK means the segment has left the network and is in the receiver's buffer.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "that segment has left the network and is in the receiver"
+  },
+  {
+   "line": 38,
+   "claim": "After a timeout retransmit, slow start grows cwnd from 1 segment to ssthresh, then congestion avoidance takes over.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "the TCP sender uses the slow start algorithm to increase the window from 1 full-sized segment to the new value of ssthresh"
+  },
+  {
+   "line": 60,
+   "claim": "CUBIC's plateau is at the remembered window; concave increase continues until then, then convex.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9438.html",
+   "quote": "The cubic function is set to have its plateau at the remembered congestion window size, so that the concave window increase continues until then"
+  },
+  {
+   "line": 8,
+   "claim": "Slow start and congestion avoidance MUST be used by a TCP sender.",
+   "source": "https://www.rfc-editor.org/rfc/rfc5681.html",
+   "quote": "The slow start and congestion avoidance algorithms MUST be used by a TCP sender"
+  },
+  {
+   "line": 57,
+   "claim": "CUBIC is a modification of classical Reno.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9438.html",
+   "quote": "is a modification to the congestion control algorithm of classical Reno"
+  },
+  {
+   "line": 58,
+   "claim": "CUBIC is to be regarded as the most widely deployed standard.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9438.html",
+   "quote": "It is therefore to be regarded as the currently most widely deployed standard for TCP congestion control"
+  }
+ ],
+ "scenes": {
+  "hook_net": {
+   "kind": "network",
+   "nodes": [
+    "server",
+    "router",
+    "client"
+   ],
+   "labels": {
+    "server": "Server",
+    "router": "Router",
+    "client": "Your laptop"
+   }
+  },
+  "limits": {
+   "kind": "steps",
+   "title": "What the sender tracks"
+  },
+  "window_seq": {
+   "kind": "sequence",
+   "actors": [
+    "sender",
+    "receiver"
+   ],
+   "labels": {
+    "sender": "Sender",
+    "receiver": "Receiver"
+   }
+  },
+  "ss_table": {
+   "kind": "table",
+   "title": "cwnd per round trip (example)",
+   "columns": [
+    "Round",
+    "cwnd (segments)",
+    "Mode"
+   ]
+  },
+  "queue_net": {
+   "kind": "network",
+   "nodes": [
+    "server",
+    "router",
+    "client"
+   ],
+   "labels": {
+    "server": "Sender",
+    "router": "Router",
+    "client": "Receiver"
+   },
+   "show_all": true
+  },
+  "loss_steps": {
+   "kind": "steps",
+   "title": "After a drop"
+  },
+  "rules_code": {
+   "kind": "code",
+   "lang": "python",
+   "title": "RFC 5681 in miniature",
+   "source": "# on every ACK of new data\nif cwnd < ssthresh:\n    cwnd += min(N, SMSS)    # slow start\nelse:\n    cwnd += SMSS / cwnd * SMSS  # ~1 segment per RTT\n# on 3 duplicate ACKs\nssthresh = max(FlightSize / 2, 2 * SMSS)\ncwnd = ssthresh   # after recovery"
+  },
+  "saw_table": {
+   "kind": "table",
+   "title": "Climbing and halving (example)",
+   "columns": [
+    "Event",
+    "cwnd (segments)",
+    "Mode"
+   ]
+  },
+  "term_linux": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "recap": {
+   "kind": "title",
+   "text": "One Loop. Always Probing.",
+   "sub": "slow start · drop · halve · climb"
+  }
+ },
+ "lines": [
+  {
+   "text": "You start a download, and nothing on the path tells you how fast you are allowed to go.",
+   "scene": "hook_net",
+   "do": [
+    "focus: server @word=download",
+    "packet: server -> router label=data @word=nothing",
+    "badge: no speed limit announced @word=fast"
+   ],
+   "delivery": "punch",
+   "sfx": "tick@0.4"
+  },
+  {
+   "text": "The server could push out everything at once. Somewhere in the middle, one link can carry only a fraction of that.",
+   "scene": "hook_net",
+   "do": [
+    "packet: server -> router label=full burst @word=push",
+    "focus: router @word=middle",
+    "label: router Unknown capacity @word=link",
+    "packet: router -> client label=fraction @word=fraction"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Send too much, and a router fills its queue and starts discarding packets.",
+   "scene": "hook_net",
+   "do": [
+    "packet: server -> router label=too much @word=Send",
+    "focus: router @word=router",
+    "badge: queue full, packets dropped @word=discarding"
+   ],
+   "delivery": "normal",
+   "sfx": "pop@1.5"
+  },
+  {
+   "text": "Send too little, and you waste a perfectly good connection. So how does your computer find the limit?",
+   "scene": "hook_net",
+   "do": [
+    "focus: client server @word=waste",
+    "label: Wasted capacity @word=perfectly"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Nobody in the middle announces the number to you. Your laptop can only try something and watch what happens next.",
+   "scene": "hook_net",
+   "do": [
+    "focus: client @word=Nobody",
+    "badge: no number to read @word=number",
+    "label: Try, watch, adjust @word=try"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "TCP's answer is blunt. It speeds up until something breaks, backs off, and then starts speeding up again.",
+   "scene": "hook_net",
+   "do": [
+    "focus: server client @word=answer",
+    "badge: speed up -> break -> back off @word=blunt",
+    "packet: router -> client label=faster @word=speeds",
+    "label: Backs off after loss @word=backs",
+    "focus: all @word=again"
+   ],
+   "delivery": "punch",
+   "sfx": "tick@0.5"
+  },
+  {
+   "text": "Our running example is one download across a path that can only hold so much, and we will follow it using the rules in RFC 5681.",
+   "scene": "hook_net",
+   "do": [
+    "focus: all @word=Our",
+    "label: Example download path @word=download",
+    "focus: server client @word=path",
+    "packet: server -> router label=example @word=follow",
+    "badge: RFC 5681 @word=RFC"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Start with the sender. RFC 5681 gives it a congestion window, called cwnd.",
+   "scene": "limits",
+   "do": [
+    "title: The *Sender's* Limits @word=Start",
+    "step: cwnd: the sender's own limit @word=sender",
+    "badge: RFC 5681 @word=RFC",
+    "highlight: step1 @word=cwnd"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The scheme is mandatory. RFC 5681 says a sender must use both slow start and congestion avoidance.",
+   "scene": "limits",
+   "do": [
+    "focus: all @word=mandatory",
+    "badge: required by RFC 5681 @word=mandatory",
+    "step: Slow start and congestion avoidance @word=slow",
+    "highlight: step2 @word=slow"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "It caps how much data you can send into the network before an acknowledgment comes back.",
+   "scene": "limits",
+   "do": [
+    "step: Data in flight is capped by cwnd @word=caps",
+    "highlight: step3 @word=caps",
+    "badge: cwnd caps data in flight @word=before"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A larger cwnd means more data in flight. A smaller one means the sender waits for acknowledgments sooner.",
+   "scene": "limits",
+   "do": [
+    "label: Bigger cwnd = more in flight @word=larger",
+    "label: Smaller cwnd = wait sooner @word=smaller",
+    "badge: smaller cwnd, more waiting @word=waits"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Think of cwnd as the size of the pipe that you are allowed to keep full. Acknowledgments returning are what let you send the next piece.",
+   "scene": "limits",
+   "do": [
+    "label: Pipe size = cwnd @word=cwnd",
+    "badge: keep the pipe full @word=full",
+    "step: Returning ACKs unlock the next send @word=Acknowledgments",
+    "highlight: step4 @word=Acknowledgments",
+    "badge: ACKs unlock new data @word=next"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The receiver keeps its own limit, the advertised window, and the smaller of the two governs sending.",
+   "scene": "limits",
+   "do": [
+    "clear: stage @word=The",
+    "step: rwnd: the receiver's limit @word=receiver",
+    "highlight: step1 @word=receiver",
+    "step: The smaller one wins @word=smaller",
+    "highlight: step2 @word=smaller"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.6"
+  },
+  {
+   "text": "A third variable, ssthresh, decides which of two growth modes the sender is in.",
+   "scene": "limits",
+   "do": [
+    "step: ssthresh picks the growth mode @word=ssthresh",
+    "highlight: step3 @word=ssthresh",
+    "badge: slow start vs congestion avoidance @word=growth"
+   ],
+   "delivery": "normal",
+   "sfx": "pop@0.5"
+  },
+  {
+   "text": "Nothing hands the sender a bandwidth number. In RFC 5681, the signal that you went too far is loss.",
+   "scene": "limits",
+   "do": [
+    "clear: stage @word=Nothing",
+    "step: No bandwidth number given @word=hands",
+    "highlight: step1 @word=hands",
+    "step: Signal in RFC 5681: loss @word=RFC",
+    "highlight: step2 @word=signal",
+    "mark: loss @word=loss"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "A connection begins small. For segments between 1095 and 2190 bytes, the initial window is three segments.",
+   "scene": "window_seq",
+   "do": [
+    "title: Slow *Start* @word=begins",
+    "focus: sender @word=begins",
+    "label: sender 1095-2190 byte segments @word=segments",
+    "badge: initial window = 3 @word=initial",
+    "arrow: sender -> receiver label=3 segments @word=three"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.4"
+  },
+  {
+   "text": "A typical 1460-byte segment falls in that range. The receiver acknowledges them, and each acknowledgment of new data lets cwnd grow by up to one segment.",
+   "scene": "window_seq",
+   "do": [
+    "label: sender Typical segment: 1460 bytes @word=typical",
+    "focus: receiver @word=acknowledges",
+    "arrow: receiver -> sender label=3 ACKs @word=acknowledges",
+    "focus: sender @word=cwnd",
+    "label: sender cwnd grows per ACK @word=grow"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.6"
+  },
+  {
+   "text": "Three acknowledgments, three segments of growth. The window is now six.",
+   "scene": "window_seq",
+   "do": [
+    "label: sender +3 segments from 3 ACKs @word=growth",
+    "badge: 3 ACKs -> +3 @word=growth",
+    "label: sender cwnd = 6 @word=six"
+   ],
+   "delivery": "normal",
+   "sfx": "pop@1.0"
+  },
+  {
+   "text": "Six segments go out, six acknowledgments return, and the window becomes twelve.",
+   "scene": "window_seq",
+   "do": [
+    "arrow: sender -> receiver label=6 segments @word=Six",
+    "arrow: receiver -> sender label=6 ACKs @word=acknowledgments",
+    "label: sender cwnd = 12 @word=twelve"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.5"
+  },
+  {
+   "text": "Each acknowledgment adds to the window, so the window doubles every round trip. It is called slow start, though the growth is fast.",
+   "scene": "window_seq",
+   "do": [
+    "arrow: sender -> receiver label=12 segments @word=doubles",
+    "badge: doubles each round trip @word=doubles",
+    "label: sender cwnd: 3 -> 6 -> 12 -> 24 @word=fast"
+   ],
+   "delivery": "punch",
+   "sfx": "pop@1.2"
+  },
+  {
+   "text": "Does slow start run forever? No. RFC 5681 says it ends when cwnd exceeds ssthresh, or when congestion is observed.",
+   "scene": "window_seq",
+   "do": [
+    "focus: all @word=forever",
+    "badge: ends at ssthresh or congestion @word=ends",
+    "focus: sender @word=cwnd",
+    "label: sender Stops when cwnd > ssthresh @word=exceeds",
+    "label: Stop on loss or ssthresh @word=congestion"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.5"
+  },
+  {
+   "text": "And the initial ssthresh is set arbitrarily high, so on a new connection, nothing holds the growth back until congestion shows up.",
+   "scene": "window_seq",
+   "do": [
+    "label: sender ssthresh = arbitrarily high @word=initial",
+    "badge: ssthresh starts arbitrarily high @word=arbitrarily",
+    "label: Growth continues until loss @word=nothing",
+    "focus: all @word=new",
+    "arrow: receiver -> sender label=12 ACKs @word=growth",
+    "label: sender cwnd = 24 @word=congestion"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Here is our example as a table. Round one starts at three, then six, then twelve, then twenty-four.",
+   "scene": "ss_table",
+   "do": [
+    "row: 1 | 3 | slow start @word=Here",
+    "row: 2 | 6 | slow start @word=six",
+    "row: 3 | 12 | slow start @word=twelve",
+    "row: 4 | 24 | slow start @word=twenty-four"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.5"
+  },
+  {
+   "text": "Say the path here can hold about forty segments at once, counting the packets waiting in a router's queue.",
+   "scene": "ss_table",
+   "do": [
+    "badge: example path holds about 40 @word=forty",
+    "highlight: row4 @word=forty",
+    "label: Path capacity ~40 segments @word=once"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "Round five wants forty-eight. That is more than the path can hold, and something has to give.",
+   "scene": "ss_table",
+   "do": [
+    "row: 5 | 48 | over the limit @word=forty-eight",
+    "highlight: row5 @word=forty-eight",
+    "mark: 48 @word=more"
+   ],
+   "delivery": "punch",
+   "sfx": "pop@1.0"
+  },
+  {
+   "text": "Remember, the path in this example is made up, so the exact numbers are ours. The mechanism is the one in the RFC.",
+   "scene": "ss_table",
+   "do": [
+    "label: Example numbers are illustrative @word=made",
+    "focus: all @word=mechanism",
+    "badge: mechanism from RFC 5681 @word=RFC"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "At the router, packets arrive faster than the outgoing link can send them.",
+   "scene": "queue_net",
+   "do": [
+    "focus: router @word=router",
+    "packet: server -> router label=48 segments @word=arrive",
+    "label: router Outgoing link is the bottleneck @word=outgoing",
+    "packet: router -> client label=slower @word=send"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.4"
+  },
+  {
+   "text": "The router holds the extras in a queue. That absorbs a burst, but a queue has a maximum length.",
+   "scene": "queue_net",
+   "do": [
+    "label: router Queue fills up @word=queue",
+    "packet: server -> router label=burst @word=absorbs",
+    "badge: finite queue @word=maximum"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Once it is full, the router drops the newest arrival. RFC 7567 calls that tail drop.",
+   "scene": "queue_net",
+   "do": [
+    "badge: tail drop @word=tail",
+    "packet: server -> router label=dropped @word=drops",
+    "label: router Queue full -> packet dropped @word=newest"
+   ],
+   "delivery": "punch",
+   "sfx": "pop@0.5"
+  },
+  {
+   "text": "That detail matters. With tail drop, the congestion signal arrives only when the queue has already become full.",
+   "scene": "queue_net",
+   "do": [
+    "focus: all @word=detail",
+    "label: router Signal arrives late @word=congestion",
+    "badge: late congestion signal @word=only",
+    "focus: router @word=full"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The router sends no message saying slow down. For this style of TCP, the missing packet is the signal.",
+   "scene": "queue_net",
+   "do": [
+    "label: router No explicit message @word=message",
+    "focus: server @word=TCP",
+    "badge: loss = signal @word=missing"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Explicit congestion notification can mark packets instead, but RFC 5681 builds on loss.",
+   "scene": "queue_net",
+   "do": [
+    "badge: ECN is optional @word=Explicit",
+    "focus: all @word=Explicit",
+    "label: router ECN marks packets instead @word=mark",
+    "packet: router -> client label=ECN mark @word=mark",
+    "label: RFC 5681 relies on packet loss @word=loss"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "The receiver keeps repeating its last acknowledgment, and three duplicates tell the sender a segment was lost.",
+   "scene": "loss_steps",
+   "do": [
+    "title: How the Sender *Reacts* @word=repeating",
+    "step: Three duplicate ACKs mean loss @word=repeating",
+    "badge: 3 duplicate ACKs @word=three",
+    "highlight: step1 @word=lost"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.5"
+  },
+  {
+   "text": "The sender retransmits the missing segment right away, without waiting for the retransmission timer.",
+   "scene": "loss_steps",
+   "do": [
+    "step: Fast retransmit, no timer wait @word=retransmits",
+    "highlight: step2 @word=right",
+    "badge: no timer wait @word=timer"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.4"
+  },
+  {
+   "text": "A duplicate acknowledgment can only be generated when a segment has arrived. So each one is useful news: another segment has left the network and sits in the receiver's buffer.",
+   "scene": "loss_steps",
+   "do": [
+    "focus: all @word=duplicate",
+    "step: Each duplicate: a segment left the network @word=generated",
+    "highlight: step3 @word=Each",
+    "mark: network @word=network"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.5"
+  },
+  {
+   "text": "Next, ssthresh becomes the larger of half the data in flight or two segments. With forty-eight out, that is twenty-four.",
+   "scene": "loss_steps",
+   "do": [
+    "step: ssthresh = max(FlightSize/2, 2 segments) @word=larger",
+    "highlight: step4 @word=ssthresh",
+    "count: 48 -> 24 segments @word=twenty-four"
+   ],
+   "delivery": "normal",
+   "sfx": "pop@1.8"
+  },
+  {
+   "text": "When the repair is acknowledged, cwnd is set to that threshold. The window has been cut in half.",
+   "scene": "loss_steps",
+   "do": [
+    "step: cwnd falls to ssthresh @word=cwnd",
+    "highlight: step5 @word=threshold",
+    "badge: cwnd 48 -> 24 @word=half"
+   ],
+   "delivery": "punch",
+   "sfx": "pop@0.8"
+  },
+  {
+   "text": "A retransmission timeout is harsher. There, cwnd can fall to a single segment.",
+   "scene": "loss_steps",
+   "do": [
+    "focus: all @word=harsher",
+    "badge: Timeout: cwnd can drop to 1 segment @word=harsher",
+    "label: Timeout drops cwnd to 1 segment @word=single"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "After a timeout, the sender retransmits, then uses slow start to climb back from one segment to the new ssthresh. Only then does congestion avoidance take over again.",
+   "scene": "loss_steps",
+   "do": [
+    "clear: stage @word=After",
+    "step: Timeout: retransmit and restart in slow start @word=timeout",
+    "highlight: step1 @word=retransmits",
+    "step: Climb from 1 segment to ssthresh @word=climb",
+    "highlight: step2 @word=climb",
+    "step: Then switch to congestion avoidance @word=congestion",
+    "highlight: step3 @word=congestion"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.6"
+  },
+  {
+   "text": "Put the rules side by side, and the whole mechanism fits on one screen.",
+   "scene": "rules_code",
+   "do": [
+    "title: The Whole *Loop* @word=Put",
+    "highlight: L1 @word=rules"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Below the threshold, each acknowledgment adds up to one segment.",
+   "scene": "rules_code",
+   "do": [
+    "highlight: L2-L3 @word=Below",
+    "mark: L3:min @word=adds"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.5"
+  },
+  {
+   "text": "At or above it, congestion avoidance takes over, and the window grows by roughly one segment per round trip.",
+   "scene": "rules_code",
+   "do": [
+    "highlight: L4-L5 @word=congestion",
+    "mark: L5:RTT @word=round"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.6"
+  },
+  {
+   "text": "On loss, the threshold becomes half of what was in flight, never lower than two segments.",
+   "scene": "rules_code",
+   "do": [
+    "highlight: L7 @word=loss",
+    "mark: L7:max @word=half"
+   ],
+   "delivery": "normal",
+   "sfx": "pop@0.6"
+  },
+  {
+   "text": "Those few lines are the entire decision. Everything else is the router, dropping packets at the right moment.",
+   "scene": "rules_code",
+   "do": [
+    "highlight: L1-L8 @word=entire",
+    "label: Router drops supply the congestion signal @word=router"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "Back to our download. The window sits at twenty-four, and ssthresh is twenty-four too.",
+   "scene": "saw_table",
+   "do": [
+    "row: loss at 48 | 24 | ssthresh = 24 @word=Back",
+    "highlight: row1 @word=twenty-four"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Growth is now careful. Twenty-five, twenty-six, twenty-seven: one more segment per round trip.",
+   "scene": "saw_table",
+   "do": [
+    "row: 1 round later | 25 | congestion avoidance @word=Twenty-five",
+    "row: 2 rounds later | 26 | congestion avoidance @word=twenty-six",
+    "row: 3 rounds later | 27 | congestion avoidance @word=twenty-seven"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.4"
+  },
+  {
+   "text": "Compare slow start, which doubled the window every round. Now it is a slow, steady climb.",
+   "scene": "saw_table",
+   "do": [
+    "focus: all @word=Compare",
+    "badge: +1 per round trip @word=steady",
+    "highlight: row4 @word=climb"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Round after round, you creep toward forty again, until the queue overflows once more.",
+   "scene": "saw_table",
+   "do": [
+    "row: loss near 40 | 20 | ssthresh = 20 @word=overflows",
+    "highlight: row5 @word=overflows"
+   ],
+   "delivery": "punch",
+   "sfx": "pop@1.5"
+  },
+  {
+   "text": "Halve, then climb. Halve, then climb. Plot the window over time, and it draws a sawtooth.",
+   "scene": "saw_table",
+   "do": [
+    "label: Sawtooth: halve, climb, halve, climb @word=Plot",
+    "badge: sawtooth @word=sawtooth"
+   ],
+   "delivery": "punch",
+   "sfx": "tick@0.5"
+  },
+  {
+   "text": "In our example, the window went from three to forty-eight, down to twenty-four, up to about forty, then down to twenty. Each peak marks one overflowing queue.",
+   "scene": "saw_table",
+   "do": [
+    "label: 3 -> 48 -> 24 -> ~40 -> 20 @word=three",
+    "highlight: row1 @word=twenty-four",
+    "highlight: row5 @word=twenty",
+    "badge: each peak = full queue @word=peak",
+    "label: Each peak = full router queue @word=overflowing"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.6"
+  },
+  {
+   "text": "Older papers call this additive-increase, multiplicative-decrease: add a little, then multiply by a fraction.",
+   "scene": "saw_table",
+   "do": [
+    "badge: additive increase @word=additive-increase",
+    "label: AIMD: +1 per RTT, halve on loss @word=additive-increase",
+    "highlight: row3 @word=add",
+    "badge: multiplicative decrease @word=multiplicative-decrease",
+    "highlight: row5 @word=multiply"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.5"
+  },
+  {
+   "text": "Notice what that means. The sender finds the limit by crossing it, over and over.",
+   "scene": "saw_table",
+   "do": [
+    "mark: loss near 40 @word=crossing",
+    "label: Sender finds limit by crossing it @word=limit"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "This also explains why throughput goes up and down like that. You are always either probing for more or recovering from probing too far.",
+   "scene": "saw_table",
+   "do": [
+    "focus: all @word=throughput",
+    "label: Probe for more, recover on loss @word=always",
+    "badge: probe up -> recover -> repeat @word=probing",
+    "highlight: row3 @word=more",
+    "highlight: row5 @word=far"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "RFC 5681 even starts ssthresh as high as possible, so network conditions, not an arbitrary host limit, decide the sending rate.",
+   "scene": "saw_table",
+   "do": [
+    "clear: stage @word=RFC",
+    "row: initial | arbitrarily high | slow start @word=RFC",
+    "highlight: row1 @word=high",
+    "row: steady state | network conditions | sets rate @word=network",
+    "badge: network decides the rate @word=network",
+    "highlight: row2 @word=decide"
+   ],
+   "delivery": "normal",
+   "sfx": "pop@1.0"
+  },
+  {
+   "text": "Real stacks add refinements. Ask a Linux machine which algorithms it offers.",
+   "scene": "term_linux",
+   "do": [
+    "type: sysctl net.ipv4.tcp_available_congestion_control @word=Ask",
+    "press: enter @word=offers"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.4"
+  },
+  {
+   "text": "Reno is the classic behavior we just followed. CUBIC is the second name on that list.",
+   "scene": "term_linux",
+   "do": [
+    "label: out net.ipv4.tcp_available_congestion_control = reno cubic bbr @word=Reno",
+    "badge: Reno = classic @word=classic",
+    "mark: cubic @word=CUBIC"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "CUBIC, specified in RFC 9438, says it has been adopted as the default in the Linux, Windows, and Apple stacks.",
+   "scene": "term_linux",
+   "do": [
+    "badge: RFC 9438 @word=CUBIC",
+    "type: sysctl net.ipv4.tcp_congestion_control @word=RFC",
+    "press: enter @word=adopted",
+    "label: out net.ipv4.tcp_congestion_control = cubic @word=default",
+    "mark: cubic @word=Linux"
+   ],
+   "delivery": "normal",
+   "sfx": "pop@0.6"
+  },
+  {
+   "text": "It is a modification of classical Reno, not a different idea. Same loop of probing and backing off, with a different curve.",
+   "scene": "term_linux",
+   "do": [
+    "badge: modification of Reno @word=modification",
+    "highlight: L2 @word=Reno",
+    "row: probe -> drop -> back off -> climb @word=loop"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "RFC 9438 says that makes it the most widely deployed standard for TCP congestion control.",
+   "scene": "term_linux",
+   "do": [
+    "highlight: L4 @word=RFC",
+    "badge: most widely deployed @word=widely",
+    "label: out # RFC 9438: default in Linux, Windows, Apple @word=standard",
+    "highlight: L5 @word=standard"
+   ],
+   "delivery": "normal",
+   "sfx": "pop@0.5"
+  },
+  {
+   "text": "Instead of a straight line, CUBIC grows the window as a cubic function of the time since the last congestion event.",
+   "scene": "term_linux",
+   "do": [
+    "badge: cubic growth, not linear @word=line",
+    "label: out # growth = cubic(time since last loss) @word=cubic",
+    "highlight: L6 @word=time"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "After a loss, that curve rises quickly at first, flattens out near the remembered window size, and only then turns upward again.",
+   "scene": "term_linux",
+   "do": [
+    "row: fast rise -> plateau -> turn up @word=rises",
+    "badge: concave, then convex @word=flattens",
+    "mark: plateau @word=remembered",
+    "focus: all @word=upward"
+   ],
+   "delivery": "normal",
+   "sfx": "tick@0.5"
+  },
+  {
+   "text": "On loss, it multiplies the window by 0.7 instead of one half.",
+   "scene": "term_linux",
+   "do": [
+    "label: out # on loss: beta_cubic = 0.7 (vs 0.5 in Reno) @word=loss",
+    "count: 0.5 -> 0.7 factor @word=0.7"
+   ],
+   "delivery": "punch",
+   "sfx": "pop@1.0"
+  },
+  {
+   "text": "BBR shows up in that list too. It takes a different approach, which this video leaves alone.",
+   "scene": "term_linux",
+   "do": [
+    "highlight: L2 @word=list",
+    "mark: bbr @word=BBR",
+    "row: bbr: different approach @word=different",
+    "badge: BBR: different approach @word=approach"
+   ],
+   "delivery": "aside"
+  },
+  {
+   "text": "So your download never learns the link speed. It keeps testing it.",
+   "scene": "recap",
+   "do": [
+    "title: Speed up. Overflow. *Back off.* @word=never"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A full queue drops a packet, the window is cut, and the climb starts again.",
+   "scene": "recap",
+   "do": [
+    "row: Probe -> Drop -> Halve -> Climb @word=queue",
+    "badge: the sawtooth @word=cut"
+   ],
+   "delivery": "punch",
+   "sfx": "ding@0.5"
+  },
+  {
+   "text": "That loop starts with your first three segments, and it answers the question we began with.",
+   "scene": "recap",
+   "do": [
+    "mark: Loop @word=loop",
+    "row: 3 segments -> Probe -> Drop -> Halve @word=three",
+    "label: Answers how TCP finds the limit @word=question"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That repeated overshoot is how TCP discovers a limit that nobody ever tells it.",
+   "scene": "recap",
+   "do": [
+    "mark: Probing @word=overshoot",
+    "label: Repeated overshoot finds the limit @word=overshoot"
+   ],
+   "delivery": "reveal"
+  }
+ ]
+}
