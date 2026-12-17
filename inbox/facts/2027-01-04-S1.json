@@ -1,0 +1,224 @@
+{
+ "id": "2027-01-04-S1",
+ "format": "short",
+ "title": "How Does an LLM Choose Its Next Word?",
+ "topic": "Next-token prediction: probabilities per token, then greedy, temperature or top-p sampling, repeated",
+ "playlist": "Developer Tools",
+ "music_mood": "drive",
+ "hook_text": "Every word is a dice roll",
+ "description": "How a language model picks each next word: it scores every token, turns scores into probabilities, then greedy search, temperature or top-p sampling chooses one, and the loop repeats. Probabilities shown are illustrative.",
+ "tags": [
+  "how llm works",
+  "next token prediction",
+  "temperature sampling",
+  "top-p sampling",
+  "greedy decoding",
+  "llm explained",
+  "transformers",
+  "ai basics",
+  "language model",
+  "nucleus sampling"
+ ],
+ "hashtags": [
+  "#ai",
+  "#llm",
+  "#programming"
+ ],
+ "comment": "Do you tweak temperature or top-p when you use a model?",
+ "related_long": null,
+ "sources": [
+  "https://huggingface.co/docs/transformers/generation_strategies",
+  "https://huggingface.co/blog/how-to-generate"
+ ],
+ "scenes": {
+  "loop": {
+   "kind": "network",
+   "nodes": [
+    "text",
+    "model",
+    "pick"
+   ],
+   "labels": {
+    "text": "your text",
+    "model": "model",
+    "pick": "sampler"
+   },
+   "show_all": true
+  },
+  "odds": {
+   "kind": "table",
+   "title": "Next token (illustrative)",
+   "columns": [
+    "Token",
+    "Chance"
+   ]
+  }
+ },
+ "lines": [
+  {
+   "text": "Your chatbot writes one word at a time, and every word is a roll of weighted dice.",
+   "scene": "loop",
+   "do": [
+    "title: One Word *Roll* @word=Your",
+    "focus: text @word=word",
+    "badge: weighted dice @word=weighted",
+    "label: text one token per step @word=writes",
+    "focus: pick @word=roll",
+    "label: pick the dice roll @word=dice."
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "Here's the loop. The model reads everything written so far, then scores every single token in its vocabulary.",
+   "scene": "loop",
+   "do": [
+    "clear: stage @word=Here's",
+    "packet: text -> model label=your text @word=reads",
+    "packet: model -> pick label=a score per token @word=scores",
+    "label: model every token in vocabulary @word=every",
+    "focus: text @word=everything",
+    "focus: model @word=scores",
+    "focus: pick @word=vocabulary."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Those scores become probabilities, one for each token. The numbers in this table are illustrative, not real model output.",
+   "scene": "odds",
+   "do": [
+    "row: the | 40% @word=Those",
+    "row: a | 25% @word=scores",
+    "row: cat | 10% @word=become",
+    "row: dog | 5% @word=probabilities.",
+    "badge: illustrative numbers @word=illustrative,",
+    "highlight: row1 @word=probabilities,",
+    "highlight: row2 @word=each",
+    "highlight: row3 @word=table"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The simplest choice is greedy search, which always takes the top one. It works for short answers, but on longer text it starts to repeat itself.",
+   "scene": "odds",
+   "do": [
+    "highlight: row1 @word=top",
+    "label: greedy always picks the top row @word=always",
+    "badge: repeats on long text @word=repeat",
+    "badge: simple choice @word=simplest",
+    "label: short answers fine @word=short"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Sampling picks randomly instead, weighted by those odds, so any token with a non-zero chance can win, even a long shot.",
+   "scene": "odds",
+   "do": [
+    "highlight: row3 @word=any",
+    "badge: random pick @word=randomly",
+    "badge: random pick @word=randomly",
+    "label: weighted by the odds @word=weighted",
+    "label: even a long shot can win @word=long"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Temperature reshapes the odds. Sharpening them makes likely words even likelier and unlikely ones rarer.",
+   "scene": "odds",
+   "do": [
+    "label: temperature reshapes the odds @word=Temperature",
+    "highlight: row1 @word=likely",
+    "highlight: row1 @word=Sharpening",
+    "highlight: row3 @word=unlikely",
+    "label: sharper means likelier top @word=rarer."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Top-p trims the list, keeping the smallest set of words whose chances add past your p.",
+   "scene": "odds",
+   "do": [
+    "badge: top-p @word=Top-p",
+    "highlight: row1 @word=smallest",
+    "highlight: row2 @word=set",
+    "label: stop once the total passes p @word=add",
+    "label: p is a cutoff on total chance @word=trims",
+    "badge: p = your setting @word=p."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Whatever survives, one gets drawn and added to the text.",
+   "scene": "loop",
+   "do": [
+    "packet: pick -> text label=new word @word=drawn",
+    "label: text grows by one token @word=added",
+    "label: one token drawn @word=one",
+    "focus: text @word=text."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Then the model reads that longer text, scores every token again, and rolls the dice one more time.",
+   "scene": "loop",
+   "do": [
+    "packet: text -> model label=longer text @word=reads",
+    "packet: model -> pick label=new scores @word=rolls",
+    "badge: repeat @word=again.",
+    "focus: model @word=scores",
+    "focus: pick @word=dice",
+    "label: same loop, next word @word=more"
+   ],
+   "delivery": "normal"
+  }
+ ],
+ "claims": [
+  {
+   "line": 0,
+   "claim": "Sampling randomly picks the next token per the model's probability distribution.",
+   "source": "https://huggingface.co/blog/how-to-generate",
+   "quote": "In its most basic form, sampling means randomly picking the next word"
+  },
+  {
+   "line": 1,
+   "claim": "Model gives a probability distribution over its whole vocabulary.",
+   "source": "https://huggingface.co/docs/transformers/generation_strategies",
+   "quote": "randomly selects a token based on the probability distribution over the entire model's vocabulary"
+  },
+  {
+   "line": 3,
+   "claim": "Greedy picks the most likely token; repeats on longer sequences.",
+   "source": "https://huggingface.co/docs/transformers/generation_strategies",
+   "quote": "It selects the next most likely token at each step."
+  },
+  {
+   "line": 3,
+   "claim": "Greedy breaks down on long output by repeating.",
+   "source": "https://huggingface.co/docs/transformers/generation_strategies",
+   "quote": "it breaks down when generating longer sequences because it begins to repeat itself"
+  },
+  {
+   "line": 4,
+   "claim": "Every non-zero-probability token can be selected.",
+   "source": "https://huggingface.co/docs/transformers/generation_strategies",
+   "quote": "This means every token with a non-zero probability has a chance to be selected."
+  },
+  {
+   "line": 5,
+   "claim": "Temperature sharpens the distribution.",
+   "source": "https://huggingface.co/blog/how-to-generate",
+   "quote": "increasing the likelihood of high probability words and decreasing the likelihood of low probability words"
+  },
+  {
+   "line": 6,
+   "claim": "Top-p picks from the smallest set whose cumulative probability exceeds p.",
+   "source": "https://huggingface.co/blog/how-to-generate",
+   "quote": "chooses from the smallest possible set of words whose cumulative probability exceeds the probability"
+  },
+  {
+   "line": 7,
+   "claim": "Generation is auto-regressive (token appended, repeated).",
+   "source": "https://huggingface.co/blog/how-to-generate",
+   "quote": "All of the following functionalities can be used for auto-regressive language generation"
+  }
+ ]
+}

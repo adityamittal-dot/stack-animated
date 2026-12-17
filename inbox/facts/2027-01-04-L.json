@@ -1,0 +1,1084 @@
+{
+ "id": "2027-01-04-L",
+ "format": "long",
+ "title": "How Does WebAssembly Run Untrusted Code Safely?",
+ "topic": "WebAssembly's sandbox: linear memory with bounds checks, imports as the only capabilities, validation, structured control flow",
+ "playlist": "Developer Tools",
+ "music_mood": "tension",
+ "thumbnail": {
+  "text": "Wasm Sandbox Explained"
+ },
+ "description": "How WebAssembly lets you run a module you did not write: a bounds-checked linear memory, imports as the only doors, validation before running, and structured control flow, following one untrusted image-filter module. Sources: the WebAssembly security docs, the core spec, and MDN.",
+ "tags": [
+  "webassembly security",
+  "wasm sandbox",
+  "webassembly explained",
+  "linear memory",
+  "wasm imports",
+  "webassembly validation",
+  "control flow integrity",
+  "run untrusted code",
+  "wasm",
+  "sandboxing",
+  "webassembly tutorial",
+  "bounds checking"
+ ],
+ "hashtags": [
+  "#webassembly",
+  "#security",
+  "#programming"
+ ],
+ "chapters": [
+  {
+   "line": 0,
+   "title": "A Module You Never Read"
+  },
+  {
+   "line": 5,
+   "title": "Memory In A Box"
+  },
+  {
+   "line": 17,
+   "title": "Imports Are The Only Doors"
+  },
+  {
+   "line": 30,
+   "title": "Checked Before It Runs"
+  },
+  {
+   "line": 38,
+   "title": "Control Flow On Rails"
+  },
+  {
+   "line": 45,
+   "title": "Three Attacks, Three Stops"
+  }
+ ],
+ "sources": [
+  "https://webassembly.org/docs/security/",
+  "https://webassembly.github.io/spec/core/",
+  "https://developer.mozilla.org/en-US/docs/WebAssembly"
+ ],
+ "scenes": {
+  "term": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "term2": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "term3": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "steps0": {
+   "kind": "steps",
+   "title": "Four ideas"
+  },
+  "mem": {
+   "kind": "table",
+   "title": "Linear memory (illustrative)",
+   "columns": [
+    "Offset",
+    "Contents"
+   ]
+  },
+  "net": {
+   "kind": "network",
+   "nodes": [
+    "filter",
+    "memory",
+    "host"
+   ],
+   "labels": {
+    "filter": "filter.wasm",
+    "memory": "linear memory",
+    "host": "your app"
+   },
+   "show_all": true
+  },
+  "seq": {
+   "kind": "sequence",
+   "actors": [
+    "filter",
+    "host"
+   ],
+   "labels": {
+    "filter": "filter.wasm",
+    "host": "host app"
+   }
+  },
+  "seq2": {
+   "kind": "sequence",
+   "actors": [
+    "host",
+    "filter"
+   ],
+   "labels": {
+    "filter": "filter.wasm",
+    "host": "host app"
+   }
+  },
+  "imp": {
+   "kind": "table",
+   "title": "Module interface",
+   "columns": [
+    "Name",
+    "Type"
+   ]
+  },
+  "valid": {
+   "kind": "steps",
+   "title": "Load pipeline"
+  },
+  "code": {
+   "kind": "code",
+   "lang": "wasm",
+   "title": "filter.wat",
+   "source": "(block $done\n  (loop $next\n    ;; process one pixel\n    (br_if $done (i32.eqz (local.get $n)))))"
+  },
+  "sum": {
+   "kind": "table",
+   "title": "What stops what",
+   "columns": [
+    "Idea",
+    "What it does"
+   ]
+  }
+ },
+ "lines": [
+  {
+   "text": "A stranger sends you filter dot wasm, an image filter you never read, and your app runs it.",
+   "scene": "term",
+   "do": [
+    "title: Run *Untrusted* Code @word=A",
+    "type: ./app --filter filter.wasm photo.png @word=filter",
+    "press: enter @word=filter",
+    "badge: untrusted module @word=and"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That is code you did not write, running inside your own process, so what stops it from reading your passwords?",
+   "scene": "term",
+   "do": [
+    "label: output running filter.wasm @word=That",
+    "badge: your process @word=write,",
+    "focus: all @word=what"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "WebAssembly answers with four ideas: a boxed memory, imports as the only doors, validation before running, and structured control flow.",
+   "scene": "steps0",
+   "do": [
+    "step: Boxed linear memory @word=WebAssembly",
+    "step: Imports as doors @word=a",
+    "step: Validation first @word=the",
+    "step: Structured control flow @word=running,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "We will follow that one image filter through each idea, and then attack it to see where it gets stopped.",
+   "scene": "steps0",
+   "do": [
+    "label: running example: blur filter @word=We",
+    "badge: filter.wasm @word=filter",
+    "focus: all @word=it"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Why does this matter? Because the alternative is trusting every module author, and that does not scale across a web full of strangers.",
+   "scene": "steps0",
+   "do": [
+    "badge: trust does not scale @word=Why",
+    "focus: all @word=is",
+    "label: so the runtime enforces rules @word=not"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "First idea: the filter gets one linear memory, which the spec describes as a contiguous, mutable array of raw bytes.",
+   "scene": "mem",
+   "do": [
+    "title: A Box of *Bytes* @word=First",
+    "row: 0 | pixel data @word=one",
+    "row: 1 | pixel data @word=spec",
+    "row: 2 | pixel data @word=mutable"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Think of a numbered row of bytes that starts at zero. The photo goes in, and the blurred photo comes out.",
+   "scene": "mem",
+   "do": [
+    "row: 3 | blurred output @word=Think",
+    "highlight: row1 @word=that",
+    "label: numbers here are illustrative @word=in,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Notice what is missing from that picture. There is no pointer to your app's variables or the operating system, only offsets into this one array.",
+   "scene": "mem",
+   "do": [
+    "label: no host addresses here @word=Notice",
+    "highlight: row3 @word=is",
+    "badge: only offsets @word=the"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The security docs say this is an isolated memory region with fixed maximum size that is zero initialized by default.",
+   "scene": "mem",
+   "do": [
+    "badge: isolated region @word=The",
+    "badge: zero initialized @word=an",
+    "focus: all @word=size"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The memory also starts zeroed, so the filter sees nothing but zeros until it writes something, never leftovers from some earlier run.",
+   "scene": "mem",
+   "do": [
+    "label: starts as zeros @word=The",
+    "badge: zero initialized @word=filter",
+    "focus: all @word=writes"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Every load and store the filter makes is an offset into that array, so it works with its own row of bytes, not yours.",
+   "scene": "mem",
+   "do": [
+    "highlight: row2 @word=Every",
+    "label: offset 2 inside the box @word=an",
+    "badge: its own bytes @word=with"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Now picture a buggy loop that tries to write at an offset far past the end of that row, say two million in a one mebibyte memory.",
+   "scene": "net",
+   "do": [
+    "title: The *Bounds* Check @word=Now",
+    "packet: filter -> memory label=write @ 2,000,000 @word=tries",
+    "label: example numbers, not measured @word=past",
+    "focus: memory @word=two"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The runtime compares the access to the current memory size, and the access is outside, so a trap occurs.",
+   "scene": "net",
+   "do": [
+    "badge: out of bounds @word=The",
+    "packet: memory -> filter label=trap @word=the",
+    "mark: trap @word=access"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Notice that the check happens at the region level. The runtime does not need to know which pixel you meant, only whether the access falls inside the memory.",
+   "scene": "net",
+   "do": [
+    "focus: memory @word=Notice",
+    "label: region-level check @word=The",
+    "badge: no pixel knowledge needed @word=you"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The docs put it plainly: accesses to linear memory are bounds-checked at the region level, potentially resulting in a trap at runtime.",
+   "scene": "net",
+   "do": [
+    "badge: bounds-checked @word=The",
+    "label: checked at the region level @word=linear",
+    "focus: memory @word=level,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A trap immediately aborts execution. Your app gets an error, and your passwords were never inside that box of bytes.",
+   "scene": "net",
+   "do": [
+    "badge: execution aborted @word=A",
+    "packet: filter -> host label=error to host @word=app",
+    "label: host stays untouched @word=were"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So a bug in the filter can scramble the filter's own pixels, but the damage stays inside its box.",
+   "scene": "net",
+   "do": [
+    "focus: filter @word=So",
+    "focus: memory @word=can",
+    "label: damage stays inside @word=but"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Second idea: a box with no doors is useless, because the filter must ask for things, like image bytes or a place to log a message.",
+   "scene": "seq",
+   "do": [
+    "title: Imports Are *Doors* @word=Second",
+    "arrow: filter -> host label=need image bytes @word=doors",
+    "arrow: host -> filter label=bytes in its memory @word=ask",
+    "badge: no doors yet @word=or"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Picture two sides of a wall. Inside, the filter can compute anything it likes, blur, sharpen, or invert. Outside, only your host touches files and sockets.",
+   "scene": "seq",
+   "do": [
+    "label: inside: pure computation @word=Picture",
+    "focus: host @word=filter",
+    "label: outside: files and sockets @word=invert."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The spec says an implementation is typically embedded into a host environment, and that environment defines how imports are provided.",
+   "scene": "seq",
+   "do": [
+    "focus: host @word=The",
+    "label: host decides what to hand over @word=typically",
+    "badge: host environment @word=that"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "An import is a module and name pair with a suitable type. The filter can call only what the host chose to hand over.",
+   "scene": "imp",
+   "do": [
+    "title: *Import* Table @word=An",
+    "row: env.log | (i32) -> () @word=name",
+    "row: env.progress | (i32) -> () @word=The",
+    "badge: module/name + type @word=the"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Notice the type too. Each import has one, so the filter is expected to call a host function with the shape of arguments it declares.",
+   "scene": "imp",
+   "do": [
+    "label: each import has a type @word=Notice",
+    "highlight: row1 @word=so",
+    "badge: typed doors @word=host"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "In our example the host provides exactly two imports, one to log a message and one to report progress. Nothing else.",
+   "scene": "imp",
+   "do": [
+    "highlight: row1 @word=In",
+    "highlight: row2 @word=two",
+    "label: our example: two imports only @word=and"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "And because you write the host side, you can check every argument yourself, like making sure a pointer and length stay inside the filter's memory.",
+   "scene": "imp",
+   "do": [
+    "label: host checks arguments @word=And",
+    "badge: your code, your rules @word=can",
+    "focus: all @word=a"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Exports run the other way. Each definition can optionally be exported under a name, such as an apply function the host calls.",
+   "scene": "imp",
+   "do": [
+    "row: apply | (i32, i32) -> () @word=Exports",
+    "label: export the host can call @word=can",
+    "badge: export: apply @word=such"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Here is the whole conversation. The host calls apply, the filter calls log, the host answers, and control returns.",
+   "scene": "seq2",
+   "do": [
+    "arrow: host -> filter label=apply(ptr, len) @word=Here",
+    "arrow: filter -> host label=log(msg) @word=conversation.",
+    "arrow: host -> filter label=ok @word=the",
+    "arrow: filter -> host label=return @word=host"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Each of those calls crosses the wall through a function you chose, so you can log it, limit it, or refuse it.",
+   "scene": "seq2",
+   "do": [
+    "label: you can log or refuse @word=Each",
+    "focus: host @word=through",
+    "badge: you control the crossing @word=can"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The security page says applications execute independently, and can't escape the sandbox without going through appropriate APIs.",
+   "scene": "seq2",
+   "do": [
+    "badge: sandbox @word=The",
+    "focus: filter @word=execute",
+    "label: only through imports @word=sandbox"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So the filter's power is the list of imports you wrote, and nothing else. Hand it less, and it can do less.",
+   "scene": "seq2",
+   "do": [
+    "clear: stage @word=So",
+    "badge: your imports = its power @word=of",
+    "label: grant the least you can @word=Hand"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "In a browser, WebAssembly is designed to run alongside JavaScript, which can load modules and share functionality with them.",
+   "scene": "seq2",
+   "do": [
+    "badge: runs beside JavaScript @word=In",
+    "label: JS loads, module shares functions @word=to",
+    "focus: host @word=load"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Third idea: before a single instruction runs, the module is checked. A decoded module has to be valid.",
+   "scene": "valid",
+   "do": [
+    "title: Valid *Before* Run @word=Third",
+    "step: Decode the bytes @word=single",
+    "step: Validate the module @word=is",
+    "step: Only then, run it @word=module"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Validation checks a number of well-formedness conditions to guarantee that the module is meaningful and safe.",
+   "scene": "valid",
+   "do": [
+    "badge: well-formedness @word=Validation",
+    "label: meaningful and safe @word=well-formedness",
+    "focus: all @word=the"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "This is why validation matters so much. The runtime can rely on those guarantees instead of hoping the code behaves.",
+   "scene": "valid",
+   "do": [
+    "badge: guarantees up front @word=This",
+    "label: no hoping @word=much.",
+    "focus: all @word=guarantees"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Modules must also declare all accessible functions and their types at load time, so nothing is invented while it runs.",
+   "scene": "valid",
+   "do": [
+    "clear: stage @word=Modules",
+    "step: Declare functions + types @word=accessible",
+    "step: Declare memory @word=at",
+    "step: Declare imports @word=is"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A reference to an invalid index, like calling function nine hundred when the module only declares five, is a validation error at load time.",
+   "scene": "valid",
+   "do": [
+    "badge: invalid index @word=A",
+    "label: validation error at load time @word=function",
+    "focus: all @word=five,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "And since this happens at load time, a rejected module never gets as far as touching the photo.",
+   "scene": "valid",
+   "do": [
+    "label: rejected before the photo @word=And",
+    "badge: load time @word=time,",
+    "focus: all @word=as"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Our honest filter passes. It declares its functions, its memory, and its two imports, so the runtime accepts it and lets it start.",
+   "scene": "term2",
+   "do": [
+    "title: Filter *Passes* @word=Our",
+    "type: validate filter.wasm @word=declares",
+    "press: enter @word=its",
+    "label: ok: module is valid @word=accepts"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Browsers expose this check to JavaScript as a function called WebAssembly dot validate, which you can call before you ever load a file.",
+   "scene": "term2",
+   "do": [
+    "label: WebAssembly.validate(bytes) @word=Browsers",
+    "badge: check first @word=a",
+    "focus: all @word=can"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Fourth idea: how the filter's code is allowed to move around. Control flow is structured, expressed with well-nested constructs such as blocks, loops, and conditionals.",
+   "scene": "code",
+   "do": [
+    "title: Code On *Rails* @word=Fourth",
+    "code: wat @word=is",
+    "highlight: L1 @word=flow",
+    "highlight: L2 @word=constructs"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Here is a tiny loop from our filter in text form. A block wraps a loop, nested neatly like brackets.",
+   "scene": "code",
+   "do": [
+    "highlight: L3 @word=Here",
+    "highlight: L4 @word=our",
+    "label: blocks and loops nest like brackets @word=wraps"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Because loops and blocks are nested, a checker can read the code top to bottom and see where every branch is allowed to go.",
+   "scene": "code",
+   "do": [
+    "highlight: L1 @word=Because",
+    "highlight: L3 @word=can",
+    "label: readable top to bottom @word=see"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The security docs say this allows implicit enforcement of control-flow integrity through structured control flow.",
+   "scene": "code",
+   "do": [
+    "badge: control-flow integrity @word=The",
+    "label: enforced by structure @word=allows",
+    "focus: all @word=integrity"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That is the idea behind control-flow integrity: the code can only follow paths that its own structure allows.",
+   "scene": "code",
+   "do": [
+    "badge: only allowed paths @word=That",
+    "label: structure is the guard @word=integrity:",
+    "focus: all @word=paths"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Returns are protected as well. A protected call stack that is invulnerable to buffer overflows in the module heap ensures safe function returns.",
+   "scene": "code",
+   "do": [
+    "badge: protected call stack @word=Returns",
+    "label: not in the module's memory @word=call",
+    "focus: all @word=in"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So an overflow inside the filter's own bytes cannot rewrite where a function returns to.",
+   "scene": "code",
+   "do": [
+    "label: overflow stays in the memory box @word=So",
+    "badge: safe returns @word=filter's",
+    "focus: all @word=where"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Now we attack. Our filter file is tampered with, and it tries three tricks against the app that loaded it.",
+   "scene": "term3",
+   "do": [
+    "title: Three *Attacks* @word=Now",
+    "type: ./app --filter evil.wasm photo.png @word=file",
+    "press: enter @word=it",
+    "badge: tampered module @word=the"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Trick one: write far past the end of memory. The bounds check fails, a trap occurs, and execution aborts.",
+   "scene": "term3",
+   "do": [
+    "label: trap: out of bounds memory access @word=Trick",
+    "badge: stopped by linear memory @word=end",
+    "focus: all @word=fails,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Trick two: reach for a function index that does not exist. That is a validation error at load time, before anything runs.",
+   "scene": "term3",
+   "do": [
+    "label: validation error at load time @word=Trick",
+    "badge: stopped by validation @word=that",
+    "focus: all @word=validation"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Trick three: smash the stack with a buffer overflow in its own memory. The call stack lives elsewhere, so returns stay safe.",
+   "scene": "term3",
+   "do": [
+    "label: returns stay safe @word=Trick",
+    "badge: stopped by protected stack @word=buffer",
+    "focus: all @word=call"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Notice what the attacker never got: your passwords, your files, or your network. Each trick ended inside the sandbox, or before it started.",
+   "scene": "term3",
+   "do": [
+    "badge: nothing escaped @word=Notice",
+    "label: no passwords, files or network @word=passwords,",
+    "focus: all @word=ended"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Three tricks, three stops, and each stop belongs to a different idea. Here they are side by side.",
+   "scene": "sum",
+   "do": [
+    "title: Four Ideas *Together* @word=Three",
+    "row: Linear memory | bounds-checked, traps @word=stops,",
+    "row: Imports | host hands over only what it chose @word=belongs",
+    "row: Validation | invalid modules fail at load @word=different",
+    "row: Structured flow | well-nested blocks, loops @word=are"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That is the whole design: small, checkable rules applied before and during every run, instead of trusting whoever wrote the module.",
+   "scene": "sum",
+   "do": [
+    "badge: rules, not trust @word=That",
+    "label: checked before and during @word=rules",
+    "focus: all @word=instead"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "One caution. Every import you provide is a door you cut yourself, so a log function that writes anywhere is a hole you made.",
+   "scene": "sum",
+   "do": [
+    "badge: your imports are doors @word=One",
+    "label: design them carefully @word=door",
+    "focus: all @word=that"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "In a web browser, the sandbox also adds restrictions on information flow through same-origin policy.",
+   "scene": "sum",
+   "do": [
+    "label: browsers add same-origin policy @word=In",
+    "badge: browser extra layer @word=sandbox",
+    "focus: all @word=information"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So when you run code you did not write, ask what it was handed. For our filter, the answer was two functions and a box of bytes.",
+   "scene": "sum",
+   "do": [
+    "badge: two imports + a box of bytes @word=So",
+    "label: ask what it was handed @word=ask",
+    "focus: all @word=answer"
+   ],
+   "delivery": "normal"
+  }
+ ],
+ "claims": [
+  {
+   "line": 2,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "Applications execute independently, and can’t escape the sandbox without going through appropriate APIs."
+  },
+  {
+   "line": 5,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "A linear memory is a contiguous, mutable array of raw bytes."
+  },
+  {
+   "line": 7,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "A linear memory is a contiguous, mutable array of raw bytes."
+  },
+  {
+   "line": 8,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "This is an isolated memory region with fixed maximum size that is zero initialized by default."
+  },
+  {
+   "line": 9,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "This is an isolated memory region with fixed maximum size that is zero initialized by default."
+  },
+  {
+   "line": 10,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "A linear memory is a contiguous, mutable array of raw bytes."
+  },
+  {
+   "line": 12,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "A trap occurs if an access is not within the bounds of the current memory size."
+  },
+  {
+   "line": 13,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "Accesses to linear memory are bounds-checked at the region level, potentially resulting in a trap at runtime."
+  },
+  {
+   "line": 13,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "A trap occurs if an access is not within the bounds of the current memory size."
+  },
+  {
+   "line": 14,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "Accesses to linear memory are bounds-checked at the region level, potentially resulting in a trap at runtime."
+  },
+  {
+   "line": 15,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "Under some conditions, certain instructions may produce a trap, which immediately aborts execution."
+  },
+  {
+   "line": 16,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "Accesses to linear memory are bounds-checked at the region level, potentially resulting in a trap at runtime."
+  },
+  {
+   "line": 18,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "Applications execute independently, and can’t escape the sandbox without going through appropriate APIs."
+  },
+  {
+   "line": 19,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "A WebAssembly implementation will typically be embedded into a host environment."
+  },
+  {
+   "line": 19,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "This environment defines how loading of modules is initiated, how imports are provided"
+  },
+  {
+   "line": 20,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "Definitions can also be imported, specifying a module/name pair and a suitable type."
+  },
+  {
+   "line": 21,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "Definitions can also be imported, specifying a module/name pair and a suitable type."
+  },
+  {
+   "line": 22,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "Definitions can also be imported, specifying a module/name pair and a suitable type."
+  },
+  {
+   "line": 23,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "This environment defines how loading of modules is initiated, how imports are provided"
+  },
+  {
+   "line": 23,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "A linear memory is a contiguous, mutable array of raw bytes."
+  },
+  {
+   "line": 24,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "Each definition can optionally be exported under one or more names."
+  },
+  {
+   "line": 25,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "Each definition can optionally be exported under one or more names."
+  },
+  {
+   "line": 25,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "Definitions can also be imported, specifying a module/name pair and a suitable type."
+  },
+  {
+   "line": 26,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "This environment defines how loading of modules is initiated, how imports are provided"
+  },
+  {
+   "line": 27,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "Applications execute independently, and can’t escape the sandbox without going through appropriate APIs."
+  },
+  {
+   "line": 28,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "This environment defines how loading of modules is initiated, how imports are provided"
+  },
+  {
+   "line": 28,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "Applications execute independently, and can’t escape the sandbox without going through appropriate APIs."
+  },
+  {
+   "line": 29,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://developer.mozilla.org/en-US/docs/WebAssembly",
+   "quote": "WebAssembly is designed to complement and run alongside JavaScript."
+  },
+  {
+   "line": 29,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://developer.mozilla.org/en-US/docs/WebAssembly",
+   "quote": "Using the WebAssembly JavaScript APIs, you can load WebAssembly modules into a JavaScript app and share functionality between the two."
+  },
+  {
+   "line": 30,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "A decoded module has to be valid."
+  },
+  {
+   "line": 31,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "Validation checks a number of well-formedness conditions to guarantee that the module is meaningful and safe."
+  },
+  {
+   "line": 32,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "Validation checks a number of well-formedness conditions to guarantee that the module is meaningful and safe."
+  },
+  {
+   "line": 33,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "Modules must declare all accessible functions and their associated types at load time."
+  },
+  {
+   "line": 34,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "allowing references to invalid indexes in any index space to trigger a validation error at load time"
+  },
+  {
+   "line": 35,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "allowing references to invalid indexes in any index space to trigger a validation error at load time"
+  },
+  {
+   "line": 36,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "A decoded module has to be valid."
+  },
+  {
+   "line": 36,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "Modules must declare all accessible functions and their associated types at load time."
+  },
+  {
+   "line": 37,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://developer.mozilla.org/en-US/docs/WebAssembly",
+   "quote": "WebAssembly.validate()"
+  },
+  {
+   "line": 38,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "Control flow is structured, meaning it is expressed with well-nested constructs such as blocks, loops, and conditionals."
+  },
+  {
+   "line": 39,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "Control flow is structured, meaning it is expressed with well-nested constructs such as blocks, loops, and conditionals."
+  },
+  {
+   "line": 40,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "Control flow is structured, meaning it is expressed with well-nested constructs such as blocks, loops, and conditionals."
+  },
+  {
+   "line": 41,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "This allows implicit enforcement of control-flow integrity (CFI) through structured control-flow."
+  },
+  {
+   "line": 42,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "This allows implicit enforcement of control-flow integrity (CFI) through structured control-flow."
+  },
+  {
+   "line": 42,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "Control flow is structured, meaning it is expressed with well-nested constructs such as blocks, loops, and conditionals."
+  },
+  {
+   "line": 43,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "A protected call stack that is invulnerable to buffer overflows in the module heap ensures safe function returns."
+  },
+  {
+   "line": 44,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "A protected call stack that is invulnerable to buffer overflows in the module heap ensures safe function returns."
+  },
+  {
+   "line": 46,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "A trap occurs if an access is not within the bounds of the current memory size."
+  },
+  {
+   "line": 46,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "Under some conditions, certain instructions may produce a trap, which immediately aborts execution."
+  },
+  {
+   "line": 47,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "allowing references to invalid indexes in any index space to trigger a validation error at load time"
+  },
+  {
+   "line": 48,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "A protected call stack that is invulnerable to buffer overflows in the module heap ensures safe function returns."
+  },
+  {
+   "line": 49,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "Applications execute independently, and can’t escape the sandbox without going through appropriate APIs."
+  },
+  {
+   "line": 50,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "Accesses to linear memory are bounds-checked at the region level, potentially resulting in a trap at runtime."
+  },
+  {
+   "line": 50,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "This environment defines how loading of modules is initiated, how imports are provided"
+  },
+  {
+   "line": 50,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "allowing references to invalid indexes in any index space to trigger a validation error at load time"
+  },
+  {
+   "line": 50,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "Control flow is structured, meaning it is expressed with well-nested constructs such as blocks, loops, and conditionals."
+  },
+  {
+   "line": 51,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "Validation checks a number of well-formedness conditions to guarantee that the module is meaningful and safe."
+  },
+  {
+   "line": 51,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "Accesses to linear memory are bounds-checked at the region level, potentially resulting in a trap at runtime."
+  },
+  {
+   "line": 52,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "Applications execute independently, and can’t escape the sandbox without going through appropriate APIs."
+  },
+  {
+   "line": 53,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.org/docs/security/",
+   "quote": "Within a web browser, this includes restrictions on information flow through same-origin policy."
+  },
+  {
+   "line": 54,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "This environment defines how loading of modules is initiated, how imports are provided"
+  },
+  {
+   "line": 54,
+   "claim": "Line is based on the quoted source statement.",
+   "source": "https://webassembly.github.io/spec/core/intro/overview.html",
+   "quote": "A linear memory is a contiguous, mutable array of raw bytes."
+  }
+ ]
+}

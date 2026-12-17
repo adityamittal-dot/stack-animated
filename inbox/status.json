@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17T13:43",
+ "updated": "2026-12-17T14:55",
  "open_slots_next_days": {
   "long": [],
   "short": []
@@ -101,29 +101,94 @@
    "writer": "claude",
    "facts_checked": true
   },
+  "2026-12-29-L": {
+   "title": "How Does Postgres Survive a Crash in the Middle of a Write?",
+   "writer": "claude",
+   "facts_checked": false
+  },
   "2026-12-29-S1": {
    "title": "How Does Linux Fork a Huge Process Without Copying RAM?",
    "writer": "claude",
    "facts_checked": true
+  },
+  "2026-12-30-L": {
+   "title": "How Does Kubernetes Pick Which Node Runs Your Pod?",
+   "writer": "claude",
+   "facts_checked": false
   },
   "2026-12-30-S1": {
    "title": "How Does nginx Decide Which Server Gets Your Request?",
    "writer": "claude",
    "facts_checked": true
   },
+  "2026-12-31-L": {
+   "title": "How Does React Turn a State Change Into Pixels?",
+   "writer": "claude",
+   "facts_checked": false
+  },
   "2026-12-31-S1": {
    "title": "How Does TypeScript Know a Type Inside an if Block?",
    "writer": "claude",
    "facts_checked": true
+  },
+  "2027-01-01-L": {
+   "title": "How Does Go Collect Garbage While Your Program Keeps Running?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2027-01-01-S1": {
+   "title": "Why Does git rebase Give Your Commits New IDs?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2027-01-02-L": {
+   "title": "How Does Redis Keep Your Data After a Restart?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2027-01-02-S1": {
+   "title": "How Does git bisect Find a Bad Commit So Fast?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2027-01-03-L": {
+   "title": "How Do Embeddings Let an AI Search by Meaning?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2027-01-03-S1": {
+   "title": "Why Does One Changed Line Rebuild Your Whole Dockerfile?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2027-01-04-L": {
+   "title": "How Does WebAssembly Run Untrusted Code Safely?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2027-01-04-S1": {
+   "title": "How Does an LLM Choose Its Next Word?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2027-01-05-L": {
+   "title": "How Does Kubernetes Update an App Without Downtime?",
+   "writer": "claude",
+   "facts_checked": false
+  },
+  "2027-01-05-S1": {
+   "title": "How Does a Kubernetes Service Find Pods That Keep Moving?",
+   "writer": "claude",
+   "facts_checked": false
   }
  },
  "unused_topics": {
-  "long": 15,
-  "short": 13
+  "long": 7,
+  "short": 8
  },
  "topics_wanted": {
-  "long": 0,
-  "short": 2
+  "long": 8,
+  "short": 7
  },
  "all_titles_used_or_planned": [
   "How Does Kubernetes Heal Crashed Pods Without Scripts?",
@@ -160,9 +225,22 @@
   "Why Does 0.1 + 0.2 Break in Almost Every Language?",
   "How Does a Database Index Find One Row Among Millions?",
   "Why Can Postgres Block Writes at 2 Billion Transactions?",
+  "How Does Postgres Survive a Crash in the Middle of a Write?",
   "How Does Linux Fork a Huge Process Without Copying RAM?",
+  "How Does Kubernetes Pick Which Node Runs Your Pod?",
   "How Does nginx Decide Which Server Gets Your Request?",
+  "How Does React Turn a State Change Into Pixels?",
   "How Does TypeScript Know a Type Inside an if Block?",
+  "How Does Go Collect Garbage While Your Program Keeps Running?",
+  "Why Does git rebase Give Your Commits New IDs?",
+  "How Does Redis Keep Your Data After a Restart?",
+  "How Does git bisect Find a Bad Commit So Fast?",
+  "How Do Embeddings Let an AI Search by Meaning?",
+  "Why Does One Changed Line Rebuild Your Whole Dockerfile?",
+  "How Does WebAssembly Run Untrusted Code Safely?",
+  "How Does an LLM Choose Its Next Word?",
+  "How Does Kubernetes Update an App Without Downtime?",
+  "How Does a Kubernetes Service Find Pods That Keep Moving?",
   "How Does Kubernetes Heal Crashed Pods Without Scripts?",
   "How Did One Command Take Facebook Offline for Six Hours?",
   "Why Do Coding Agents Burn Through Context Windows So Fast?",
@@ -226,166 +304,24 @@
  ],
  "recent_videos": [
   {
-   "title": "How Does Vite Start Without Bundling Your App First?",
-   "first_line": "Some dev servers bundle your whole app before they serve a single page. Vite doesn't.",
+   "title": "How Does React Turn a State Change Into Pixels?",
+   "first_line": "A button calls setCount(count + 1) three times. You click it once, and the counter goes up by one.",
    "music_mood": "drive",
    "scene_kinds": [
-    "table",
-    "network",
-    "sequence"
-   ]
-  },
-  {
-   "title": "How Does One Redis Thread Serve So Many Clients?",
-   "first_line": "Redis accepts ten thousand client connections by default, and a single thread serves every one of them.",
-   "music_mood": "tension",
-   "scene_kinds": [
-    "network",
-    "sequence",
-    "steps",
-    "sequence",
-    "terminal",
-    "sequence",
-    "table",
-    "code",
-    "network",
-    "table",
-    "network",
     "code",
     "title",
-    "table"
-   ]
-  },
-  {
-   "title": "How Can a Bloom Filter Rule Out a Key It Never Stored?",
-   "first_line": "RocksDB can tell you a key is missing without ever storing that key.",
-   "music_mood": "drive",
-   "scene_kinds": [
-    "network",
-    "code"
-   ]
-  },
-  {
-   "title": "How Does Git Store Every Version Without Copying It All?",
-   "first_line": "One line changes in a 2,222-byte file, and Git stores a complete new copy of all 2,183 bytes.",
-   "music_mood": "focus",
-   "scene_kinds": [
-    "table",
-    "code",
-    "steps",
-    "terminal",
-    "network",
-    "terminal",
-    "table",
-    "terminal",
-    "steps",
-    "terminal",
-    "terminal",
-    "code",
-    "network",
-    "network",
-    "code",
-    "steps",
-    "table"
-   ]
-  },
-  {
-   "title": "Why Does React Lose Your Component State?",
-   "first_line": "Type a name into a field, tick a checkbox, and the field goes blank.",
-   "music_mood": "focus",
-   "scene_kinds": [
-    "network",
-    "code",
-    "code",
-    "code"
-   ]
-  },
-  {
-   "title": "How Does HTTPS Prove You Reached the Real Server?",
-   "first_line": "A server says it is example.com. Why would your browser believe it before sending your request?",
-   "music_mood": "focus",
-   "scene_kinds": [
-    "network",
     "sequence",
-    "sequence",
-    "sequence",
-    "terminal",
-    "network",
-    "table",
-    "code",
-    "steps",
-    "sequence",
-    "table",
     "title",
-    "table"
-   ]
-  },
-  {
-   "title": "Why Does 0.1 + 0.2 Break in Almost Every Language?",
-   "first_line": "Add one tenth and two tenths, and you don't get three tenths.",
-   "music_mood": "focus",
-   "scene_kinds": [
-    "terminal",
-    "terminal",
-    "code",
-    "code",
-    "code"
-   ]
-  },
-  {
-   "title": "How Does a Database Index Find One Row Among Millions?",
-   "first_line": "One million rows sit in ten thousand pages. Ask for one user, and the database reads three.",
-   "music_mood": "focus",
-   "scene_kinds": [
-    "table",
-    "steps",
-    "terminal",
-    "steps",
     "network",
-    "sequence",
-    "table",
+    "code",
+    "steps",
     "title",
-    "terminal",
-    "code",
-    "terminal",
     "table",
-    "network",
+    "code",
+    "title",
+    "code",
+    "code",
     "table",
-    "table",
-    "table"
-   ]
-  },
-  {
-   "title": "Why Can Postgres Block Writes at 2 Billion Transactions?",
-   "first_line": "Postgres can refuse your INSERT, just to protect rows you wrote long ago.",
-   "music_mood": "focus",
-   "scene_kinds": [
-    "network",
-    "code",
-    "code",
-    "steps"
-   ]
-  },
-  {
-   "title": "How Does Linux Fork a Huge Process Without Copying RAM?",
-   "first_line": "A full copy of one gigabyte took my machine about half a second.",
-   "music_mood": "focus",
-   "scene_kinds": [
-    "code",
-    "network",
-    "table"
-   ]
-  },
-  {
-   "title": "How Does nginx Decide Which Server Gets Your Request?",
-   "first_line": "Nine requests hit nginx, and three of them wait four full seconds.",
-   "music_mood": "drive",
-   "scene_kinds": [
-    "terminal",
-    "network",
-    "code",
-    "terminal",
-    "terminal",
     "table"
    ]
   },
@@ -400,6 +336,152 @@
     "terminal",
     "code",
     "terminal"
+   ]
+  },
+  {
+   "title": "How Does Go Collect Garbage While Your Program Keeps Running?",
+   "first_line": "Our Go service holds eight mebibytes of live data, and garbage piles up every second.",
+   "music_mood": "tension",
+   "scene_kinds": [
+    "terminal",
+    "network",
+    "sequence",
+    "table",
+    "table",
+    "table",
+    "table",
+    "steps",
+    "table",
+    "network",
+    "code"
+   ]
+  },
+  {
+   "title": "Why Does git rebase Give Your Commits New IDs?",
+   "first_line": "Rebase changes nothing in your code, yet every commit it touches gets a new ID.",
+   "music_mood": "drive",
+   "scene_kinds": [
+    "title",
+    "table",
+    "network"
+   ]
+  },
+  {
+   "title": "How Does Redis Keep Your Data After a Restart?",
+   "first_line": "Your shopping site keeps each visitor's cart in Redis, and tonight the server restarts. Does cart forty-two survive?",
+   "music_mood": "tension",
+   "scene_kinds": [
+    "terminal",
+    "network",
+    "sequence",
+    "table",
+    "table",
+    "table",
+    "table",
+    "table",
+    "table",
+    "table",
+    "table",
+    "table",
+    "table",
+    "table",
+    "steps",
+    "code"
+   ]
+  },
+  {
+   "title": "How Does git bisect Find a Bad Commit So Fast?",
+   "first_line": "Your app broke somewhere in a long history. You can't read every commit.",
+   "music_mood": "focus",
+   "scene_kinds": [
+    "terminal",
+    "table",
+    "steps"
+   ]
+  },
+  {
+   "title": "How Do Embeddings Let an AI Search by Meaning?",
+   "first_line": "A customer types, my card was declined, into your help center, and the search returns nothing.",
+   "music_mood": "focus",
+   "scene_kinds": [
+    "terminal",
+    "steps",
+    "table",
+    "network",
+    "code",
+    "network",
+    "table",
+    "table",
+    "network",
+    "sequence",
+    "code",
+    "table",
+    "steps"
+   ]
+  },
+  {
+   "title": "Why Does One Changed Line Rebuild Your Whole Dockerfile?",
+   "first_line": "You changed one line of code, and Docker reinstalled every dependency.",
+   "music_mood": "drive",
+   "scene_kinds": [
+    "terminal",
+    "code",
+    "code",
+    "steps"
+   ]
+  },
+  {
+   "title": "How Does WebAssembly Run Untrusted Code Safely?",
+   "first_line": "A stranger sends you filter dot wasm, an image filter you never read, and your app runs it.",
+   "music_mood": "tension",
+   "scene_kinds": [
+    "terminal",
+    "terminal",
+    "terminal",
+    "steps",
+    "table",
+    "network",
+    "sequence",
+    "sequence",
+    "table",
+    "steps",
+    "code",
+    "table"
+   ]
+  },
+  {
+   "title": "How Does an LLM Choose Its Next Word?",
+   "first_line": "Your chatbot writes one word at a time, and every word is a roll of weighted dice.",
+   "music_mood": "drive",
+   "scene_kinds": [
+    "network",
+    "table"
+   ]
+  },
+  {
+   "title": "How Does Kubernetes Update an App Without Downtime?",
+   "first_line": "Right now four Pods of your shop app run version one, and customers are checking out.",
+   "music_mood": "drive",
+   "scene_kinds": [
+    "terminal",
+    "steps",
+    "network",
+    "sequence",
+    "code",
+    "table",
+    "table",
+    "table",
+    "table"
+   ]
+  },
+  {
+   "title": "How Does a Kubernetes Service Find Pods That Keep Moving?",
+   "first_line": "How does a Service find Pods that keep moving?",
+   "music_mood": "focus",
+   "scene_kinds": [
+    "network",
+    "code",
+    "table"
    ]
   }
  ],

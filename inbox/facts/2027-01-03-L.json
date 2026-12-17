@@ -1,0 +1,939 @@
+{
+ "id": "2027-01-03-L",
+ "format": "long",
+ "title": "How Do Embeddings Let an AI Search by Meaning?",
+ "topic": "Embeddings as vectors, similar meanings near each other, cosine similarity and nearest-neighbor search",
+ "playlist": "Algorithms",
+ "music_mood": "focus",
+ "thumbnail": {
+  "text": "Search By Meaning"
+ },
+ "description": "How embeddings turn text into vectors, why similar meanings land close together, how cosine similarity ranks results, and how pgvector finds nearest neighbors, following one help-center search where the words never match. Toy numbers are illustrative.",
+ "tags": [
+  "embeddings explained",
+  "vector search",
+  "semantic search",
+  "cosine similarity",
+  "pgvector",
+  "text embeddings",
+  "nearest neighbor search",
+  "sentence transformers",
+  "openai embeddings",
+  "vector database",
+  "ai search",
+  "how embeddings work"
+ ],
+ "hashtags": [
+  "#ai",
+  "#embeddings",
+  "#programming"
+ ],
+ "sources": [
+  "https://platform.openai.com/docs/guides/embeddings",
+  "https://www.sbert.net/examples/applications/semantic-search/README.html",
+  "https://github.com/pgvector/pgvector"
+ ],
+ "scenes": {
+  "t": {
+   "kind": "terminal",
+   "prompt": "help> "
+  },
+  "s0": {
+   "kind": "steps",
+   "title": "Plan"
+  },
+  "tab": {
+   "kind": "table",
+   "title": "Help center",
+   "columns": [
+    "Article",
+    "About"
+   ]
+  },
+  "n": {
+   "kind": "network",
+   "nodes": [
+    "text",
+    "model",
+    "vec"
+   ],
+   "labels": {
+    "text": "text",
+    "model": "embedding model",
+    "vec": "vector"
+   },
+   "show_all": true
+  },
+  "c": {
+   "kind": "code",
+   "lang": "python",
+   "title": "toy.py (illustrative)",
+   "source": "# illustrative toy vectors, not real model output\ncard_declined   = [0.9, 0.1]\npayment_failed  = [0.8, 0.2]\nreset_password  = [0.1, 0.9]",
+   "code": {
+    "toy": "# illustrative toy vectors\ncard_declined   = [0.9, 0.1]\npayment_failed  = [0.8, 0.2]\nreset_password  = [0.1, 0.9]"
+   }
+  },
+  "n2": {
+   "kind": "network",
+   "nodes": [
+    "corpus",
+    "model",
+    "space"
+   ],
+   "labels": {
+    "corpus": "lots of text",
+    "model": "model",
+    "space": "vector space"
+   },
+   "show_all": true
+  },
+  "tbl": {
+   "kind": "table",
+   "title": "Closeness (illustrative)",
+   "columns": [
+    "Pair",
+    "Result"
+   ]
+  },
+  "tb2": {
+   "kind": "table",
+   "title": "Two measures",
+   "columns": [
+    "Measure",
+    "Idea"
+   ]
+  },
+  "cs": {
+   "kind": "network",
+   "nodes": [
+    "query",
+    "doc1",
+    "doc2",
+    "doc3"
+   ],
+   "labels": {
+    "query": "query",
+    "doc1": "Payment failed",
+    "doc2": "Reset password",
+    "doc3": "Billing address"
+   },
+   "show_all": true
+  },
+  "sq": {
+   "kind": "sequence",
+   "actors": [
+    "app",
+    "model",
+    "store"
+   ],
+   "labels": {
+    "app": "your app",
+    "model": "model",
+    "store": "vector store"
+   }
+  },
+  "db": {
+   "kind": "code",
+   "lang": "sql",
+   "title": "pgvector README",
+   "source": "CREATE TABLE items (id bigserial PRIMARY KEY, embedding vector(3));\n\nSELECT * FROM items ORDER BY embedding <-> '[3,1,2]' LIMIT 5;\n\n-- <=> is cosine distance",
+   "code": {
+    "pg": "CREATE TABLE items (id bigserial PRIMARY KEY, embedding vector(3));\n\nSELECT * FROM items ORDER BY embedding <-> '[3,1,2]' LIMIT 5;\n\n-- <=> is cosine distance"
+   }
+  },
+  "ex": {
+   "kind": "table",
+   "title": "pgvector search",
+   "columns": [
+    "Mode",
+    "Behavior"
+   ]
+  },
+  "rc": {
+   "kind": "steps",
+   "title": "Whole path"
+  }
+ },
+ "lines": [
+  {
+   "text": "A customer types, my card was declined, into your help center, and the search returns nothing.",
+   "scene": "t",
+   "do": [
+    "title: Search by *Meaning* @word=customer",
+    "type: my card was declined @word=types,",
+    "press: enter @word=help",
+    "badge: 0 results @word=nothing."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Your article is titled Payment failed, so the words never match, even though the meaning is identical.",
+   "scene": "t",
+   "do": [
+    "label: article: Payment failed @word=article",
+    "badge: no shared words @word=never",
+    "focus: all @word=meaning"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Keyword search compares letters. Meaning search needs something that compares ideas, and that something is a list of numbers.",
+   "scene": "t",
+   "do": [
+    "clear: stage @word=Keyword",
+    "badge: keywords = letters @word=letters.",
+    "badge: embeddings = ideas @word=ideas,",
+    "label: a list of numbers @word=numbers."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "This video follows that one failed search from raw text to a ranked answer, using one tiny help center.",
+   "scene": "s0",
+   "do": [
+    "step: Text becomes numbers @word=raw",
+    "step: Meaning becomes distance @word=ranked",
+    "step: Search becomes nearest @word=answer,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Our help center has just three articles: Payment failed, Reset your password, and Update your billing address.",
+   "scene": "tab",
+   "do": [
+    "row: Payment failed | card problems @word=Payment",
+    "row: Reset your password | login @word=Reset",
+    "row: Update billing address | account @word=Update"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The toy numbers you will see are illustrative. They are not real model output, just a way to show the idea.",
+   "scene": "tab",
+   "do": [
+    "badge: illustrative numbers @word=illustrative.",
+    "label: not real model output @word=real",
+    "focus: all @word=idea."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Two keywords differ. One idea does not. So where does an idea live?",
+   "scene": "tab",
+   "do": [
+    "strike: keywords -> mismatch @word=differ.",
+    "badge: same idea @word=idea",
+    "label: where does it live? @word=live"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Start with what an embedding is. The OpenAI guide says an embedding is a vector, a list, of floating point numbers.",
+   "scene": "n",
+   "do": [
+    "title: What Is an *Embedding* @word=Start",
+    "packet: text -> model label=text @word=embedding",
+    "packet: model -> vec label=[ numbers ] @word=floating",
+    "badge: a list of numbers @word=list,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A model reads your text and returns that list. The text goes in, and a fixed-length list of numbers comes out.",
+   "scene": "n",
+   "do": [
+    "focus: model @word=model",
+    "packet: text -> model label=card declined @word=goes",
+    "packet: model -> vec label=vector @word=out.",
+    "label: model turns text into a vector @word=list."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Our query, my card was declined, becomes one list. Payment failed becomes another list, using the same model.",
+   "scene": "n",
+   "do": [
+    "focus: text @word=Our",
+    "focus: vec @word=another",
+    "label: same model for both @word=same",
+    "badge: query vector @word=query,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "To draw it, imagine each list has only two numbers. Real ones are much longer, so this is purely illustrative.",
+   "scene": "c",
+   "do": [
+    "code: toy @word=imagine",
+    "mark: L1:card @word=two",
+    "badge: illustrative only @word=illustrative.",
+    "label: real vectors are longer @word=longer,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Two numbers make a point on a flat page. Each article, and each query, becomes one point on that page.",
+   "scene": "c",
+   "do": [
+    "focus: code @word=Two",
+    "label: each text is a point @word=point",
+    "badge: 2 numbers = 1 point @word=numbers"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Now the key question. Why would payment failed and card declined land near each other, when they share no words?",
+   "scene": "c",
+   "do": [
+    "badge: no shared words @word=share",
+    "label: why near each other? @word=near",
+    "focus: all @word=Now"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The model is trained on huge amounts of text, so texts used in similar ways get similar numbers.",
+   "scene": "n2",
+   "do": [
+    "packet: corpus -> model label=lots of text @word=huge",
+    "badge: similar use = similar numbers @word=similar",
+    "focus: model @word=trained"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That is the idea the sentence-transformers docs describe: embed the corpus and the query into a vector space.",
+   "scene": "n2",
+   "do": [
+    "badge: one vector space @word=vector",
+    "label: sentence-transformers docs @word=sentence-transformers",
+    "packet: model -> space label=embed both @word=embed"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Same space means the numbers are comparable. A query vector and an article vector can be measured against each other.",
+   "scene": "n2",
+   "do": [
+    "focus: space @word=Same",
+    "label: comparable @word=comparable.",
+    "badge: query vs article @word=measured"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Think of it like a map of meanings. Texts about card problems cluster in one corner, and texts about passwords cluster in another.",
+   "scene": "c",
+   "do": [
+    "label: card problems cluster @word=card",
+    "label: passwords cluster elsewhere @word=passwords",
+    "focus: code @word=map"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A map like that is only a picture, of course. The model does the same job with far more numbers than two.",
+   "scene": "c",
+   "do": [
+    "badge: picture only @word=picture,",
+    "label: far more numbers @word=more",
+    "focus: all @word=model"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So how do you measure how close two lists are? The OpenAI guide puts it directly.",
+   "scene": "tbl",
+   "do": [
+    "title: *Distance* Is Meaning @word=measure",
+    "badge: how close? @word=close",
+    "focus: all @word=OpenAI"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The distance between two vectors measures their relatedness.",
+   "scene": "tbl",
+   "do": [
+    "card: distance = relatedness color=cyan @word=distance",
+    "label: OpenAI embeddings guide @word=vectors"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Small distances suggest high relatedness, and large distances suggest low relatedness.",
+   "scene": "tbl",
+   "do": [
+    "row: small distance | high relatedness @word=Small",
+    "row: large distance | low relatedness @word=large"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Picture our three articles and the query as points. Payment failed sits close to the query, and the other two sit far away.",
+   "scene": "tbl",
+   "do": [
+    "clear: stage @word=Picture",
+    "row: query vs Payment failed | close @word=Payment",
+    "row: query vs Reset password | far @word=other",
+    "row: query vs billing address | far @word=far"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Those closeness words are illustrative, since I am not showing real distances, only which one would rank higher.",
+   "scene": "tbl",
+   "do": [
+    "badge: illustrative ranking @word=illustrative,",
+    "label: no real distances shown @word=real",
+    "focus: all @word=only"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "There is more than one way to measure distance. Straight-line distance is one. The angle between two vectors is another.",
+   "scene": "tb2",
+   "do": [
+    "title: Two Ways To *Measure* @word=measure",
+    "row: straight line | distance @word=Straight-line",
+    "row: angle | direction @word=angle"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Cosine similarity uses the angle. Two vectors pointing the same direction score as very similar, whatever their length.",
+   "scene": "cs",
+   "do": [
+    "badge: cosine similarity @word=Cosine",
+    "focus: all @word=angle.",
+    "label: same direction = similar @word=direction",
+    "packet: a -> b label=small angle @word=similar"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "For text search, the OpenAI guide says it uses the cosine similarity between the embedding vectors of the query and each document.",
+   "scene": "cs",
+   "do": [
+    "packet: query -> doc1 label=cosine @word=cosine",
+    "packet: query -> doc2 label=cosine @word=query",
+    "packet: query -> doc3 label=cosine @word=document.",
+    "label: query vs each document @word=each"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So the query is compared to every article, and each comparison produces one score.",
+   "scene": "cs",
+   "do": [
+    "focus: query @word=query",
+    "badge: one score per article @word=score",
+    "label: three scores @word=each",
+    "focus: all @word=score"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Higher means closer in meaning. Sort the scores from best to worst, and you have a ranked list.",
+   "scene": "cs",
+   "do": [
+    "badge: highest first @word=Higher",
+    "label: sorted by score @word=Sort",
+    "focus: doc1 @word=best",
+    "focus: all @word=list"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "In our help center, Payment failed would come first, even though it shares no word with the query.",
+   "scene": "cs",
+   "do": [
+    "mark: Payment failed @word=Payment",
+    "badge: rank 1 @word=first,",
+    "label: no shared word @word=shares",
+    "focus: all @word=query"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Notice what this saves you. You never write a synonym list, because the model already placed related phrases near each other.",
+   "scene": "cs",
+   "do": [
+    "badge: no synonym list @word=synonym",
+    "label: model groups related phrases @word=related",
+    "focus: all @word=saves",
+    "focus: all @word=other"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Keep the sentence in mind, because it is the whole point: closeness in number space stands in for closeness in meaning.",
+   "scene": "cs",
+   "do": [
+    "card: closeness = meaning color=cyan @word=closeness",
+    "focus: all @word=point:",
+    "focus: all @word=meaning"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That is semantic search. The sentence-transformers docs say it seeks to improve search accuracy by understanding the semantic meaning of the search query.",
+   "scene": "sq",
+   "do": [
+    "title: Search = *Nearest* @word=semantic",
+    "badge: semantic search @word=semantic",
+    "label: sentence-transformers docs @word=sentence-transformers",
+    "focus: all @word=query"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Embed your documents once, ahead of time, and store those vectors. That is the slow part, and you do it a single time.",
+   "scene": "sq",
+   "do": [
+    "arrow: app -> model label=embed documents @word=Embed",
+    "arrow: model -> store label=save vectors @word=store",
+    "badge: done once @word=once",
+    "focus: all @word=time"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "When a query arrives, embed it with the same model, then look for the stored vectors closest to it.",
+   "scene": "sq",
+   "do": [
+    "arrow: app -> model label=embed query @word=embed",
+    "arrow: model -> store label=nearest? @word=closest",
+    "badge: same model @word=same",
+    "focus: all @word=it",
+    "badge: ranked results @word=closest"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The docs say the closest results should have a high semantic similarity with the query.",
+   "scene": "sq",
+   "do": [
+    "arrow: store -> app label=top matches @word=closest",
+    "focus: store @word=high",
+    "label: highest similarity first @word=similarity",
+    "focus: all @word=query"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Run that on our help center, and the customer finally sees Payment failed at the top.",
+   "scene": "sq",
+   "do": [
+    "clear: stage @word=Run",
+    "arrow: app -> model label=card declined @word=help",
+    "arrow: store -> app label=Payment failed @word=sees",
+    "badge: found by meaning @word=top."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Nothing about this needs the words to match. It needs two vectors made by the same model.",
+   "scene": "sq",
+   "do": [
+    "focus: all @word=Nothing",
+    "label: same model, any wording @word=same",
+    "badge: wording does not matter @word=match.",
+    "focus: all @word=model"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A warning, though. Vectors from different models live in different spaces, so you cannot compare them with each other.",
+   "scene": "sq",
+   "do": [
+    "badge: one model per index @word=different",
+    "label: do not mix models @word=compare",
+    "focus: model @word=different",
+    "focus: all @word=other"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That is my own caution, not a quote from the docs, but it follows from needing one shared space.",
+   "scene": "sq",
+   "do": [
+    "badge: my caution, not a quote @word=own",
+    "label: follows from one shared space @word=shared",
+    "focus: all @word=space.",
+    "focus: all @word=space"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So re-embed everything if you ever change the model. The old vectors will not line up with the new ones.",
+   "scene": "sq",
+   "do": [
+    "row: change model -> re-embed all @word=re-embed",
+    "label: old vectors no longer line up @word=line",
+    "badge: re-embed @word=everything"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "You could also keep vectors in a file or in memory. A database simply gives you storage and a query language together.",
+   "scene": "db",
+   "do": [
+    "badge: storage + queries @word=together.",
+    "label: file or memory also works @word=memory."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That is why the README example fits in a few lines of SQL: the database does the sorting for you.",
+   "scene": "db",
+   "do": [
+    "code: pg @word=README",
+    "mark: L3:ORDER @word=sorting",
+    "badge: database sorts @word=database"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Where do you keep the vectors? A database can store them. The pgvector README shows a table with a vector column.",
+   "scene": "db",
+   "do": [
+    "title: Vectors In *Postgres* @word=database",
+    "code: pg @word=pgvector",
+    "mark: L1:CREATE @word=table",
+    "badge: pgvector @word=pgvector"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Its example creates a table named items with an embedding column of type vector, three dimensions.",
+   "scene": "db",
+   "do": [
+    "mark: L1:CREATE @word=creates",
+    "mark: L1:vector @word=vector,",
+    "label: 3 dimensions @word=three"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Three dimensions is just the README's tiny example. A real model produces longer vectors.",
+   "scene": "db",
+   "do": [
+    "badge: README example @word=README's",
+    "label: real models are longer @word=longer",
+    "focus: code @word=Three"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Now the search. The README orders rows by the distance operator between the embedding column and your query vector, with a limit.",
+   "scene": "db",
+   "do": [
+    "clear: stage @word=Now",
+    "code: pg @word=orders",
+    "mark: L3:ORDER @word=orders",
+    "mark: L3:LIMIT @word=limit."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Order by distance, limit five. That is nearest-neighbor search written as plain SQL.",
+   "scene": "db",
+   "do": [
+    "mark: L3:ORDER @word=Order",
+    "badge: nearest neighbors @word=nearest-neighbor",
+    "label: top 5 closest @word=five."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The README lists a cosine distance operator too, so you can match the cosine idea from earlier.",
+   "scene": "db",
+   "do": [
+    "badge: cosine distance @word=cosine",
+    "label: matches the earlier idea @word=earlier",
+    "mark: L4:cos @word=operator"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Cosine distance is a distance, so smaller is closer. It flips cosine similarity, where bigger is closer.",
+   "scene": "db",
+   "do": [
+    "badge: smaller = closer @word=smaller",
+    "label: similarity: bigger = closer @word=similarity,",
+    "focus: code @word=flips"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That subtle flip is easy to miss, and it is my own explanation of the two names, not a README quote.",
+   "scene": "db",
+   "do": [
+    "badge: my explanation @word=own",
+    "focus: all @word=flip",
+    "label: not a README quote @word=quote."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Comparing a query to every stored vector gets slow when you have millions. What does pgvector do about that?",
+   "scene": "ex",
+   "do": [
+    "title: Exact Vs *Approximate* @word=Comparing",
+    "badge: millions of rows @word=millions.",
+    "label: compare to all? @word=every"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "By default, pgvector performs exact nearest neighbor search, which provides perfect recall.",
+   "scene": "ex",
+   "do": [
+    "row: default | exact, perfect recall @word=default,",
+    "badge: exact @word=exact",
+    "focus: all @word=perfect"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Perfect recall means it never misses a true nearest neighbor, because it checks every row.",
+   "scene": "ex",
+   "do": [
+    "badge: checks every row @word=checks",
+    "label: never misses a neighbor @word=never"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "You can add an index to use approximate nearest neighbor search, which trades some recall for speed.",
+   "scene": "ex",
+   "do": [
+    "row: with index | approximate, faster @word=index",
+    "badge: speed vs recall @word=trades",
+    "focus: all @word=speed."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So an index can skip rows, and the cost is that it might miss a true match now and then.",
+   "scene": "ex",
+   "do": [
+    "strike: perfect recall -> some recall lost @word=miss",
+    "badge: faster, not perfect @word=skip",
+    "label: the trade-off @word=cost"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "For a small help center like ours, exact search is fine. The trade-off matters when the table grows large.",
+   "scene": "ex",
+   "do": [
+    "badge: small table: exact @word=small",
+    "label: index when it grows @word=grows",
+    "focus: all @word=fine."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Different engines make this trade-off differently, so check the docs of whichever vector store you pick.",
+   "scene": "ex",
+   "do": [
+    "badge: check your store's docs @word=check",
+    "focus: all @word=Different",
+    "label: trade-offs vary @word=differently,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Let us run the whole story once more, from the failed search to the right article.",
+   "scene": "rc",
+   "do": [
+    "title: The *Whole* Path @word=whole",
+    "step: Embed articles once @word=run"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "First, a model turns each article into a vector, a list of floating point numbers, and you store them.",
+   "scene": "rc",
+   "do": [
+    "step: Embed articles, store vectors @word=First,",
+    "focus: all @word=vector,",
+    "badge: stored once @word=store"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Then the customer types, my card was declined, and the same model turns that into a query vector.",
+   "scene": "rc",
+   "do": [
+    "step: Embed the query @word=Then",
+    "badge: same model @word=same",
+    "label: card was declined @word=declined,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Next you compare the query vector with the stored ones, using cosine similarity or a distance operator.",
+   "scene": "rc",
+   "do": [
+    "clear: stage @word=Next",
+    "step: Compare with each vector @word=compare",
+    "badge: cosine or distance @word=cosine",
+    "focus: all @word=distance"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Finally you sort by closeness and return the top few, and Payment failed comes first.",
+   "scene": "rc",
+   "do": [
+    "step: Sort, return top few @word=sort",
+    "mark: Payment failed @word=Payment",
+    "badge: rank 1 @word=first."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Search by meaning is just search by nearest vector, and every step on that path is arithmetic.",
+   "scene": "rc",
+   "do": [
+    "clear: stage @word=Search",
+    "card: Meaning = Nearest Vector color=cyan @word=nearest",
+    "badge: arithmetic @word=arithmetic."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The words never matched, but the vectors did, so the customer who typed card declined found the answer anyway.",
+   "scene": "rc",
+   "do": [
+    "focus: all @word=words",
+    "label: words differ, vectors close @word=vectors",
+    "badge: found @word=found"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Which makes you wonder what else in your own product is only waiting to be compared by meaning.",
+   "scene": "rc",
+   "do": [
+    "clear: stage @word=Which",
+    "title: What Else *Compares* By Meaning? @word=wonder",
+    "badge: same idea, new words @word=meaning."
+   ],
+   "delivery": "normal"
+  }
+ ],
+ "claims": [
+  {
+   "line": 7,
+   "claim": "Start with what an embedding is. The OpenAI guide says an embedding is a vector, a list, of floating point numbers.",
+   "source": "https://platform.openai.com/docs/guides/embeddings",
+   "quote": "An embedding is a vector (list) of floating point numbers."
+  },
+  {
+   "line": 14,
+   "claim": "That is the idea the sentence-transformers docs describe: embed the corpus and the query into a vector space.",
+   "source": "https://www.sbert.net/examples/applications/semantic-search/README.html",
+   "quote": "into a vector space"
+  },
+  {
+   "line": 19,
+   "claim": "The distance between two vectors measures their relatedness.",
+   "source": "https://platform.openai.com/docs/guides/embeddings",
+   "quote": "The distance between two vectors measures their relatedness."
+  },
+  {
+   "line": 20,
+   "claim": "Small distances suggest high relatedness, and large distances suggest low relatedness.",
+   "source": "https://platform.openai.com/docs/guides/embeddings",
+   "quote": "Small distances suggest high relatedness and large distances suggest low relatedness."
+  },
+  {
+   "line": 25,
+   "claim": "For text search, the OpenAI guide says it uses the cosine similarity between the embedding vectors of the query and each document.",
+   "source": "https://platform.openai.com/docs/guides/embeddings",
+   "quote": "we use the cosine similarity between the embedding vectors of the query and each document."
+  },
+  {
+   "line": 27,
+   "claim": "Higher means closer in meaning. Sort the scores from best to worst, and you have a ranked list.",
+   "source": "https://platform.openai.com/docs/guides/embeddings",
+   "quote": "where results are ranked by relevance to a query string."
+  },
+  {
+   "line": 31,
+   "claim": "That is semantic search. The sentence-transformers docs say it seeks to improve search accuracy by understanding the semantic meaning of the search query.",
+   "source": "https://www.sbert.net/examples/applications/semantic-search/README.html",
+   "quote": "seeks to improve search accuracy by understanding the semantic meaning of the search query"
+  },
+  {
+   "line": 34,
+   "claim": "The docs say the closest results should have a high semantic similarity with the query.",
+   "source": "https://www.sbert.net/examples/applications/semantic-search/README.html",
+   "quote": "should have a high semantic similarity with the query."
+  },
+  {
+   "line": 43,
+   "claim": "Its example creates a table named items with an embedding column of type vector, three dimensions.",
+   "source": "https://github.com/pgvector/pgvector",
+   "quote": "CREATE TABLE items (id bigserial PRIMARY KEY, embedding vector(3));"
+  },
+  {
+   "line": 45,
+   "claim": "Now the search. The README orders rows by the distance operator between the embedding column and your query vector, with a limit.",
+   "source": "https://github.com/pgvector/pgvector",
+   "quote": "SELECT * FROM items ORDER BY embedding <-> '[3,1,2]' LIMIT 5;"
+  },
+  {
+   "line": 47,
+   "claim": "The README lists a cosine distance operator too, so you can match the cosine idea from earlier.",
+   "source": "https://github.com/pgvector/pgvector",
+   "quote": "`<=>` - cosine distance"
+  },
+  {
+   "line": 51,
+   "claim": "By default, pgvector performs exact nearest neighbor search, which provides perfect recall.",
+   "source": "https://github.com/pgvector/pgvector",
+   "quote": "By default, pgvector performs exact nearest neighbor search, which provides perfect recall."
+  },
+  {
+   "line": 53,
+   "claim": "You can add an index to use approximate nearest neighbor search, which trades some recall for speed.",
+   "source": "https://github.com/pgvector/pgvector",
+   "quote": "You can add an index to use approximate nearest neighbor search, which trades some recall for speed."
+  }
+ ],
+ "chapters": [
+  {
+   "line": 0,
+   "title": "Words Never Match"
+  },
+  {
+   "line": 7,
+   "title": "Text Becomes Numbers"
+  },
+  {
+   "line": 18,
+   "title": "Distance Is Meaning"
+  },
+  {
+   "line": 31,
+   "title": "Search Is Nearest"
+  },
+  {
+   "line": 42,
+   "title": "Vectors In Postgres"
+  },
+  {
+   "line": 50,
+   "title": "Exact Vs Approximate"
+  },
+  {
+   "line": 57,
+   "title": "The Whole Path"
+  }
+ ]
+}

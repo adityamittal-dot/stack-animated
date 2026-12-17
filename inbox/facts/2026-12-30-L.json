@@ -1,0 +1,885 @@
+{
+ "id": "2026-12-30-L",
+ "format": "long",
+ "title": "How Does Kubernetes Pick Which Node Runs Your Pod?",
+ "topic": "How kube-scheduler filters and scores nodes and binds a Pod: resource requests, taints and tolerations, nodeSelector and node affinity, scheduling and binding cycles",
+ "playlist": "Developer Tools",
+ "music_mood": "drive",
+ "thumbnail": {
+  "text": "Pod Pending: Why?"
+ },
+ "description": "Why a Pod sits Pending and how kube-scheduler decides where a Pod runs: filtering out nodes that cannot take it (resource requests, taints and tolerations, nodeSelector and node affinity), scoring the feasible ones, and binding the Pod to the highest score. Followed with one Pod and three nodes.",
+ "tags": [
+  "kubernetes scheduler",
+  "kube-scheduler",
+  "kubernetes pod pending",
+  "kubernetes taints tolerations",
+  "kubernetes node affinity",
+  "kubernetes nodeSelector",
+  "kubernetes resource requests",
+  "FailedScheduling",
+  "how kubernetes works",
+  "kubernetes explained",
+  "devops",
+  "scheduling framework"
+ ],
+ "hashtags": [
+  "#kubernetes",
+  "#devops",
+  "#k8s"
+ ],
+ "chapters": [
+  {
+   "line": 0,
+   "title": "A Pod Stuck in Pending"
+  },
+  {
+   "line": 5,
+   "title": "Two Steps, Three Nodes"
+  },
+  {
+   "line": 11,
+   "title": "Filtering by Requests"
+  },
+  {
+   "line": 24,
+   "title": "Taints and Tolerations"
+  },
+  {
+   "line": 33,
+   "title": "Selectors and Affinity"
+  },
+  {
+   "line": 40,
+   "title": "Scoring and Binding"
+  },
+  {
+   "line": 49,
+   "title": "Recap"
+  }
+ ],
+ "sources": [
+  "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+  "https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/",
+  "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+  "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+  "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
+ ],
+ "claims": [
+  {
+   "line": 1,
+   "claim": "An Event is produced each time the scheduler fails to find a place for the Pod; the docs example shows 0/42 nodes available: insufficient cpu.",
+   "source": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+   "quote": "Events: Type Reason Age From Message ... Warning FailedScheduling 23s default-scheduler 0/42 nodes available: insufficient cpu"
+  },
+  {
+   "line": 2,
+   "claim": "With no suitable node the Pod stays unscheduled until it can be placed.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+   "quote": "If none of the nodes are suitable, the pod remains unscheduled until the scheduler is able to place it."
+  },
+  {
+   "line": 6,
+   "claim": "The choice is a 2-step operation: filtering then scoring.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+   "quote": "kube-scheduler selects a node for the pod in a 2-step operation"
+  },
+  {
+   "line": 7,
+   "claim": "Filtering finds the feasible nodes.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+   "quote": "The filtering step finds the set of Nodes where it's feasible to schedule the Pod."
+  },
+  {
+   "line": 8,
+   "claim": "Scoring ranks the survivors using the active scoring rules.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+   "quote": "In the scoring step, the scheduler ranks the remaining nodes to choose the most suitable Pod placement. The scheduler assigns a score to each Node that survived filtering, basing this score on the active scoring rules."
+  },
+  {
+   "line": 9,
+   "claim": "The notification to the API server is called binding.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+   "quote": "The scheduler then notifies the API server about this decision in a process called binding."
+  },
+  {
+   "line": 11,
+   "claim": "A resource filter compares requests with what a node has available.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+   "quote": "the PodFitsResources filter checks whether a candidate Node has enough available resources to meet a Pod's specific resource requests."
+  },
+  {
+   "line": 15,
+   "claim": "The scheduler compares the sum of requests against node capacity.",
+   "source": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+   "quote": "The scheduler ensures that, for each resource type, the sum of the resource requests of the scheduled Pods is less than the capacity of the node."
+  },
+  {
+   "line": 16,
+   "claim": "Low real usage does not override the capacity check.",
+   "source": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+   "quote": "Note that although actual memory or CPU resource usage on nodes is very low, the scheduler still refuses to place a Pod on a node if the capacity check fails."
+  },
+  {
+   "line": 17,
+   "claim": "The check guards against later usage peaks.",
+   "source": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+   "quote": "This protects against a resource shortage on a node when resource usage later increases, for example, during a daily peak in request rate."
+  },
+  {
+   "line": 20,
+   "claim": "An empty feasible list means the Pod is not yet schedulable.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+   "quote": "If the list is empty, that Pod isn't (yet) schedulable."
+  },
+  {
+   "line": 22,
+   "claim": "Filter plugins run in order per node.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/",
+   "quote": "For each node, the scheduler will call filter plugins in their configured order."
+  },
+  {
+   "line": 23,
+   "claim": "A failing filter skips the remaining filters for that node.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/",
+   "quote": "If any filter plugin marks the node as infeasible, the remaining plugins will not be called for that node."
+  },
+  {
+   "line": 25,
+   "claim": "A taint lets a node repel pods.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+   "quote": "Taints are the opposite -- they allow a node to repel a set of pods."
+  },
+  {
+   "line": 26,
+   "claim": "The taint blocks node1 for pods without a matching toleration.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+   "quote": "places a taint on node node1. The taint has key key1, value value1, and taint effect NoSchedule. This means that no pod will be able to schedule onto node1 unless it has a matching toleration."
+  },
+  {
+   "line": 27,
+   "claim": "One failing filter makes a node infeasible.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/",
+   "quote": "If any filter plugin marks the node as infeasible, the remaining plugins will not be called for that node."
+  },
+  {
+   "line": 28,
+   "claim": "Tolerations on pods allow scheduling onto matching taints.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+   "quote": "Tolerations are applied to pods. Tolerations allow the scheduler to schedule pods with matching taints."
+  },
+  {
+   "line": 29,
+   "claim": "Matching rule for tolerations.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+   "quote": "A toleration matches a taint if the keys are the same and the effects are the same"
+  },
+  {
+   "line": 30,
+   "claim": "A toleration allows but does not guarantee scheduling.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+   "quote": "Tolerations allow scheduling but don't guarantee scheduling: the scheduler also evaluates other parameters as part of its function."
+  },
+  {
+   "line": 31,
+   "claim": "NoSchedule does not evict running Pods.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+   "quote": "No new Pods will be scheduled on the tainted node unless they have a matching toleration. Pods currently running on the node are not evicted."
+  },
+  {
+   "line": 32,
+   "claim": "The same command with a trailing dash removes the taint.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+   "quote": "kubectl taint nodes node1 key1=value1:NoSchedule-"
+  },
+  {
+   "line": 33,
+   "claim": "nodeSelector names labels the target node must have.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+   "quote": "nodeSelector is the simplest recommended form of node selection constraint. You can add the nodeSelector field to your Pod specification and specify the node labels you want the target node to have."
+  },
+  {
+   "line": 34,
+   "claim": "Every specified label must be present.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+   "quote": "Kubernetes only schedules the Pod onto nodes that have each of the labels you specify."
+  },
+  {
+   "line": 35,
+   "claim": "Required node affinity is a hard rule like nodeSelector.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+   "quote": "requiredDuringSchedulingIgnoredDuringExecution: The scheduler can't schedule the Pod unless the rule is met. This functions like nodeSelector, but with a more expressive syntax."
+  },
+  {
+   "line": 36,
+   "claim": "Preferred affinity is a soft rule.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+   "quote": "preferredDuringSchedulingIgnoredDuringExecution: The scheduler tries to find a node that meets the rule. If a matching node is not available, the scheduler still schedules the Pod."
+  },
+  {
+   "line": 37,
+   "claim": "Label changes after scheduling do not evict the Pod.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+   "quote": "IgnoredDuringExecution means that if the node labels change after Kubernetes schedules the Pod, the Pod continues to run."
+  },
+  {
+   "line": 38,
+   "claim": "nodeName bypasses the scheduler and taints.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+   "quote": "if you manually specify the .spec.nodeName for a Pod, that action bypasses the scheduler; the Pod is then bound onto the node where you assigned it, even if there are NoSchedule taints on that node that you selected."
+  },
+  {
+   "line": 39,
+   "claim": "With nodeName the Pod is bound even past NoSchedule taints.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+   "quote": "the Pod is then bound onto the node where you assigned it, even if there are NoSchedule taints on that node that you selected."
+  },
+  {
+   "line": 41,
+   "claim": "Score plugins are called per node and combined by weight.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/",
+   "quote": "The scheduler will call each scoring plugin for each node."
+  },
+  {
+   "line": 42,
+   "claim": "The highest-ranked node gets the Pod.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+   "quote": "kube-scheduler assigns the Pod to the Node with the highest ranking."
+  },
+  {
+   "line": 43,
+   "claim": "Ties are broken at random.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+   "quote": "If there is more than one node with equal scores, kube-scheduler selects one of these at random."
+  },
+  {
+   "line": 44,
+   "claim": "The notification is binding.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+   "quote": "The scheduler then notifies the API server about this decision in a process called binding."
+  },
+  {
+   "line": 45,
+   "claim": "Two phases per attempt.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/",
+   "quote": "The scheduling cycle selects a node for the Pod, and the binding cycle applies that decision to the cluster."
+  },
+  {
+   "line": 46,
+   "claim": "Serial scheduling cycles, concurrent binding cycles.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/",
+   "quote": "Scheduling cycles are run serially, while binding cycles may run concurrently."
+  },
+  {
+   "line": 47,
+   "claim": "Aborted attempts are retried.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/",
+   "quote": "A scheduling or binding cycle can be aborted if the Pod is determined to be unschedulable or if there is an internal error. The Pod will be returned to the queue and retried."
+  },
+  {
+   "line": 48,
+   "claim": "PostFilter runs only when no feasible node was found.",
+   "source": "https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/",
+   "quote": "These plugins are called after the Filter phase, but only when no feasible nodes were found for the pod."
+  }
+ ],
+ "scenes": {
+  "term": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "cluster": {
+   "kind": "network",
+   "nodes": [
+    "api",
+    "scheduler",
+    "node1",
+    "node2",
+    "node3"
+   ],
+   "labels": {
+    "api": "API server",
+    "scheduler": "kube-scheduler",
+    "node1": "node1",
+    "node2": "node2",
+    "node3": "node3"
+   },
+   "show_all": true
+  },
+  "steps2": {
+   "kind": "steps",
+   "title": "Placing one Pod"
+  },
+  "req2": {
+   "kind": "table",
+   "title": "If no node has room",
+   "columns": [
+    "Node",
+    "CPU available",
+    "Result"
+   ]
+  },
+  "req": {
+   "kind": "table",
+   "title": "Pod requests 1 CPU",
+   "columns": [
+    "Node",
+    "CPU available",
+    "Result"
+   ]
+  },
+  "tt": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "tol": {
+   "kind": "code",
+   "lang": "yaml",
+   "title": "Pod spec",
+   "source": "tolerations:\n- key: \"key1\"\n  operator: \"Equal\"\n  value: \"value1\"\n  effect: \"NoSchedule\"",
+   "code": {
+    "tol": "tolerations:\n- key: \"key1\"\n  operator: \"Equal\"\n  value: \"value1\"\n  effect: \"NoSchedule\""
+   }
+  },
+  "aff": {
+   "kind": "code",
+   "lang": "yaml",
+   "title": "Node affinity",
+   "source": "spec:\n  affinity:\n    nodeAffinity:\n      requiredDuringSchedulingIgnoredDuringExecution:\n        nodeSelectorTerms:\n        - matchExpressions:\n          - key: topology.kubernetes.io/zone\n            operator: In\n            values:\n            - antarctica-east1\n            - antarctica-west1",
+   "code": {
+    "aff": "spec:\n  affinity:\n    nodeAffinity:\n      requiredDuringSchedulingIgnoredDuringExecution:\n        nodeSelectorTerms:\n        - matchExpressions:\n          - key: topology.kubernetes.io/zone\n            operator: In\n            values:\n            - antarctica-east1\n            - antarctica-west1"
+   }
+  },
+  "filt": {
+   "kind": "network",
+   "nodes": [
+    "scheduler",
+    "node1",
+    "node2",
+    "node3"
+   ],
+   "labels": {
+    "scheduler": "kube-scheduler",
+    "node1": "node1",
+    "node2": "node2",
+    "node3": "node3"
+   },
+   "show_all": true
+  },
+  "seq": {
+   "kind": "sequence",
+   "actors": [
+    "scheduler",
+    "api"
+   ],
+   "labels": {
+    "scheduler": "kube-scheduler",
+    "api": "API server"
+   }
+  },
+  "recap": {
+   "kind": "title",
+   "text": "Filter, Score, Bind",
+   "sub": "How one Pod gets its node"
+  }
+ },
+ "lines": [
+  {
+   "text": "Your Pod has been Pending for a minute. Nothing crashed, and nothing on screen tells you why.",
+   "scene": "term",
+   "do": [
+    "badge: Pending @0.3",
+    "focus: stdout @word=nothing",
+    "type: kubectl describe pod frontend | grep -A 9999999999 Events @word=minute",
+    "press: enter @word=crashed"
+   ],
+   "delivery": "punch",
+   "sfx": [
+    "tick@0.5"
+   ]
+  },
+  {
+   "text": "Describe the Pod, a Pod called frontend here, and look at the Events section. There is one line from something called default-scheduler.",
+   "scene": "term",
+   "do": [
+    "focus: stdout @word=Describe",
+    "label: out Events: @word=Events",
+    "label: out   Type     Reason            Age   From               Message @word=one",
+    "label: out   Warning  FailedScheduling  23s   default-scheduler  0/42 nodes available: insufficient cpu @word=default-scheduler",
+    "mark: insufficient @word=line",
+    "badge: FailedScheduling @word=default-scheduler"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That is the scheduler saying it looked at the nodes and found none where your Pod fits. So the Pod stays unscheduled until the scheduler is able to place it.",
+   "scene": "term",
+   "do": [
+    "focus: stdout @word=scheduler",
+    "label: no node fits @word=none",
+    "label: Pod waits in the queue @word=stays",
+    "badge: stays unscheduled @word=unscheduled"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "This video follows that decision from the inside, with one Pod and three nodes, until the Pod lands on one of them.",
+   "scene": "term",
+   "do": [
+    "label: follow one Pod @word=follows",
+    "badge: 1 Pod, 3 nodes @word=one",
+    "label: until it lands @word=lands"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Along the way you will see which checks can remove a node, and which ones you control yourself.",
+   "scene": "term",
+   "do": [
+    "label: checks that remove a node @word=Along",
+    "mark: remove @word=remove",
+    "badge: you control some @word=control"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Here is the cluster. The Pod frontend asks for one CPU in its resource requests. There are three nodes: node1, node2 and node3.",
+   "scene": "cluster",
+   "do": [
+    "packet: api -> scheduler label=new Pod @word=Here",
+    "highlight: node1 node2 node3 @word=nodes",
+    "label: frontend requests 1 CPU @word=asks",
+    "focus: all @word=node3"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The scheduler has to pick exactly one of them. The documentation describes the choice as a two-step operation: filtering, then scoring.",
+   "scene": "cluster",
+   "do": [
+    "focus: scheduler @word=scheduler",
+    "label: filtering, then scoring @word=two-step",
+    "focus: all @word=scoring"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Filtering finds the set of nodes where it is feasible to schedule the Pod. A node that makes it through is called feasible.",
+   "scene": "steps2",
+   "do": [
+    "step: Filter: drop nodes that cannot run the Pod @word=Filtering",
+    "highlight: step1 @word=feasible"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Scoring then ranks the feasible nodes. Each one gets a score, based on the active scoring rules.",
+   "scene": "steps2",
+   "do": [
+    "step: Score: rank the feasible nodes @word=Scoring",
+    "highlight: step2 @word=score"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Last, the scheduler assigns the Pod to the node with the highest ranking and notifies the API server about the decision. That notification is called binding.",
+   "scene": "steps2",
+   "do": [
+    "step: Bind: tell the API server @word=notifies",
+    "highlight: step3 @word=binding"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Filter, score, bind. Every question about where a Pod ends up lands on one of those three words.",
+   "scene": "steps2",
+   "do": [
+    "focus: all @word=Filter",
+    "label: filter, score, bind @word=bind",
+    "mark: three @word=three"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Start with the filter that matters most. The documentation's example is a filter that checks whether a candidate node has enough available resources to meet the Pod's requests.",
+   "scene": "filt",
+   "do": [
+    "focus: node1 node2 node3 @word=candidate",
+    "label: requests vs free resources @word=requests"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Suppose node1 has two CPUs available for Pods, node2 has half a CPU, and node3 has four. Our Pod asks for one.",
+   "scene": "req",
+   "do": [
+    "row: node1 | 2 CPU | fits @word=node1",
+    "row: node2 | 0.5 CPU | too small @word=half",
+    "row: node3 | 4 CPU | fits @word=four"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Node2 fails the check and drops out of the list.",
+   "scene": "req",
+   "do": [
+    "highlight: row2 @word=fails",
+    "badge: node2 out @word=drops"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Node1 and node3 survive, and they are the feasible nodes.",
+   "scene": "req",
+   "do": [
+    "highlight: row1 row3 @word=survive",
+    "badge: 2 feasible @word=feasible"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The check compares requests, not live usage. For each resource type, the scheduler makes sure the sum of the requests of the scheduled Pods is less than the capacity of the node.",
+   "scene": "req",
+   "do": [
+    "focus: all @word=compares",
+    "label: sum of requests < node capacity @word=sum",
+    "mark: requests @word=requests"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The docs say that even when actual CPU or memory usage is very low, the scheduler still refuses to place a Pod if that capacity check fails.",
+   "scene": "req",
+   "do": [
+    "label: low usage does not matter @word=very"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "It protects the node if usage rises later, for example during a daily peak in request rate.",
+   "scene": "req",
+   "do": [
+    "badge: protects the peak @word=protects",
+    "mark: daily peak @word=daily"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So a node can look nearly idle in your monitoring and still be skipped, because what counts is what the Pods on it have requested.",
+   "scene": "req",
+   "do": [
+    "label: idle is not the same as unrequested @word=idle"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "When you size requests, you are also deciding how many Pods the scheduler will let onto each node.",
+   "scene": "req",
+   "do": [
+    "label: requests decide how many Pods fit @word=size"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "If every node fails, the list comes out empty, and the Pod is not yet schedulable.",
+   "scene": "req2",
+   "do": [
+    "row: node1 | 0.5 CPU | too small @word=every",
+    "row: node2 | 0.5 CPU | too small @word=fails",
+    "row: node3 | 0.5 CPU | too small @word=list",
+    "badge: 0 feasible @word=empty"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That is the event from the start: no feasible node, one Pending Pod.",
+   "scene": "req2",
+   "do": [
+    "highlight: row1 row2 row3 @word=event",
+    "label: FailedScheduling: no feasible node @word=feasible"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Inside the scheduler, filtering runs per node. The filter plugins are called in their configured order for each node.",
+   "scene": "filt",
+   "do": [
+    "focus: all @word=Inside",
+    "label: filter plugins, in order @word=order"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Once one plugin marks a node as infeasible, the remaining plugins are not called for that node.",
+   "scene": "filt",
+   "do": [
+    "label: first failure ends the check @word=infeasible",
+    "badge: stops at first failure @word=remaining"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Requests are not the only reason a node drops out. A node can also push Pods away on purpose.",
+   "scene": "tt",
+   "do": [
+    "badge: node pushes Pods away @word=push"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Taints, in the docs' words, allow a node to repel a set of pods. You add one with kubectl taint.",
+   "scene": "tt",
+   "do": [
+    "type: kubectl taint nodes node1 key1=value1:NoSchedule @word=taint",
+    "press: enter @word=taint"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That places a taint on node1 with key key1, value value1 and the effect NoSchedule. No pod can schedule onto node1 unless it has a matching toleration.",
+   "scene": "tt",
+   "do": [
+    "label: out taint: key1=value1, effect NoSchedule @word=effect",
+    "mark: NoSchedule @word=NoSchedule",
+    "badge: needs a toleration @word=toleration"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So node1 leaves the feasible list, even though it has two free CPUs. A node only has to fail one check to be filtered out.",
+   "scene": "tt",
+   "do": [
+    "label: node1 filtered: taint @word=leaves",
+    "badge: 2 CPU free, still out @word=two"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The way back in is a toleration, and it goes on the Pod. Tolerations allow the scheduler to schedule pods with matching taints.",
+   "scene": "tol",
+   "do": [
+    "code: tol @word=toleration",
+    "highlight: L1 @word=Tolerations"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "This one matches. The keys are the same, the effects are the same, the operator is Equal, and the values are equal. Equal is also the default operator.",
+   "scene": "tol",
+   "do": [
+    "highlight: L2 @word=keys",
+    "highlight: L3 @word=operator",
+    "highlight: L4 @word=values",
+    "highlight: L5 @word=effects"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "There is a caveat. Tolerations allow scheduling, but they don't guarantee it, because the scheduler also evaluates other parameters.",
+   "scene": "tol",
+   "do": [
+    "label: allows, does not guarantee @word=guarantee",
+    "mark: other parameters @word=parameters"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "NoSchedule only affects new arrivals. Pods already running on the node are not evicted.",
+   "scene": "tt",
+   "do": [
+    "badge: new arrivals only @word=new",
+    "label: running Pods stay @word=running"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Remove the taint with the same command and a dash at the end, and node1 is back in the running.",
+   "scene": "tt",
+   "do": [
+    "type: kubectl taint nodes node1 key1=value1:NoSchedule- @word=Remove",
+    "press: enter @word=dash",
+    "label: out node1 untainted @word=back"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "You can narrow the list yourself too. The simplest form is nodeSelector: you name the node labels you want the target node to have.",
+   "scene": "aff",
+   "do": [
+    "code: aff @word=narrow",
+    "label: you choose the labels @word=labels"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Kubernetes only schedules the Pod onto nodes that have each of the labels you specify. A node missing one label is filtered out like any other.",
+   "scene": "aff",
+   "do": [
+    "badge: all labels must match @word=each",
+    "focus: all @word=filtered"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Node affinity is the more expressive version. With the required type, the scheduler can't schedule the Pod unless the rule is met. That works like nodeSelector, with a richer syntax.",
+   "scene": "aff",
+   "do": [
+    "highlight: L5 @word=required",
+    "mark: unless @word=unless"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The preferred type is softer. The scheduler tries to find a node that meets the rule, but if no matching node is available, it still schedules the Pod.",
+   "scene": "aff",
+   "do": [
+    "label: preferred = a soft rule @word=softer",
+    "badge: still schedules @word=still"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "In both names, IgnoredDuringExecution means that if the node labels change after the Pod is scheduled, the Pod keeps running.",
+   "scene": "aff",
+   "do": [
+    "mark: IgnoredDuringExecution @word=IgnoredDuringExecution",
+    "badge: keeps running @word=running"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "There is one more route, and it skips the scheduler completely. If you set nodeName yourself, that bypasses the scheduler.",
+   "scene": "aff",
+   "do": [
+    "badge: nodeName bypasses the scheduler @word=bypasses",
+    "label: no filter, no score @word=skips"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The Pod is then bound onto the node where you assigned it, even if that node has NoSchedule taints.",
+   "scene": "aff",
+   "do": [
+    "mark: NoSchedule @word=NoSchedule",
+    "label: taints ignored @word=bound"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Back to the example. Node2 failed on resources, so node1 and node3 go on to scoring, and nothing else has been decided yet.",
+   "scene": "filt",
+   "do": [
+    "highlight: node1 node3 @word=node1",
+    "label: node2 filtered out @word=failed",
+    "packet: scheduler -> node1 label=score @word=scoring",
+    "packet: scheduler -> node3 label=score @word=nothing"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Each node that survived gets a score from the active scoring rules. The scheduler calls each scoring plugin for each node, then combines the scores according to the configured plugin weights.",
+   "scene": "filt",
+   "do": [
+    "label: node1 scored by every plugin @word=calls",
+    "label: weights combine the scores @word=weights"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "We will not invent numbers here. Say the rules rank node3 above node1. The scheduler picks the node with the highest score, and that is node3.",
+   "scene": "filt",
+   "do": [
+    "focus: node3 @word=node3",
+    "badge: node3 wins @word=highest",
+    "label: highest score wins @word=picks"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "If two nodes had tied for the top, the documentation says kube-scheduler selects one of them at random.",
+   "scene": "filt",
+   "do": [
+    "badge: tie: random pick @word=tied",
+    "focus: node1 node3 @word=two"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Now the decision has to be applied. The scheduler notifies the API server, and the Pod frontend is bound to node3.",
+   "scene": "seq",
+   "do": [
+    "arrow: scheduler -> api label=bind frontend to node3 @word=notifies",
+    "highlight: api @word=bound"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "In the scheduling framework, each attempt to schedule one Pod is split in two. The scheduling cycle selects a node, and the binding cycle applies that decision to the cluster.",
+   "scene": "seq",
+   "do": [
+    "label: scheduling cycle: choose @word=scheduling",
+    "label: binding cycle: apply @word=binding"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Scheduling cycles run serially, while binding cycles may run concurrently. In other words, node choices are made one Pod at a time.",
+   "scene": "seq",
+   "do": [
+    "badge: scheduling: serial @word=serially",
+    "badge: binding: may be concurrent @word=concurrently"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Either cycle can be aborted if the Pod turns out to be unschedulable, or if there is an internal error. The Pod then goes back to the queue and is retried.",
+   "scene": "seq",
+   "do": [
+    "label: aborted: back to the queue @word=aborted",
+    "mark: retried @word=retried"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "And when no node was feasible at all, a PostFilter plugin can step in. A typical one is preemption, which tries to make the Pod schedulable by preempting other Pods.",
+   "scene": "seq",
+   "do": [
+    "badge: PostFilter: preemption @word=PostFilter",
+    "label: only when no node is feasible @word=feasible"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So the Pending Pod from the start has a short story. The scheduler went through the nodes, and none of them passed the filters.",
+   "scene": "recap",
+   "do": [
+    "title: Filter, Score, Bind @word=Pending"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A node passes when three things agree: its free resources cover the Pod's requests, its taints are tolerated, and any selector or affinity you wrote matches its labels.",
+   "scene": "recap",
+   "do": [
+    "row: requests fit -> taints tolerated -> labels match @word=three"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Whatever is left gets scored, the highest score wins, and the API server hears about it through binding.",
+   "scene": "recap",
+   "do": [
+    "badge: highest score wins @word=highest"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So the next time a Pod sits in Pending, read its events first. In the docs' example, the scheduler already said why: insufficient cpu.",
+   "scene": "recap",
+   "do": [
+    "card: Read the Events sub=FailedScheduling says why color=cyan @word=events"
+   ],
+   "delivery": "normal"
+  }
+ ]
+}

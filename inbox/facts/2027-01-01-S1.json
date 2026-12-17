@@ -1,0 +1,237 @@
+{
+ "id": "2027-01-01-S1",
+ "format": "short",
+ "title": "Why Does git rebase Give Your Commits New IDs?",
+ "topic": "Why rebase creates new commit hashes: replayed commits get a new parent",
+ "playlist": "Developer Tools",
+ "music_mood": "drive",
+ "hook_text": "Same diff. New ID?",
+ "description": "Rebase replays each commit on a new base. A commit stores its parent, tree, author, committer and message, so a new parent means a new hash even when the diff looks identical.",
+ "tags": [
+  "git rebase",
+  "git commit hash",
+  "git explained",
+  "git rebase vs merge",
+  "git internals",
+  "commit id",
+  "version control",
+  "git tutorial",
+  "programming",
+  "developer tools"
+ ],
+ "hashtags": [
+  "#git",
+  "#programming",
+  "#devtools"
+ ],
+ "comment": "Have you ever rebased and watched every hash change?",
+ "related_long": null,
+ "sources": [
+  "https://git-scm.com/docs/git-rebase",
+  "https://git-scm.com/book/en/v2/Git-Branching-Rebasing",
+  "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects"
+ ],
+ "scenes": {
+  "g": {
+   "kind": "title",
+   "text": "Rebase",
+   "sub": "new base, new commits"
+  },
+  "fields": {
+   "kind": "table",
+   "title": "Inside a commit",
+   "columns": [
+    "Field",
+    "Holds"
+   ]
+  },
+  "graph": {
+   "kind": "network",
+   "nodes": [
+    "A",
+    "B",
+    "X",
+    "B2"
+   ],
+   "labels": {
+    "B2": "B' (new ID)"
+   },
+   "show_all": true
+  }
+ },
+ "lines": [
+  {
+   "text": "Rebase changes nothing in your code, yet every commit it touches gets a new ID.",
+   "scene": "g",
+   "do": [
+    "title: Rebase *new IDs* @word=Rebase",
+    "badge: same diff, new ID @word=new",
+    "focus: all @word=ID.",
+    "label: same diff, different hash @word=code,",
+    "badge: illustrative @word=changes"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "A commit ID is a hash of the commit's content, plus a small header.",
+   "scene": "fields",
+   "do": [
+    "row: ID | hash of content + header @word=hash",
+    "label: SHA-1 checksum @word=header."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A commit stores a tree, its parent, the author and committer with a timestamp, and the message.",
+   "scene": "fields",
+   "do": [
+    "row: tree | the snapshot @word=tree,",
+    "row: parent | previous commit @word=parent,",
+    "row: author, committer | name + time @word=timestamp,",
+    "row: message | your text @word=message."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Say your commit B sits on top of A.",
+   "scene": "graph",
+   "do": [
+    "packet: B -> A label=parent @word=sits",
+    "focus: B @word=B"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Now you rebase, moving your branch onto a newer base, X.",
+   "scene": "graph",
+   "do": [
+    "focus: X @word=newer",
+    "badge: git rebase X @word=rebase,",
+    "label: new base @word=X."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Git can't just move B, so it replays it, like a cherry-pick, one commit at a time.",
+   "scene": "graph",
+   "do": [
+    "packet: B -> B2 label=replay @word=replays",
+    "label: cherry-pick style @word=cherry-pick,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The replayed copy carries the same change, but its parent is now X.",
+   "scene": "graph",
+   "do": [
+    "packet: B2 -> X label=parent @word=parent",
+    "badge: same change @word=same",
+    "focus: B2 @word=copy"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A different parent means different content, so the hash comes out different.",
+   "scene": "fields",
+   "do": [
+    "row: parent | X, not A @word=parent",
+    "badge: new hash @word=hash"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "The old commit isn't edited. It's abandoned, and a similar one takes its place.",
+   "scene": "graph",
+   "do": [
+    "mark: B @word=abandoned,",
+    "mark: B2 @word=similar",
+    "label: new commit, example ID @word=place."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That's why rebasing commits other people already pulled causes trouble.",
+   "scene": "graph",
+   "do": [
+    "badge: shared commits @word=other",
+    "focus: all @word=trouble."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Change the parent, and you change the ID.",
+   "scene": "fields",
+   "do": [
+    "title: Parent changes, *ID* changes @word=Change",
+    "badge: new parent = new ID @word=parent,",
+    "label: same loop every rebase @word=ID."
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "So rebase never edits a commit. It writes a new one.",
+   "scene": "graph",
+   "do": [
+    "focus: all @word=So",
+    "badge: replay = new commits @word=new"
+   ],
+   "delivery": "reveal"
+  }
+ ],
+ "claims": [
+  {
+   "line": 1,
+   "claim": "A commit ID is a SHA-1 checksum of the content plus a header.",
+   "source": "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects",
+   "quote": "This is the SHA-1 hash — a checksum of the content you’re storing plus a header"
+  },
+  {
+   "line": 2,
+   "claim": "A commit object holds the top-level tree, parent commits, author/committer info with a timestamp, and the message.",
+   "source": "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects",
+   "quote": "the parent commits if any"
+  },
+  {
+   "line": 4,
+   "claim": "git rebase reapplies commits on top of another base tip.",
+   "source": "https://git-scm.com/docs/git-rebase",
+   "quote": "Reapply commits on top of another base tip"
+  },
+  {
+   "line": 5,
+   "claim": "Rebase replays the commits one by one, similar to cherry-pick for each.",
+   "source": "https://git-scm.com/docs/git-rebase",
+   "quote": "Replay the commits, one by one, in order."
+  },
+  {
+   "line": 6,
+   "claim": "Rebasing takes the change introduced by a commit and reapplies it on top of another commit.",
+   "source": "https://git-scm.com/book/en/v2/Git-Branching-Rebasing",
+   "quote": "you can take the patch of the change that was introduced in `C4` and reapply it on top of `C3`"
+  },
+  {
+   "line": 7,
+   "claim": "The ID is a checksum of the object's content, which includes the parent.",
+   "source": "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects",
+   "quote": "a checksum of the content you’re storing plus a header"
+  },
+  {
+   "line": 8,
+   "claim": "Rebasing abandons existing commits and creates new ones that are similar but different.",
+   "source": "https://git-scm.com/book/en/v2/Git-Branching-Rebasing",
+   "quote": "When you rebase stuff, you're abandoning existing commits and creating new ones that are similar but different."
+  },
+  {
+   "line": 9,
+   "claim": "Do not rebase commits that exist outside your repository and that people may have based work on.",
+   "source": "https://git-scm.com/book/en/v2/Git-Branching-Rebasing",
+   "quote": "Do not rebase commits that exist outside your repository and that people may have based work on."
+  },
+  {
+   "line": 11,
+   "claim": "A forced rebase makes the history of the rebased branch consist of new commits.",
+   "source": "https://git-scm.com/docs/git-rebase",
+   "quote": "This ensures that the entire history of the rebased branch is composed of new commits."
+  }
+ ]
+}

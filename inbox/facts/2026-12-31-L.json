@@ -1,0 +1,1009 @@
+{
+ "id": "2026-12-31-L",
+ "format": "long",
+ "title": "How Does React Turn a State Change Into Pixels?",
+ "topic": "Every React update goes through trigger, render and commit: setCount queues a render, a render is a snapshot where state is fixed, updates are batched and queued, and the commit touches only the DOM nodes whose output changed.",
+ "playlist": "Developer Tools",
+ "music_mood": "drive",
+ "thumbnail": {
+  "text": "State to Pixels"
+ },
+ "description": "A button calls setCount(count + 1) three times and the counter goes up by one. We follow one counter component through the three steps React runs for every update: trigger, render and commit. You see why a render is a snapshot where state stays fixed, how React batches and queues updates, why an updater function changes the result, and how the commit changes only the DOM nodes that differ. Based on the react.dev pages on render and commit, state as a snapshot, queueing a series of state updates, and preserving and resetting state.",
+ "tags": [
+  "react state update",
+  "react render and commit",
+  "react batching",
+  "setState",
+  "react snapshot",
+  "react updater function",
+  "how react renders",
+  "react dom update",
+  "usestate",
+  "react hooks",
+  "react re-render"
+ ],
+ "hashtags": [
+  "#react",
+  "#javascript",
+  "#webdev"
+ ],
+ "chapters": [
+  {
+   "line": 0,
+   "title": "One Click, Plus One"
+  },
+  {
+   "line": 4,
+   "title": "Trigger"
+  },
+  {
+   "line": 10,
+   "title": "Render"
+  },
+  {
+   "line": 28,
+   "title": "Queue and Batch"
+  },
+  {
+   "line": 47,
+   "title": "Commit"
+  },
+  {
+   "line": 57,
+   "title": "Putting It Together"
+  }
+ ],
+ "sources": [
+  "https://react.dev/learn/render-and-commit",
+  "https://react.dev/learn/state-as-a-snapshot",
+  "https://react.dev/learn/queueing-a-series-of-state-updates",
+  "https://react.dev/learn/preserving-and-resetting-state"
+ ],
+ "claims": [
+  {
+   "line": 0,
+   "claim": "Three setNumber(number + 1) calls in one handler leave the number at 1, not 3 (the docs' +3 example).",
+   "source": "https://react.dev/learn/queueing-a-series-of-state-updates",
+   "quote": "You might expect that clicking the \"+3\" button will increment the counter three times because it calls `setNumber(number + 1)` three times"
+  },
+  {
+   "line": 1,
+   "claim": "Every update goes through three steps: trigger, render, commit.",
+   "source": "https://react.dev/learn/render-and-commit",
+   "quote": "This process of requesting and serving UI has three steps:"
+  },
+  {
+   "line": 4,
+   "claim": "The steps are triggering a render, rendering the component, committing to the DOM, explained with a restaurant analogy (order, kitchen, table).",
+   "source": "https://react.dev/learn/render-and-commit",
+   "quote": "Triggering a render (delivering the guest's order to the kitchen)"
+  },
+  {
+   "line": 5,
+   "claim": "Rendering is the kitchen preparing the order and committing is placing it on the table.",
+   "source": "https://react.dev/learn/render-and-commit",
+   "quote": "Committing to the DOM (placing the order on the table)"
+  },
+  {
+   "line": 6,
+   "claim": "The initial render is triggered by calling createRoot with the DOM node, then calling its render method with the component.",
+   "source": "https://react.dev/learn/render-and-commit",
+   "quote": "it's done by calling createRoot with the target DOM node, and then calling its `render` method with your component"
+  },
+  {
+   "line": 8,
+   "claim": "Further renders are triggered by updating state with the set function, which queues a render.",
+   "source": "https://react.dev/learn/render-and-commit",
+   "quote": "Updating your component's state automatically queues a render."
+  },
+  {
+   "line": 10,
+   "claim": "Rendering means React is calling your component, which is a function.",
+   "source": "https://react.dev/learn/state-as-a-snapshot",
+   "quote": "\"Rendering\" means that React is calling your component, which is a function."
+  },
+  {
+   "line": 11,
+   "claim": "Rendering is recursive: a returned component is rendered next, and so on.",
+   "source": "https://react.dev/learn/render-and-commit",
+   "quote": "This process is recursive: if the updated component returns some other component, React will render _that_ component next, and if that component also returns something, it will render _that_ component next, and so on."
+  },
+  {
+   "line": 13,
+   "claim": "The JSX returned is like a snapshot of the UI in time; props, handlers and locals are calculated from the state at the time of the render.",
+   "source": "https://react.dev/learn/state-as-a-snapshot",
+   "quote": "The JSX you return from that function is like a snapshot of the UI in time. Its props, event handlers, and local variables were all calculated **using its state at the time of the render.**"
+  },
+  {
+   "line": 15,
+   "claim": "Setting state only changes it for the next render; in that render's handler number is still 0 after setNumber.",
+   "source": "https://react.dev/learn/state-as-a-snapshot",
+   "quote": "**Setting state only changes it for the *next* render.** During the first render, `number` was `0`."
+  },
+  {
+   "line": 17,
+   "claim": "The three calls amount to setNumber(0 + 1) three times.",
+   "source": "https://react.dev/learn/queueing-a-series-of-state-updates",
+   "quote": "setNumber(number + 1); // number is 0, so this is setNumber(0 + 1)"
+  },
+  {
+   "line": 19,
+   "claim": "With setNumber(number + 5) then an alert after 3000 ms, the alert shows the value from the render where the click happened.",
+   "source": "https://react.dev/learn/state-as-a-snapshot",
+   "quote": "The state stored in React may have changed by the time the alert runs, but it was scheduled using a snapshot of the state at the time the user interacted with it!"
+  },
+  {
+   "line": 21,
+   "claim": "React keeps state values fixed within one render's event handlers, no need to worry whether state changed meanwhile.",
+   "source": "https://react.dev/learn/state-as-a-snapshot",
+   "quote": "**React keeps the state values \"fixed\" within one render's event handlers.** You don't need to worry whether the state has changed while the code is running."
+  },
+  {
+   "line": 23,
+   "claim": "State lives in React as if on a shelf, outside the function, and React gives the component a snapshot of it when it calls it.",
+   "source": "https://react.dev/learn/state-as-a-snapshot",
+   "quote": "State actually \"lives\" in React itself--as if on a shelf!--outside of your function. When React calls your component, it gives you a snapshot of the state for that particular render."
+  },
+  {
+   "line": 25,
+   "claim": "React associates each piece of state with a component by where the component sits in the render tree.",
+   "source": "https://react.dev/learn/preserving-and-resetting-state",
+   "quote": "React associates each piece of state it's holding with the correct component by where that component sits in the render tree."
+  },
+  {
+   "line": 26,
+   "claim": "Two counters at two positions are separate; state is kept while the same component is rendered at the same position.",
+   "source": "https://react.dev/learn/preserving-and-resetting-state",
+   "quote": "These are two separate counters because each is rendered at its own position in the tree."
+  },
+  {
+   "line": 26,
+   "claim": "State is kept for as long as the same component is rendered at the same position.",
+   "source": "https://react.dev/learn/preserving-and-resetting-state",
+   "quote": "React keeps state for as long as the same component is rendered at the same position."
+  },
+  {
+   "line": 30,
+   "claim": "React waits until all code in the event handler has run before processing updates; this is batching and makes the app faster.",
+   "source": "https://react.dev/learn/queueing-a-series-of-state-updates",
+   "quote": "React waits until *all* code in the event handlers has run before processing your state updates."
+  },
+  {
+   "line": 30,
+   "claim": "Batching is described as making the app run much faster.",
+   "source": "https://react.dev/learn/queueing-a-series-of-state-updates",
+   "quote": "This behavior, also known as **batching,** makes your React app run much faster."
+  },
+  {
+   "line": 33,
+   "claim": "React does not batch across multiple intentional events like clicks; each click is handled separately.",
+   "source": "https://react.dev/learn/queueing-a-series-of-state-updates",
+   "quote": "**React does not batch across *multiple* intentional events like clicks**--each click is handled separately."
+  },
+  {
+   "line": 34,
+   "claim": "A state variable's value never changes within a render.",
+   "source": "https://react.dev/learn/state-as-a-snapshot",
+   "quote": "**A state variable's value never changes within a render,** even if its event handler's code is asynchronous."
+  },
+  {
+   "line": 36,
+   "claim": "n => n + 1 is an updater function, a way to tell React to do something with the state value instead of replacing it.",
+   "source": "https://react.dev/learn/queueing-a-series-of-state-updates",
+   "quote": "It is a way to tell React to \"do something with the state value\" instead of just replacing it."
+  },
+  {
+   "line": 38,
+   "claim": "React queues each updater to run after the other handler code; in the next render it goes through the queue and gives the final state.",
+   "source": "https://react.dev/learn/queueing-a-series-of-state-updates",
+   "quote": "2. During the next render, React goes through the queue and gives you the final updated state."
+  },
+  {
+   "line": 36,
+   "claim": "Three updaters n => n + 1 give a final result of 3.",
+   "source": "https://react.dev/learn/queueing-a-series-of-state-updates",
+   "quote": "setNumber(n => n + 1); // final result: 3"
+  },
+  {
+   "line": 40,
+   "claim": "setNumber(number + 5) then setNumber(n => n + 1): the queue holds replace with 5, then the updater, and the result is 6.",
+   "source": "https://react.dev/learn/queueing-a-series-of-state-updates",
+   "quote": "React stores `6` as the final result and returns it from `useState`."
+  },
+  {
+   "line": 42,
+   "claim": "Updater functions run during rendering, so they must be pure: only return the result, no setting state or side effects.",
+   "source": "https://react.dev/learn/queueing-a-series-of-state-updates",
+   "quote": "Updater functions run during rendering, so **updater functions must be [pure](/learn/keeping-components-pure)** and only *return* the result. Don't try to set state from inside of them or run other side effects."
+  },
+  {
+   "line": 47,
+   "claim": "For re-renders, React applies the minimal necessary operations, calculated while rendering, to make the DOM match the latest output.",
+   "source": "https://react.dev/learn/render-and-commit",
+   "quote": "For re-renders, React will apply the minimal necessary operations (calculated while rendering!) to make the DOM match the latest rendering output."
+  },
+  {
+   "line": 53,
+   "claim": "Trigger, render, commit are the three steps; commit makes the DOM match the latest rendering output.",
+   "source": "https://react.dev/learn/render-and-commit",
+   "quote": "React will apply the minimal necessary operations (calculated while rendering!) to make the DOM match the latest rendering output."
+  },
+  {
+   "line": 49,
+   "claim": "The operations are calculated while rendering.",
+   "source": "https://react.dev/learn/render-and-commit",
+   "quote": "React will apply the minimal necessary operations (calculated while rendering!)"
+  },
+  {
+   "line": 51,
+   "claim": "React only changes the DOM nodes if there's a difference between renders.",
+   "source": "https://react.dev/learn/render-and-commit",
+   "quote": "**React only changes the DOM nodes if there's a difference between renders.**"
+  },
+  {
+   "line": 52,
+   "claim": "For the initial render React uses appendChild to put all the created DOM nodes on screen.",
+   "source": "https://react.dev/learn/render-and-commit",
+   "quote": "React will use the [`appendChild()`](https://developer.mozilla.org/docs/Web/API/Node/appendChild) DOM API to put all the DOM nodes it has created on screen."
+  },
+  {
+   "line": 54,
+   "claim": "React does not touch the DOM if the rendering result is the same as last time.",
+   "source": "https://react.dev/learn/render-and-commit",
+   "quote": "React does not touch the DOM if the rendering result is the same as last time"
+  },
+  {
+   "line": 56,
+   "claim": "After rendering and the DOM update the browser repaints; the docs call it painting to avoid confusion.",
+   "source": "https://react.dev/learn/render-and-commit",
+   "quote": "Although this process is known as \"browser rendering\", we'll refer to it as \"painting\" to avoid confusion throughout the docs."
+  },
+  {
+   "line": 61,
+   "claim": "Each of the three calls replaces the count with the same value; updaters add to the last result.",
+   "source": "https://react.dev/learn/queueing-a-series-of-state-updates",
+   "quote": "setNumber(n => n + 1); // final result: 3"
+  }
+ ],
+ "scenes": {
+  "c1": {
+   "kind": "code",
+   "lang": "jsx",
+   "title": "A counter with a +3 button",
+   "source": "function Counter() {\n  const [count, setCount] = useState(0);\n\n  return (\n    <button onClick={() => {\n      setCount(count + 1);\n      setCount(count + 1);\n      setCount(count + 1);\n    }}>+3 ({count})</button>\n  );\n}"
+  },
+  "t_trig": {
+   "kind": "title",
+   "text": "Trigger",
+   "sub": "something asks for a render"
+  },
+  "seq": {
+   "kind": "sequence",
+   "actors": [
+    "click",
+    "react",
+    "counter"
+   ],
+   "labels": {
+    "click": "click",
+    "react": "React",
+    "counter": "Counter()"
+   }
+  },
+  "t_rend": {
+   "kind": "title",
+   "text": "Render",
+   "sub": "React calls your component"
+  },
+  "net": {
+   "kind": "network",
+   "nodes": [
+    "trigger",
+    "render",
+    "commit"
+   ],
+   "labels": {
+    "trigger": "trigger",
+    "render": "render",
+    "commit": "commit"
+   },
+   "show_all": true
+  },
+  "snap": {
+   "kind": "code",
+   "lang": "jsx",
+   "title": "One render, one snapshot",
+   "source": "// the render where count is 0\nfunction handleClick() {\n  setCount(0 + 1);\n  setCount(0 + 1);\n  setCount(0 + 1);\n}\n\n// a delayed read sees the same snapshot\nsetCount(0 + 5);\nsetTimeout(() => {\n  alert(0);\n}, 3000);"
+  },
+  "tree": {
+   "kind": "steps",
+   "title": "Rendering is recursive"
+  },
+  "t_queue": {
+   "kind": "title",
+   "text": "Queue and batch",
+   "sub": "updates wait for the handler to finish"
+  },
+  "queue": {
+   "kind": "table",
+   "title": "Queue for the next render",
+   "columns": [
+    "Call",
+    "Queued",
+    "Result"
+   ]
+  },
+  "upd": {
+   "kind": "code",
+   "lang": "jsx",
+   "title": "Updater functions",
+   "source": "function handleClick() {\n  setCount(n => n + 1);\n  setCount(n => n + 1);\n  setCount(n => n + 1);\n}\n\n// mixed: replace with 5, then add one\nsetCount(count + 5);\nsetCount(n => n + 1);"
+  },
+  "t_commit": {
+   "kind": "title",
+   "text": "Commit",
+   "sub": "only what changed"
+  },
+  "diff": {
+   "kind": "code",
+   "lang": "jsx",
+   "title": "Two renders compared",
+   "source": "// render N: count is 4\n<button>+3 (4)</button>\n<p>Clicked 4 times</p>\n\n// render N+1: count is 5\n<button>+3 (5)</button>\n<p>Clicked 4 times</p>\n\n// only the changed text differs"
+  },
+  "pos": {
+   "kind": "code",
+   "lang": "jsx",
+   "title": "State follows position",
+   "source": "<Counter />      // position 1\n<Counter />      // position 2\n\n// state lives in React,\n// matched by tree position"
+  },
+  "recap": {
+   "kind": "table",
+   "title": "One update, start to finish",
+   "columns": [
+    "Step",
+    "What happens"
+   ]
+  },
+  "recap2": {
+   "kind": "table",
+   "title": "Why you got one",
+   "columns": [
+    "Call",
+    "Result"
+   ]
+  }
+ },
+ "lines": [
+  {
+   "text": "A button calls setCount(count + 1) three times. You click it once, and the counter goes up by one.",
+   "scene": "c1",
+   "do": [
+    "code: c1 @word=button",
+    "highlight: L6 @word=calls",
+    "highlight: L7 @word=three",
+    "highlight: L8 @word=once",
+    "badge: +1, not +3 @word=one"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "The count is not broken, and neither is React. This is the three steps every update goes through, seen from inside the handler.",
+   "scene": "c1",
+   "do": [
+    "focus: all @word=count",
+    "badge: trigger @word=three",
+    "badge: render @word=steps",
+    "badge: commit @word=update"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "We will follow this one Counter through all of them, and by the end you will know why you got one,",
+   "scene": "c1",
+   "do": [
+    "mark: Counter @word=Counter",
+    "highlight: L2 @word=one",
+    "label: one component, start to finish @word=end"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "and how React decides which part of the page to touch.",
+   "scene": "c1",
+   "do": [
+    "badge: and how React @word=and",
+    "badge: which DOM nodes change @word=touch"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "First, the trigger. React describes this with a restaurant. A render is requested, then prepared, then served.",
+   "scene": "t_trig",
+   "do": [
+    "title: Step 1: *trigger* @word=trigger",
+    "badge: request @word=requested",
+    "badge: prepare @word=prepared",
+    "badge: serve @word=served"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Hold on to that order. Our click is the guest asking, the render is the kitchen preparing, and the commit is the plate reaching the table.",
+   "scene": "t_trig",
+   "do": [
+    "badge: click = order @word=click",
+    "badge: render = kitchen @word=kitchen",
+    "badge: commit = table @word=table"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "There are two reasons a render gets triggered. When your app starts,",
+   "scene": "seq",
+   "do": [
+    "badge: two reasons @word=two",
+    "label: reason 1: the app starts @word=starts,"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "the initial render comes from calling createRoot with a DOM node, and then calling its render method with your component.",
+   "scene": "seq",
+   "do": [
+    "arrow: click -> react label=createRoot(node).render() @word=createRoot",
+    "arrow: react -> counter label=first render @word=then",
+    "badge: reason 1: initial render @word=component."
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "After that, you trigger further renders by updating state with the set function. Calling setCount does not change the page by itself. It queues a render.",
+   "scene": "seq",
+   "do": [
+    "arrow: click -> react label=setCount(...) @word=setCount",
+    "arrow: react -> counter label=render queued @word=queues",
+    "badge: reason 2: state update @word=state",
+    "mark: queues @word=queues"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So a click on our button triggers a render. The word is request. Nothing has been calculated yet, and the screen still shows the old count.",
+   "scene": "seq",
+   "do": [
+    "clear: stage @word=So",
+    "arrow: click -> react label=request render @word=request",
+    "label: screen still shows the old count @word=old",
+    "badge: nothing calculated yet @word=Nothing"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Now the render step. Rendering here does not mean drawing. It means React is calling your component, which is a function.",
+   "scene": "net",
+   "do": [
+    "title: Step 2: *render* @word=render",
+    "highlight: render @word=Rendering",
+    "label: render @word=component",
+    "badge: call your function @word=calling"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "And the process is recursive. If that component returns another component, React renders that one next, and if that returns something, it renders that, and so on.",
+   "scene": "tree",
+   "do": [
+    "step: render Counter @word=component",
+    "step: it returns another component @word=returns",
+    "step: render that one next @word=next",
+    "step: and so on, down the tree @word=on"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The process continues until there are no more nested components, and React knows exactly what should be displayed on screen.",
+   "scene": "tree",
+   "do": [
+    "clear: stage @word=process",
+    "step: no nested components left @word=nested",
+    "badge: output known @word=knows",
+    "label: result: what to show @word=displayed"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "What the function returns is a snapshot. React's page on state says the JSX is like a snapshot of the UI in time,",
+   "scene": "snap",
+   "do": [
+    "code: snap @word=snapshot",
+    "highlight: L2 @word=JSX",
+    "badge: snapshot of the UI @word=snapshot"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "and its props, event handlers and local variables were all calculated using the state at the time of the render.",
+   "scene": "snap",
+   "do": [
+    "highlight: L3 @word=event",
+    "mark: 0 @word=state"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "This is where your puzzle is solved. In the render where count is zero,",
+   "scene": "snap",
+   "do": [
+    "badge: This is where @word=This",
+    "label: this render: count = 0 @word=zero"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "every count in that handler is zero. Setting state only changes it for the next render.",
+   "scene": "snap",
+   "do": [
+    "highlight: L3 @word=zero",
+    "highlight: L4 @word=handler",
+    "highlight: L5 @word=every",
+    "badge: count is 0 in every call @word=zero",
+    "label: the next render, not this one @word=next"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "So the three calls read as setCount of zero plus one, three times. Each one says,",
+   "scene": "snap",
+   "do": [
+    "highlight: L3 @word=zero",
+    "highlight: L4 @word=zero",
+    "highlight: L5 @word=zero"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "replace the count with one. The state ends up as one. That is your answer.",
+   "scene": "snap",
+   "do": [
+    "badge: replace with 1, three times @word=replace",
+    "badge: result: 1 @word=one",
+    "label: the last line is the same call @word=answer"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The value cannot change under your feet, even with a delay. React's example calls setNumber of number plus five,",
+   "scene": "snap",
+   "do": [
+    "highlight: L8 @word=setNumber"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "then an alert three seconds later. The alert shows the value from the render where the click happened.",
+   "scene": "snap",
+   "do": [
+    "clear: stage @word=value",
+    "highlight: L9 @word=alert",
+    "highlight: L10 @word=seconds",
+    "badge: alert(0) @word=alert",
+    "label: value from the click's render @word=shows"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The page puts it this way: React keeps the state values fixed within one render's event handlers,",
+   "scene": "snap",
+   "do": [
+    "focus: all @word=React",
+    "badge: fixed within one render @word=fixed"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "so you do not need to worry whether the state has changed while the code is running.",
+   "scene": "snap",
+   "do": [
+    "mark: alert(0) @word=state"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The state itself does not live in your function. It lives in React, as if on a shelf,",
+   "scene": "net",
+   "do": [
+    "label: state lives in React @word=lives",
+    "badge: shelf: state @word=shelf"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "and React gives your component a snapshot of it each time it calls the function.",
+   "scene": "net",
+   "do": [
+    "highlight: render @word=snapshot",
+    "badge: a snapshot per render @word=snapshot"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "There is one more detail from the preserving state page. React matches that shelf to components by where the component sits in the render tree.",
+   "scene": "pos",
+   "do": [
+    "code: pos @word=React",
+    "highlight: L1 @word=where",
+    "highlight: L2 @word=sits",
+    "badge: state follows position @word=render"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Two counters at two positions are two separate counters.",
+   "scene": "pos",
+   "do": [
+    "highlight: L1 @word=counters",
+    "highlight: L2 @word=separate",
+    "badge: 2 positions, 2 counters @word=separate"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "React keeps state for as long as the same component is rendered at the same position, so your count survives each render.",
+   "scene": "pos",
+   "do": [
+    "label: same component, same position: kept @word=survives",
+    "mark: position @word=position",
+    "label: kept across renders @word=rendered"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So far we have a trigger, and a render that produced a snapshot.",
+   "scene": "t_queue",
+   "do": [
+    "badge: So far we @word=So"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "But the question is how many renders our three calls cause. Not three. This is the queue.",
+   "scene": "t_queue",
+   "do": [
+    "title: Queue and *batch* @word=queue",
+    "badge: how many renders? @word=many",
+    "badge: one @word=Not"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "React waits until all the code in the event handler has run before it processes your state updates.",
+   "scene": "queue",
+   "do": [
+    "row: setCount(count + 1) | replace with 1 | 1 @word=waits",
+    "row: setCount(count + 1) | replace with 1 | 1 @word=handler"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "This behavior is called batching, and the page says it makes your app run much faster.",
+   "scene": "queue",
+   "do": [
+    "row: setCount(count + 1) | replace with 1 | 1 @word=batching",
+    "badge: batching @word=batching",
+    "label: batching = wait, then process @word=batching"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Here is a picture for it. A waiter does not run to the kitchen after each dish. They hear the whole order, then go once.",
+   "scene": "queue",
+   "do": [
+    "clear: stage @word=Here",
+    "label: one trip for the whole order @word=once",
+    "badge: one render @word=once"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Batching does not cross events. React does not batch across multiple intentional events like clicks. Each click is handled separately, so our next click starts a new queue.",
+   "scene": "queue",
+   "do": [
+    "clear: stage @word=Batching",
+    "row: click 1 | its own queue | render @word=click",
+    "row: click 2 | its own queue | render @word=separately",
+    "badge: one queue per click @word=separately"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "You can see the effect inside the handler. Between the three calls, nothing has rendered,",
+   "scene": "queue",
+   "do": [
+    "clear: stage @word=You",
+    "badge: no render between calls @word=nothing"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "so there is no new count to read. Every call sees the snapshot it was given.",
+   "scene": "queue",
+   "do": [
+    "label: every call sees one snapshot @word=snapshot",
+    "label: count unchanged until next render @word=count"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "What if you do want three? Pass an updater function instead of a value.",
+   "scene": "upd",
+   "do": [
+    "code: upd @word=updater",
+    "highlight: L3 @word=function",
+    "highlight: L4 @word=three"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "N arrow n plus one is a way to tell React, do something with the state value, instead of just replacing it.",
+   "scene": "upd",
+   "do": [
+    "highlight: L2 @word=N",
+    "badge: do something with the value @word=something"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "React queues each function to run after the other code in the handler is done.",
+   "scene": "upd",
+   "do": [
+    "highlight: L2 @word=queues",
+    "highlight: L3 @word=queues",
+    "highlight: L4 @word=queues",
+    "label: queue: n+1, n+1, n+1 @word=queues"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "During the next render, it goes through the queue and gives you the final state.",
+   "scene": "upd",
+   "do": [
+    "badge: result: 3 @word=final",
+    "label: next render: final state @word=final"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Now the counter goes up by three. React's page works through a mix. Set the number to its value plus five,",
+   "scene": "upd",
+   "do": [
+    "clear: stage @word=mix",
+    "highlight: L8 @word=plus"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "then pass an updater that adds one. The queue holds replace with five, then add one, and the result is six.",
+   "scene": "upd",
+   "do": [
+    "highlight: L9 @word=updater",
+    "label: queue: replace with 5, then n => n + 1 @word=queue",
+    "badge: result: 6 @word=six"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "One rule comes with it. Updater functions run during rendering, so they must be pure.",
+   "scene": "upd",
+   "do": [
+    "highlight: L2 @word=pure",
+    "mark: n + 1 @word=updater"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "They only return the result, and they should not set state or run other side effects.",
+   "scene": "upd",
+   "do": [
+    "badge: pure: only return the result @word=return",
+    "label: no setState inside @word=set"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Our counter does not need side effects for this. Reading the previous value and returning the next one is the whole job.",
+   "scene": "upd",
+   "do": [
+    "highlight: L2 @word=Reading",
+    "highlight: L3 @word=returning",
+    "label: previous in, next out @word=next"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The queue is empty, and the count is now three. React renders the component again,",
+   "scene": "net",
+   "do": [
+    "highlight: render @word=renders",
+    "badge: count = 3 @word=three"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "and the function returns a fresh snapshot. It is still only a description of the screen.",
+   "scene": "net",
+   "do": [
+    "label: new snapshot, not yet on screen @word=snapshot",
+    "badge: still not on screen @word=screen"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "That brings us to the commit. After rendering, React modifies the DOM,",
+   "scene": "t_commit",
+   "do": [
+    "title: Step 3: *commit* @word=commit",
+    "badge: modifies the DOM @word=modifies"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "and the page says for re-renders it applies the minimal necessary operations to make the DOM match the latest rendering output.",
+   "scene": "t_commit",
+   "do": [
+    "badge: minimal operations @word=minimal",
+    "label: minimal operations @word=minimal"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Those operations are calculated while rendering. By the time the commit starts, React has already worked out what differs from the last output.",
+   "scene": "diff",
+   "do": [
+    "code: diff @word=Those",
+    "highlight: L2 @word=calculated",
+    "highlight: L7 @word=differs",
+    "badge: calculated during render @word=rendering"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Here is a render of our counter and the next one. The button text changed from four to five. The paragraph under it says exactly what it said before.",
+   "scene": "diff",
+   "do": [
+    "highlight: L2 @word=button",
+    "highlight: L7 @word=five",
+    "highlight: L3 @word=paragraph",
+    "highlight: L8 @word=paragraph"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "And that is the rule from the page: React only changes the DOM nodes if there is a difference between renders. The paragraph's node is left alone.",
+   "scene": "diff",
+   "do": [
+    "focus: L7 @word=changes",
+    "mark: difference @word=difference",
+    "badge: node untouched @word=alone"
+   ],
+   "delivery": "punch"
+  },
+  {
+   "text": "For the very first render, there is nothing to compare, so React uses the appendChild DOM API to put all the nodes it created on screen.",
+   "scene": "diff",
+   "do": [
+    "clear: stage @word=first",
+    "badge: first render: appendChild @word=appendChild",
+    "label: every node is new @word=nodes"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The three steps always run in this order. The trigger asks, the render works out what the screen should be, and the commit makes the DOM match.",
+   "scene": "net",
+   "do": [
+    "highlight: trigger @word=trigger",
+    "highlight: render @word=render",
+    "highlight: commit @word=commit"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Which means a render can run and change nothing on the page.",
+   "scene": "diff",
+   "do": [
+    "label: render without a commit change @word=nothing",
+    "label: render, no DOM change @word=nothing"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The page says React does not touch the DOM if the rendering result is the same as last time.",
+   "scene": "diff",
+   "do": [
+    "badge: same output, no DOM work @word=same",
+    "badge: same output, no DOM work @word=same"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "After the commit, one more thing happens that React does not control. The browser repaints the screen, which the docs call painting, to avoid confusion with rendering.",
+   "scene": "net",
+   "do": [
+    "highlight: commit @word=commit",
+    "badge: browser paints @word=repaints",
+    "label: painting, not rendering @word=painting"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Put it together in our counter. You click, and the handler runs with its snapshot.",
+   "scene": "recap",
+   "do": [
+    "row: trigger | click, setCount queues a render @word=click",
+    "row: snapshot | count is 0 in every call @word=snapshot"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Three updates replace the count with one, and the queue holds them until the handler finishes.",
+   "scene": "recap",
+   "do": [
+    "row: batch | three updates wait in a queue @word=queue",
+    "label: queue held until handler ends @word=handler"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Then React renders once, calling Counter with the state it has now.",
+   "scene": "recap",
+   "do": [
+    "row: render | Counter is called once @word=renders",
+    "label: one render @word=once"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "The output is compared with the last one, and the commit changes only the DOM nodes that differ.",
+   "scene": "recap",
+   "do": [
+    "row: compare | new output vs last @word=compared",
+    "row: commit | only the changed nodes @word=commit"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "So the three calls that gave you one were not ignored.",
+   "scene": "recap2",
+   "do": [],
+   "delivery": "normal"
+  },
+  {
+   "text": "Each one replaced the count with the same value. Use the updater form, and each one adds to the last.",
+   "scene": "recap2",
+   "do": [
+    "row: setCount(count + 1) x3 | 1 @word=replaced",
+    "row: setCount(n => n + 1) x3 | 3 @word=updater"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "A state change is a request, a snapshot and a short list of differences.",
+   "scene": "recap2",
+   "do": [
+    "focus: all @word=state",
+    "badge: request, snapshot, differences @word=snapshot",
+    "card: Trigger. Render. Commit. @word=differences"
+   ],
+   "delivery": "normal"
+  },
+  {
+   "text": "Once you see those three, the counter that went up by one stops being a surprise.",
+   "scene": "recap2",
+   "do": [
+    "badge: Once you see @word=Once",
+    "label: trigger, render, commit @word=once"
+   ],
+   "delivery": "punch"
+  }
+ ]
+}
