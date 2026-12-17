@@ -1,0 +1,63 @@
+name: preview-render
+# Renders one draft for the visual check, so the producer machine does not have to. The draft script comes from the
+# `previews` branch (<id>.json); the result (final.mp4, thumbnail.jpg, timeline.json) is an artifact named preview-<id>.
+# Nothing is uploaded to YouTube and nothing is committed.
+run-name: preview ${{ inputs.id }} ${{ inputs.nonce }}
+on:
+  workflow_dispatch:
+    inputs:
+      id: {description: "Draft id, e.g. 2026-12-29-L", required: true}
+      nonce: {description: "Set by the producer to find its run", required: false, default: ""}
+
+permissions:
+  contents: read
+
+concurrency: {group: "preview-${{ inputs.id }}", cancel-in-progress: true}
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: main}
+
+      - name: Fetch the draft
+        run: |
+          [[ "${{ inputs.id }}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-(L|S1)$ ]] || { echo "bad id"; exit 1; }
+          git fetch -q --depth 1 origin previews
+          mkdir -p drafts
+          git show "FETCH_HEAD:${{ inputs.id }}.json" > "drafts/${{ inputs.id }}.json"
+
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12", cache: pip}
+
+      - name: Install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng fonts-jetbrains-mono
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -r requirements.txt
+          if [ -f render/package.json ]; then cd render && npm ci; fi
+
+      - uses: actions/cache@v6
+        with: {path: ~/.cache/huggingface, key: kokoro-v1}
+
+      - uses: actions/cache@v6
+        with: {path: music/library, key: music-library-v3}
+
+      - name: Render
+        env:
+          KOKORO_VOICE: ${{ vars.KOKORO_VOICE }}
+        run: |
+          python music.py fetch || echo "::warning::music download failed; no music bed"
+          python pipeline.py "drafts/${{ inputs.id }}.json"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: preview-${{ inputs.id }}
+          path: |
+            output/${{ inputs.id }}/final.mp4
+            output/${{ inputs.id }}/thumbnail.jpg
+            output/${{ inputs.id }}/timeline.json
+          retention-days: 2
+          if-no-files-found: error
