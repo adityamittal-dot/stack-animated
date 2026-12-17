@@ -212,6 +212,8 @@
    "text": "The error says borrow of moved value. Nothing has run yet, and the program is already refused, because running it could free the same memory twice.",
    "scene": "term",
    "do": [
+    "highlight: E0382 @word=error",
+    "mark: borrow of moved value @word=borrow",
     "badge: nothing has run yet @word=Nothing",
     "focus: all @word=refused",
     "badge: freed twice? @word=twice"
@@ -222,9 +224,9 @@
    "text": "That refusal is how Rust manages memory with no garbage collector. This video follows one string, hello, through moves, borrows and lifetimes.",
    "scene": "term",
    "do": [
+    "mark: E0382 @word=refusal",
     "badge: no garbage collector @word=garbage",
-    "label: out one string: \"hello\" @word=string,",
-    "focus: all @word=lifetimes."
+    "row: moves -> borrows -> lifetimes @word=moves,"
    ],
    "delivery": "normal"
   },
@@ -232,9 +234,9 @@
    "text": "Keep that string in mind. Every rule that follows is about who may touch its bytes on the heap, and for how long.",
    "scene": "term",
    "do": [
-    "focus: all @word=Keep",
+    "row: \"hello\" -> who touches it? -> how long? @word=Keep",
     "badge: who touches the bytes? @word=touch",
-    "label: out hello @word=heap,"
+    "highlight: E0382 @word=heap,"
    ],
    "delivery": "normal"
   },
@@ -253,6 +255,7 @@
    "scene": "ways",
    "do": [
     "step: Manual free: you pair one allocate with one free @word=yourself.",
+    "badge: manual free @word=yourself.",
     "step: Forget: wasted memory @word=Forget,",
     "step: Too soon: invalid variable @word=soon,",
     "step: Twice: also a bug @word=twice,"
@@ -299,7 +302,11 @@
    "text": "The stack is simple: last in, first out, and a function's locals pop off when it ends. The heap needs an allocator, which is why ownership is mostly about heap data.",
    "scene": "scope",
    "do": [
+    "row: stack (LIFO) -> pops on return @word=stack",
     "badge: stack: last in, first out @word=stack",
+    "highlight: L3 @word=heap",
+    "row: stack (LIFO) -> heap (allocator) @word=heap",
+    "mark: L3:String @word=allocator,",
     "badge: heap: needs an allocator @word=heap",
     "label: ownership manages heap data @word=ownership"
    ],
@@ -312,7 +319,7 @@
     "title: A *move* @word=Now",
     "packet: s1 -> s2 label=ptr, len, cap @word=copies",
     "focus: s1 s2 @word=pointer,",
-    "label: heap text is not copied @word=not"
+    "label: the heap text is not copied @word=not"
    ],
    "delivery": "normal"
   },
@@ -320,7 +327,9 @@
    "text": "Why not copy the heap text as well? If the text were large, that single assignment could be very expensive. A move copies only three small values.",
    "scene": "moved",
    "do": [
-    "label: heap copy would be expensive @word=expensive.",
+    "focus: heap @word=Why",
+    "label: copying heap data could be expensive @word=large,",
+    "focus: s1 s2 @word=move",
     "packet: s1 -> s2 label=3 values @word=copies",
     "badge: 3 values copied @word=three"
    ],
@@ -333,7 +342,7 @@
     "arrow: s1 -> heap label=free @word=names",
     "arrow: s2 -> heap label=free @word=both",
     "badge: double free @word=double",
-    "mark: free @word=corruption."
+    "mark: free @word=free,"
    ],
    "delivery": "normal",
    "sfx": "tick@1.0"
@@ -343,6 +352,7 @@
    "scene": "moved",
    "do": [
     "strike: s1 @word=s1",
+    "label: s1 is no longer valid @word=longer",
     "focus: s2 heap @word=Only",
     "badge: moved @word=move."
    ],
@@ -352,9 +362,10 @@
    "text": "Reassigning works the same way. Give an existing variable a brand new string, and the old string is dropped right away, with its memory freed.",
    "scene": "moved",
    "do": [
-    "clear: stage",
-    "label: new value assigned @word=Reassigning",
-    "packet: s2 -> heap label=new string @word=brand",
+    "clear: stage @0",
+    "packet: s2 -> heap label=new string @0.02",
+    "label: new value assigned @0.05",
+    "focus: s2 heap @word=brand",
     "badge: old value dropped now @word=dropped",
     "focus: heap @word=freed."
    ],
@@ -365,8 +376,7 @@
    "scene": "moved",
    "do": [
     "focus: all @word=compiler.",
-    "packet: s1 -> s2 label=rule check @word=checks,",
-    "badge: checked at compile time @word=checks,",
+    "badge: compiler checks rules @word=checks,",
     "label: rule broken, no build @word=compile."
    ],
    "delivery": "normal"
@@ -375,7 +385,9 @@
    "text": "If you do want two separate copies, you write clone. That call may be expensive, and it is visible in the code, so a reader sees it.",
    "scene": "moved",
    "do": [
+    "focus: s1 heap @word=separate",
     "packet: s1 -> heap label=clone() @word=clone.",
+    "badge: explicit clone() @word=clone.",
     "label: s1.clone() copies the heap data @word=write",
     "badge: visible cost @word=expensive,",
     "focus: all @word=reader"
@@ -399,9 +411,10 @@
    "scene": "copy",
    "do": [
     "row: argument passed to a function | moves or copies like assignment @word=Passing",
+    "highlight: row5 @word=assignment.",
     "row: takes_ownership(s) | s moved in @word=moves",
     "badge: moved into the function @word=moves",
-    "highlight: row1 @word=dropped"
+    "highlight: row6 @word=dropped"
    ],
    "delivery": "normal"
   },
@@ -410,6 +423,8 @@
    "scene": "lend",
    "do": [
     "title: *Borrowing* @word=Moving",
+    "highlight: L1-L4 @word=awkward,",
+    "label: moving in means handing it back @word=hand",
     "highlight: L3 @word=lend",
     "badge: lend, don't give @word=lend",
     "label: s1 keeps the String @word=instead."
@@ -423,7 +438,8 @@
     "highlight: L7 @word=reference.",
     "mark: L3:&s1 @word=ampersand",
     "badge: reference, not owner @word=own,",
-    "highlight: L8 @word=dropped"
+    "highlight: L8 @word=dropped",
+    "label: nothing dropped when s ends @word=nothing"
    ],
    "delivery": "normal",
    "sfx": "pop"
@@ -445,7 +461,7 @@
    "do": [
     "label: out help: consider changing this to be a mutable reference @word=suggests",
     "badge: immutable by default @word=immutable",
-    "focus: all @word=fix:"
+    "mark: mutable reference @word=mutable"
    ],
    "delivery": "normal"
   },
@@ -453,9 +469,10 @@
    "text": "Rust never copies heap data on its own, so a copy you did not ask for is always a cheap one.",
    "scene": "moved",
    "do": [
-    "badge: automatic copies are cheap @word=cheap",
+    "packet: s1 -> s2 label=cheap copy @word=never",
     "focus: s1 s2 @word=heap",
-    "label: deep copy only on request @word=never"
+    "label: deep copy only on request @word=copy",
+    "badge: automatic copies are cheap @word=cheap"
    ],
    "delivery": "normal"
   },
@@ -463,9 +480,9 @@
    "text": "For changes you need a mutable reference. It comes with a catch: while it is in use, no other reference to that value is allowed.",
    "scene": "errterm",
    "do": [
-    "type: fn change(some_string: &mut String) @word=mutable",
-    "badge: &mut = exclusive @word=catch:",
-    "label: no other references while it is in use @word=other"
+    "type: cargo check @word=changes",
+    "badge: &mut = exclusive @word=mutable",
+    "row: &mut String -> no other refs allowed @word=catch:"
    ],
    "delivery": "normal"
   },
@@ -473,9 +490,10 @@
    "text": "Ask for two at once, and the build fails with error E0499, cannot borrow s as mutable more than once at a time.",
    "scene": "errterm",
    "do": [
-    "type: let r2 = &mut s; @word=two",
+    "type: cargo run @word=Ask",
     "press: enter @word=fails",
-    "label: out error[E0499]: cannot borrow `s` as mutable more than once at a time @word=E0499,"
+    "label: out error[E0499]: cannot borrow `s` as mutable more than once at a time @word=E0499,",
+    "mark: more than once @word=more"
    ],
    "delivery": "normal",
    "sfx": "tick@1.0"
@@ -497,7 +515,7 @@
    "text": "A reference lives from where it is created to its last use. Readers that finish before a writer begins do not overlap, so that code compiles.",
    "scene": "rw",
    "do": [
-    "row: r1, r2 shared, then both last used | ok, no overlap with r3 @word=Readers",
+    "row: r1, r2 shared, then both last used | ok, no overlap with r3 @word=A",
     "row: many shared references | allowed @word=Readers",
     "row: shared and &mut together | error E0502 @word=overlap",
     "row: two &mut | error E0499 @word=compiles."
@@ -519,7 +537,8 @@
    "text": "Why not allow a write while readers hold references? Because anyone reading a value does not expect it to change out from under them.",
    "scene": "rw",
    "do": [
-    "row: reader expectation | value stays stable @word=reading",
+    "row: reader expectation | value stays stable @word=write",
+    "highlight: row6 @word=reading",
     "label: readers expect stable data @word=reading",
     "badge: no surprise writes @word=change"
    ],
@@ -529,8 +548,12 @@
    "text": "You can also end a borrow early. Put the first mutable reference inside curly brackets, and once it ends, a second one is fine.",
    "scene": "rw",
    "do": [
+    "clear: stage @0",
+    "row: { let r1 = &mut s; } | ends at closing brace @0.02",
     "badge: new scope, new borrow @word=curly",
-    "label: not simultaneous @word=second"
+    "row: let r2 = &mut s; | ok after } @word=second",
+    "highlight: row2 @word=fine.",
+    "label: borrows are not simultaneous @word=once"
    ],
    "delivery": "normal"
   },
@@ -539,6 +562,8 @@
    "scene": "dangle",
    "do": [
     "title: Dangling *references* @word=Now",
+    "highlight: L5 @word=dangling",
+    "mark: L5:&String @word=survives.",
     "highlight: L6 @word=builds",
     "highlight: L7 @word=returns",
     "badge: reference to a local @word=reference"
@@ -549,9 +574,10 @@
    "text": "At the closing brace, s is dropped. The reference would point at memory that is gone, and the compiler refuses with missing lifetime specifier.",
    "scene": "dterm",
    "do": [
-    "type: cargo run @word=brace,",
-    "press: enter @word=refuses",
-    "label: out error[E0106]: missing lifetime specifier @word=specifier."
+    "type: cargo run @word=At",
+    "press: enter @word=dropped.",
+    "label: out error[E0106]: missing lifetime specifier @word=refuses",
+    "mark: missing lifetime specifier @word=missing"
    ],
    "delivery": "normal"
   },
@@ -574,7 +600,7 @@
     "badge: x does not live long enough @word=error",
     "highlight: L7 @word=checker",
     "highlight: L5 @word=smaller",
-    "label: scope of x is shorter than r @word=smaller"
+    "label: scope of x is shorter than r @word=r."
    ],
    "delivery": "normal",
    "sfx": "pop"
@@ -585,7 +611,9 @@
    "do": [
     "title: Lifetimes in *signatures* @word=Functions",
     "highlight: L2 @word=returns",
-    "badge: x or y? @word=either"
+    "badge: x or y? @word=either",
+    "highlight: L1 @word=signature",
+    "label: signature must relate lifetimes @word=relate."
    ],
    "delivery": "normal"
   },
@@ -617,8 +645,8 @@
    "do": [
     "badge: errors point at the constraint @word=constraint.",
     "badge: the signature is the contract @word=signature",
-    "label: the checker cannot see which is longer @word=human",
-    "focus: all @word=fine."
+    "row: signature = contract -> checker uses 'a @word=human",
+    "highlight: E0597 @word=fine."
    ],
    "delivery": "normal"
   },
@@ -660,11 +688,10 @@
    "text": "The price is paid at compile time, in errors like these. The book says none of the features of ownership will slow down your program while it runs.",
    "scene": "why",
    "do": [
-    "clear: stage",
-    "step: Cost: paid at compile time @word=price",
-    "badge: no runtime cost listed @word=slow",
-    "badge: cost paid at compile time @word=price",
-    "focus: all @word=runs."
+    "clear: stage @0",
+    "step: Cost: paid at compile time @0.02",
+    "badge: no runtime cost @word=slow",
+    "label: zero runtime overhead @word=runs."
    ],
    "delivery": "punch",
    "sfx": "ding"
@@ -686,7 +713,8 @@
    "do": [
     "title: When to *annotate* @word=Most",
     "badge: usually inferred @word=inferred,",
-    "highlight: L1 @word=write"
+    "highlight: L1 @word=write",
+    "label: write annotations only when needed @word=relate."
    ],
    "delivery": "normal"
   },
@@ -694,6 +722,10 @@
    "text": "A move gives memory one owner. Borrows use a value without owning it. Lifetimes check that no reference outlasts what it points at.",
    "scene": "recap",
    "do": [
+    "title: *Recap* @0",
+    "row: Move | one owner, prevents double free @0",
+    "row: Borrows | use without owning, no data race @0",
+    "row: Lifetimes | ref cannot outlive target @0",
     "highlight: row1 @word=move",
     "highlight: row2 @word=Borrows",
     "highlight: row3 @word=Lifetimes"
@@ -704,7 +736,9 @@
    "text": "And the five lines at the start? The compiler stopped them because hello had exactly one owner, and s1 was no longer it.",
    "scene": "end",
    "do": [
-    "card: s1 not owner color=cyan @word=s1",
+    "title: off @word=And",
+    "mark: Owner @word=owner,",
+    "label: borrow of moved value: s1 @word=s1",
     "badge: E0382 @word=compiler"
    ],
    "delivery": "slow",
