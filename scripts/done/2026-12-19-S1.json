@@ -1,0 +1,355 @@
+{
+  "id": "2026-12-19-S1",
+  "from_long": "2026-12-17-L",
+  "beat": "L15-L20: containerd shim supervision",
+  "format": "short",
+  "title": "Why Docker Leaves a Mystery Shim Process Running",
+  "topic": "Why containerd launches a shim process for a Docker container and why runc exits immediately",
+  "playlist": "Operating Systems",
+  "music_mood": "drive",
+  "hook_text": "Docker started your app. Why did its runtime vanish?",
+  "description": "When you run a container, Docker doesn't supervise your process directly. containerd spawns a lightweight shim, the shim invokes runc to create and start the container, and runc exits immediately. Here is why the containerd shim stays behind—and how live restore handles daemon restarts.",
+  "tags": [
+    "docker",
+    "containerd",
+    "runc",
+    "containers",
+    "linux",
+    "system design",
+    "devops",
+    "docker internals"
+  ],
+  "hashtags": [
+    "#docker",
+    "#linux",
+    "#devops"
+  ],
+  "comment": "Did you know the runtime exits while your container keeps running?",
+  "related_long": "2026-12-17-L",
+  "sources": [
+    "https://containerd.io/docs/main/runtime-v2/",
+    "https://docs.docker.com/engine/daemon/alternative-runtimes/",
+    "https://docs.docker.com/engine/daemon/live-restore/",
+    "https://raw.githubusercontent.com/opencontainers/runc/main/docs/terminals.md",
+    "https://raw.githubusercontent.com/opencontainers/runc/main/README.md",
+    "https://raw.githubusercontent.com/opencontainers/runc/main/man/runc-start.8.md",
+    "https://raw.githubusercontent.com/opencontainers/runtime-spec/main/runtime.md",
+    "https://raw.githubusercontent.com/containerd/containerd/main/api/runtime/task/v2/shim.proto",
+    "https://raw.githubusercontent.com/containerd/containerd/main/api/services/tasks/v1/tasks.proto"
+  ],
+  "claims": [
+    {
+      "line": 0,
+      "claim": "By default containerd uses runc as its container runtime.",
+      "source": "https://docs.docker.com/engine/daemon/alternative-runtimes/",
+      "quote": "By default, containerd uses runc as its container runtime."
+    },
+    {
+      "line": 0,
+      "claim": "In detached mode, runc leaves no long-running runc process after the container starts.",
+      "source": "https://raw.githubusercontent.com/opencontainers/runc/main/docs/terminals.md",
+      "quote": "In contrast to foreground mode, in detached mode there is no long-running foreground `runc` process once the container has started. In fact, there is no long-running `runc` process at all."
+    },
+    {
+      "line": 1,
+      "claim": "Docker Engine delegates container lifecycle management (creating, starting, stopping) to containerd.",
+      "source": "https://docs.docker.com/engine/daemon/alternative-runtimes/",
+      "quote": "Docker Engine uses containerd for managing the container lifecycle, which includes creating, starting, and stopping containers."
+    },
+    {
+      "line": 1,
+      "claim": "containerd exposes a main gRPC socket for daemon API requests.",
+      "source": "https://containerd.io/docs/main/runtime-v2/",
+      "quote": "the address of the containerd’s main grpc socket"
+    },
+    {
+      "line": 1,
+      "claim": "containerd's Tasks gRPC service provides Create and Start RPCs.",
+      "source": "https://raw.githubusercontent.com/containerd/containerd/main/api/services/tasks/v1/tasks.proto",
+      "quote": "rpc Create(CreateTaskRequest) returns (CreateTaskResponse);"
+    },
+    {
+      "line": 1,
+      "claim": "containerd's Tasks gRPC service starts the container process via Start.",
+      "source": "https://raw.githubusercontent.com/containerd/containerd/main/api/services/tasks/v1/tasks.proto",
+      "quote": "rpc Start(StartRequest) returns (StartResponse);"
+    },
+    {
+      "line": 2,
+      "claim": "containerd does not launch containers directly.",
+      "source": "https://containerd.io/docs/main/runtime-v2/",
+      "quote": "containerd, the daemon, does not directly launch containers."
+    },
+    {
+      "line": 2,
+      "claim": "containerd launches containerd-shim-runc-v2 with start and communicates over ttRPC.",
+      "source": "https://containerd.io/docs/main/runtime-v2/",
+      "quote": "the containerd project provides the shim as the executable containerd-shim-runc-v2. This is invoked by containerd and starts the ttRPC listener."
+    },
+    {
+      "line": 2,
+      "claim": "containerd executes the containerd-shim-runc-v2 start command.",
+      "source": "https://containerd.io/docs/main/runtime-v2/",
+      "quote": "Execute binary: containerd-shim-runc-v2 start"
+    },
+    {
+      "line": 3,
+      "claim": "The io.containerd.runc.v2 shim invokes an OCI-compliant runtime engine such as runc.",
+      "source": "https://containerd.io/docs/main/runtime-v2/",
+      "quote": "For example, the io.containerd.runc.v2 shim invokes an OCI compliant runtime engine such as runc."
+    },
+    {
+      "line": 3,
+      "claim": "runc is a CLI tool for spawning and running containers on Linux according to the OCI specification.",
+      "source": "https://raw.githubusercontent.com/opencontainers/runc/main/README.md",
+      "quote": "`runc` is a CLI tool for spawning and running containers on Linux according to the OCI specification."
+    },
+    {
+      "line": 3,
+      "claim": "The OCI runtime creates the container's runtime environment from config.json.",
+      "source": "https://raw.githubusercontent.com/opencontainers/runtime-spec/main/runtime.md",
+      "quote": "The container's runtime environment MUST be created according to the configuration in [`config.json`](config.md)."
+    },
+    {
+      "line": 4,
+      "claim": "runc create sets up the container and runc start begins executing user code in detached mode.",
+      "source": "https://raw.githubusercontent.com/opencontainers/runc/main/docs/terminals.md",
+      "quote": "* `runc create` followed by `runc start` which is the standard container lifecycle defined by the OCI runtime specification (`runc create` sets up the container completely, waiting for `runc start` to begin execution of user code)."
+    },
+    {
+      "line": 4,
+      "claim": "runc start executes the user-defined process configured in config.json.",
+      "source": "https://raw.githubusercontent.com/opencontainers/runc/main/man/runc-start.8.md",
+      "quote": "The **start** command executes the process defined in _config.json_ in a container previously created by **runc-create**(8)."
+    },
+    {
+      "line": 4,
+      "claim": "The shim invokes runc to create, start, and stop the container.",
+      "source": "https://containerd.io/docs/main/runtime-v2/",
+      "quote": "The shim then invokes the actual runc binary, passing it the container configuration, and the runc binary creates/starts/stops the container typically via libcontainer->system apis."
+    },
+    {
+      "line": 5,
+      "claim": "The shim owns the container's I/O streams.",
+      "source": "https://raw.githubusercontent.com/containerd/containerd/main/api/runtime/task/v2/shim.proto",
+      "quote": "Shim service is launched for each container and is responsible for owning the IO"
+    },
+    {
+      "line": 5,
+      "claim": "The shim acts as parent and allows reattaching to I/O and receiving exit status.",
+      "source": "https://raw.githubusercontent.com/containerd/containerd/main/api/runtime/task/v2/shim.proto",
+      "quote": "each container and allows reattaching to the IO and receiving the exit status"
+    },
+    {
+      "line": 5,
+      "claim": "The shim takes responsibility as a sub-reaper to clean up exited containers.",
+      "source": "https://containerd.io/docs/main/runtime-v2/",
+      "quote": "The shim process takes responsibility as a sub-reaper to cleanup exited containers or setns(2) processes."
+    },
+    {
+      "line": 5,
+      "claim": "Detached runc requires the parent monitor process to act as subreaper via prctl(PR_SET_CHILD_SUBREAPER).",
+      "source": "https://raw.githubusercontent.com/opencontainers/runc/main/docs/terminals.md",
+      "quote": "Another complication is that the parent process is responsible for acting as the subreaper for the container. In short, you need to call `prctl(PR_SET_CHILD_SUBREAPER, 1, ...)` in the parent process"
+    },
+    {
+      "line": 6,
+      "claim": "A minimal monitor process per container handles stdio and reaping in detached mode (while containerd shims can also group containers such as pods).",
+      "source": "https://raw.githubusercontent.com/opencontainers/runc/main/docs/terminals.md",
+      "quote": "These tasks are usually performed by a dedicated (and minimal) monitor process per-container."
+    },
+    {
+      "line": 6,
+      "claim": "containerd shims separate daemon lifecycle from container parenting, and may run one-to-one or one-to-many.",
+      "source": "https://containerd.io/docs/main/runtime-v2/",
+      "quote": "Since each shim instance communicates with containerd as a daemon, while parenting containers via invoking independent runtimes, it is possible to have one shim for multiple containers and invocations."
+    },
+    {
+      "line": 7,
+      "claim": "By default dockerd shuts down running containers on exit unless live restore is enabled.",
+      "source": "https://docs.docker.com/engine/daemon/live-restore/",
+      "quote": "By default, when the Docker daemon terminates, it shuts down running containers. You can configure the daemon so that containers remain running if the daemon becomes unavailable. This functionality is called live restore."
+    },
+    {
+      "line": 8,
+      "claim": "Live restore keeps containers running across daemon crashes, planned outages, or upgrades.",
+      "source": "https://docs.docker.com/engine/daemon/live-restore/",
+      "quote": "The live restore option helps reduce container downtime due to daemon crashes, planned outages, or upgrades."
+    },
+    {
+      "line": 8,
+      "claim": "Live restore is only supported for patch upgrades (YY.MM.x), not major upgrades.",
+      "source": "https://docs.docker.com/engine/daemon/live-restore/",
+      "quote": "Live restore allows you to keep containers running across Docker daemon updates, but is only supported when installing patch releases (YY.MM.x), not for major (YY.MM) daemon upgrades."
+    },
+    {
+      "line": 8,
+      "claim": "Live restore applies only to standalone containers, not Swarm services.",
+      "source": "https://docs.docker.com/engine/daemon/live-restore/",
+      "quote": "The live restore option only pertains to standalone containers, and not to Swarm services."
+    },
+    {
+      "line": 9,
+      "claim": "Live restore lets containers keep running while the daemon is unavailable.",
+      "source": "https://docs.docker.com/engine/daemon/live-restore/",
+      "quote": "You can configure the daemon so that containers remain running if the daemon becomes unavailable. This functionality is called live restore."
+    }
+  ],
+  "scenes": {
+    "relay": {
+      "kind": "sequence",
+      "actors": [
+        "dockerd",
+        "containerd",
+        "shim",
+        "runc"
+      ]
+    },
+    "sandbox": {
+      "kind": "network",
+      "nodes": [
+        "shim",
+        "runc",
+        "container"
+      ]
+    },
+    "why_shim": {
+      "kind": "steps",
+      "title": "Why Keep the Shim?"
+    },
+    "survival": {
+      "kind": "network",
+      "nodes": [
+        "dockerd",
+        "shim",
+        "container"
+      ]
+    }
+  },
+  "lines": [
+    {
+      "text": "You start a Docker container, yet the runtime that launched it vanishes right away.",
+      "scene": "relay",
+      "do": [
+        "title: Container *Execution* Chain @word=You",
+        "badge: docker run @word=Docker",
+        "focus: dockerd @word=container,",
+        "focus: runc @word=vanishes"
+      ],
+      "delivery": "punch",
+      "sfx": "pop"
+    },
+    {
+      "text": "When you type docker run, dockerd hands container lifecycle control to containerd.",
+      "scene": "relay",
+      "do": [
+        "focus: dockerd @word=type",
+        "arrow: dockerd -> containerd label=Create + Start @word=hands",
+        "badge: gRPC request @word=lifecycle",
+        "focus: containerd @word=containerd."
+      ],
+      "delivery": "normal",
+      "sfx": "tick"
+    },
+    {
+      "text": "containerd doesn't launch your app directly; it starts a tiny helper called the shim.",
+      "scene": "relay",
+      "do": [
+        "focus: containerd @word=launch",
+        "arrow: containerd -> shim label=shim start @word=starts",
+        "focus: shim @word=shim.",
+        "badge: shim-runc-v2 @word=helper"
+      ],
+      "delivery": "normal",
+      "sfx": "tick"
+    },
+    {
+      "text": "That shim invokes runc, the OCI runtime that sets up your container's kernel isolation.",
+      "scene": "relay",
+      "do": [
+        "arrow: shim -> runc label=create + start @word=invokes",
+        "focus: runc @word=runc,",
+        "label: shim invokes runc @word=OCI",
+        "badge: kernel isolation @word=isolation."
+      ],
+      "delivery": "normal",
+      "sfx": "tick"
+    },
+    {
+      "text": "But runc only sets up the container, starts your entrypoint, and exits immediately.",
+      "scene": "sandbox",
+      "do": [
+        "title: The *Vanishing* Runtime @word=But",
+        "packet: runc -> container label=starts entrypoint @word=starts",
+        "strike: runc @word=exits",
+        "badge: runc exits (0) @word=immediately."
+      ],
+      "delivery": "reveal",
+      "sfx": "whoosh"
+    },
+    {
+      "text": "Once runc exits, the shim stays behind to own standard I/O and exit status.",
+      "scene": "sandbox",
+      "do": [
+        "focus: shim container @word=exits,",
+        "packet: container -> shim label=stdio + exit status @word=own",
+        "badge: sub-reaper @word=status."
+      ],
+      "delivery": "normal",
+      "sfx": "pop"
+    },
+    {
+      "text": "Why keep a shim process alive between Docker and your container?",
+      "scene": "why_shim",
+      "do": [
+        "title: The Purpose of *the Shim* @word=Why",
+        "step: Decouple daemon from process @word=alive",
+        "step: Own stdio + exit status @word=Docker",
+        "step: Outlive daemon restarts @word=container?"
+      ],
+      "delivery": "punch"
+    },
+    {
+      "text": "By default, stopping dockerd shuts down containers, unless live restore is enabled.",
+      "scene": "survival",
+      "do": [
+        "title: Surviving *Daemon Restarts* @word=default,",
+        "strike: dockerd @word=stopping",
+        "badge: default: stops containers @word=shuts",
+        "focus: shim container @word=live"
+      ],
+      "delivery": "normal",
+      "sfx": "ding"
+    },
+    {
+      "text": "With live restore, the shim keeps standalone containers running through crashes or patch upgrades.",
+      "scene": "survival",
+      "do": [
+        "badge: live-restore: true @word=live",
+        "label: survives crash + patch upgrade @word=crashes",
+        "focus: container @word=running"
+      ],
+      "delivery": "punch",
+      "sfx": "pop"
+    },
+    {
+      "text": "runc exits right away, live restore lets dockerd restart, and the shim stays alive.",
+      "scene": "survival",
+      "do": [
+        "title: The *Resilient* Container @word=runc",
+        "badge: daemon restart @word=restart,",
+        "focus: shim container @word=shim",
+        "card: Shim Stays Alive sub=runc exits; live restore survives restarts color=cyan @word=alive."
+      ],
+      "delivery": "punch",
+      "sfx": "ding"
+    }
+  ],
+  "published": {
+    "video_id": "p20loi9puys",
+    "publish_at": "2026-12-22T13:30:00Z",
+    "url": "https://youtu.be/p20loi9puys",
+    "comment": "Did you know the runtime exits while your container keeps running?",
+    "comment_posted": false
+  }
+}
