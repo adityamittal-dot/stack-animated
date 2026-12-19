@@ -1,0 +1,3 @@
+This Dockerfile installs curl, then deletes the apt cache in a second RUN.
+
+https://youtu.be/e-xhF2tVfa0
