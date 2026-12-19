@@ -1,25 +1,5 @@
 {
  "drafts": {
-  "2026-12-15-L": {
-   "title": "How Does Kafka Deliver Disk Logs at Network Speed?",
-   "from_long": null
-  },
-  "2026-12-18-L": {
-   "title": "How Does TCP Find Your Bandwidth Limit?",
-   "from_long": null
-  },
-  "2026-12-21-L": {
-   "title": "How Does Rust Manage Memory Without a Garbage Collector?",
-   "from_long": null
-  },
-  "2026-12-23-S1": {
-   "title": "Why Does JavaScript Claim null Is an Object?",
-   "from_long": null
-  },
-  "2026-12-24-L": {
-   "title": "How Does Virtual Memory Give Each Program Its Own RAM?",
-   "from_long": null
-  },
   "2026-12-24-S1": {
    "title": "How Does Vite Start Without Bundling Your App First?",
    "from_long": null
