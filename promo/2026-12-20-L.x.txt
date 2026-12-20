@@ -1,0 +1,3 @@
+Your key-value store runs on five servers, and the one that accepts every write just went silent.
+
+https://youtu.be/ROu9x7SEr_E
