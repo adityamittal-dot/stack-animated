@@ -328,6 +328,6 @@
     "publish_at": "2026-12-20T13:30:00Z",
     "url": "https://youtu.be/mdjGWh3jiTo",
     "comment": "Have you been bitten by a NULL filter?",
-    "comment_posted": false
+    "comment_posted": true
   }
 }
