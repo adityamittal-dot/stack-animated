@@ -1,25 +1,5 @@
 {
  "drafts": {
-  "2026-12-24-S1": {
-   "title": "How Does Vite Start Without Bundling Your App First?",
-   "from_long": null
-  },
-  "2026-12-25-L": {
-   "title": "How Does One Redis Thread Serve So Many Clients?",
-   "from_long": null
-  },
-  "2026-12-25-S1": {
-   "title": "How Can a Bloom Filter Rule Out a Key It Never Stored?",
-   "from_long": null
-  },
-  "2026-12-26-L": {
-   "title": "How Does Git Store Every Version Without Copying It All?",
-   "from_long": null
-  },
-  "2026-12-26-S1": {
-   "title": "Why Does React Lose Your Component State?",
-   "from_long": null
-  },
   "2026-12-27-L": {
    "title": "How Does HTTPS Prove You Reached the Real Server?",
    "from_long": null
