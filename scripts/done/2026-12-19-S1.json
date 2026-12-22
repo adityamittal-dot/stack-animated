@@ -350,6 +350,6 @@
     "publish_at": "2026-12-22T13:30:00Z",
     "url": "https://youtu.be/p20loi9puys",
     "comment": "Did you know the runtime exits while your container keeps running?",
-    "comment_posted": false
+    "comment_posted": true
   }
 }
