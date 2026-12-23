@@ -1,13 +1,5 @@
 {
  "drafts": {
-  "2026-12-27-L": {
-   "title": "How Does HTTPS Prove You Reached the Real Server?",
-   "from_long": null
-  },
-  "2026-12-27-S1": {
-   "title": "Why Does 0.1 + 0.2 Break in Almost Every Language?",
-   "from_long": null
-  },
   "2026-12-28-L": {
    "title": "How Does a Database Index Find One Row Among Millions?",
    "from_long": null
