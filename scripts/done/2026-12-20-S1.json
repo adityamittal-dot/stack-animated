@@ -350,6 +350,6 @@
     "publish_at": "2026-12-23T13:30:00Z",
     "url": "https://youtu.be/sWGuj8_ULMY",
     "comment": "Have you ever waited for a ReplicaSet to fix a crash that was actually stuck in CrashLoopBackOff?",
-    "comment_posted": false
+    "comment_posted": true
   }
 }
