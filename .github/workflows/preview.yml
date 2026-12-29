@@ -35,7 +35,7 @@ jobs:
       - name: Install
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng fonts-jetbrains-mono
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q torch==2.12.1 --index-url https://download.pytorch.org/whl/cpu  # newer versions break the Kokoro voice
           pip install -q -r requirements.txt
           if [ -f render/package.json ]; then cd render && npm ci; fi
 
