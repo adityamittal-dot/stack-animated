@@ -1,25 +1,4 @@
 {
- "drafts": {
-  "2027-01-03-S1": {
-   "title": "Why Does One Changed Line Rebuild Your Whole Dockerfile?",
-   "from_long": null
-  },
-  "2027-01-04-L": {
-   "title": "How Does WebAssembly Run Untrusted Code Safely?",
-   "from_long": null
-  },
-  "2027-01-04-S1": {
-   "title": "How Does an LLM Choose Its Next Word?",
-   "from_long": null
-  },
-  "2027-01-05-L": {
-   "title": "How Does Kubernetes Update an App Without Downtime?",
-   "from_long": null
-  },
-  "2027-01-05-S1": {
-   "title": "How Does a Kubernetes Service Find Pods That Keep Moving?",
-   "from_long": null
-  }
- },
+ "drafts": {},
  "claimed": []
 }
