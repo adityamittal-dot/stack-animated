@@ -39,6 +39,7 @@
       "max_lines": 200
     }
   },
+  "description_footer": "How it's made: we turned the tool behind these videos into a kit. Free version: https://github.com/adityamittal-dot/explainer-kit-starter",
   "banned_phrases": [
     "let's dive in",
     "buckle up",

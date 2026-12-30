@@ -187,6 +187,7 @@ def build_description(script, cfg, fmt, chapters, tracks):
     if script.get("sources"):
         blocks.append("Sources:\n" + "\n".join(f"- {u}" for u in script["sources"]))
     blocks.append(music_lib.credit(tracks))
+    blocks.append(cfg.get("description_footer", ""))
     if script.get("hashtags"):
         blocks.append(" ".join(script["hashtags"]))
     return "\n\n".join(b for b in blocks if b)
