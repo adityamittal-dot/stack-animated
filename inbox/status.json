@@ -1,180 +1,65 @@
 {
- "updated": "2026-12-17T19:28",
+ "updated": "2026-12-30T23:27",
  "open_slots_next_days": {
-  "long": [],
-  "short": []
+  "long": [
+   "2027-01-06-L"
+  ],
+  "short": [
+   "2026-12-31-S1",
+   "2027-01-06-S1"
+  ]
  },
  "long_days": "Mon, Wed, Fri (UTC dates); one Short every day",
  "drafts": {
-  "2026-12-15-L": {
-   "title": "How Does Kafka Deliver Disk Logs at Network Speed?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-18-L": {
-   "title": "How Does TCP Find Your Bandwidth Limit?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-21-L": {
-   "title": "How Does Rust Manage Memory Without a Garbage Collector?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-21-S1": {
-   "title": "Why One Timestamp Kills Your AI Prompt Cache",
-   "writer": "gemini",
-   "facts_checked": true
-  },
-  "2026-12-22-L": {
-   "title": "Why Can't You Jump to Character 100 in UTF-8?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-22-S1": {
-   "title": "How Does an AI Agent Discover Tools Over MCP?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-23-L": {
-   "title": "Why Don't Postgres Readers and Writers Block Each Other?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-23-S1": {
-   "title": "Why Does JavaScript Claim null Is an Object?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-24-L": {
-   "title": "How Does Virtual Memory Give Each Program Its Own RAM?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-24-S1": {
-   "title": "How Does Vite Start Without Bundling Your App First?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-25-L": {
-   "title": "How Does One Redis Thread Serve So Many Clients?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-25-S1": {
-   "title": "How Can a Bloom Filter Rule Out a Key It Never Stored?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-26-L": {
-   "title": "How Does Git Store Every Version Without Copying It All?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-26-S1": {
-   "title": "Why Does React Lose Your Component State?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-27-L": {
-   "title": "How Does HTTPS Prove You Reached the Real Server?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-27-S1": {
-   "title": "Why Does 0.1 + 0.2 Break in Almost Every Language?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-28-L": {
-   "title": "How Does a Database Index Find One Row Among Millions?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-28-S1": {
-   "title": "Why Can Postgres Block Writes at 2 Billion Transactions?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-29-L": {
-   "title": "How Does Postgres Survive a Crash in the Middle of a Write?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-29-S1": {
-   "title": "How Does Linux Fork a Huge Process Without Copying RAM?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-30-L": {
-   "title": "How Does Kubernetes Pick Which Node Runs Your Pod?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-30-S1": {
-   "title": "How Does nginx Decide Which Server Gets Your Request?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-31-L": {
-   "title": "How Does React Turn a State Change Into Pixels?",
-   "writer": "claude",
-   "facts_checked": true
-  },
-  "2026-12-31-S1": {
-   "title": "How Does TypeScript Know a Type Inside an if Block?",
-   "writer": "claude",
-   "facts_checked": true
-  },
   "2027-01-01-L": {
    "title": "How Does Go Collect Garbage While Your Program Keeps Running?",
-   "writer": "claude",
-   "facts_checked": true
+   "writer": null,
+   "facts_checked": false
   },
   "2027-01-01-S1": {
    "title": "Why Does git rebase Give Your Commits New IDs?",
-   "writer": "claude",
-   "facts_checked": true
+   "writer": null,
+   "facts_checked": false
   },
   "2027-01-02-L": {
    "title": "How Does Redis Keep Your Data After a Restart?",
-   "writer": "claude",
-   "facts_checked": true
+   "writer": null,
+   "facts_checked": false
   },
   "2027-01-02-S1": {
    "title": "How Does git bisect Find a Bad Commit So Fast?",
-   "writer": "claude",
-   "facts_checked": true
+   "writer": null,
+   "facts_checked": false
   },
   "2027-01-03-L": {
    "title": "How Do Embeddings Let an AI Search by Meaning?",
-   "writer": "claude",
-   "facts_checked": true
+   "writer": null,
+   "facts_checked": false
   },
   "2027-01-03-S1": {
    "title": "Why Does One Changed Line Rebuild Your Whole Dockerfile?",
-   "writer": "claude",
-   "facts_checked": true
+   "writer": null,
+   "facts_checked": false
   },
   "2027-01-04-L": {
    "title": "How Does WebAssembly Run Untrusted Code Safely?",
-   "writer": "claude",
-   "facts_checked": true
+   "writer": null,
+   "facts_checked": false
   },
   "2027-01-04-S1": {
    "title": "How Does an LLM Choose Its Next Word?",
-   "writer": "claude",
-   "facts_checked": true
+   "writer": null,
+   "facts_checked": false
   },
   "2027-01-05-L": {
    "title": "How Does Kubernetes Update an App Without Downtime?",
-   "writer": "claude",
-   "facts_checked": true
+   "writer": null,
+   "facts_checked": false
   },
   "2027-01-05-S1": {
    "title": "How Does a Kubernetes Service Find Pods That Keep Moving?",
-   "writer": "claude",
-   "facts_checked": true
+   "writer": null,
+   "facts_checked": false
   }
  },
  "unused_topics": {
@@ -201,30 +86,6 @@
   "Why Docker Leaves a Mystery Shim Process Running",
   "How Does Raft Keep Nodes Agreeing When Leaders Die?",
   "Why CrashLoopBackOff Doesn't Replace the Pod",
-  "How Does Kafka Deliver Disk Logs at Network Speed?",
-  "How Does TCP Find Your Bandwidth Limit?",
-  "How Does Rust Manage Memory Without a Garbage Collector?",
-  "Why One Timestamp Kills Your AI Prompt Cache",
-  "Why Can't You Jump to Character 100 in UTF-8?",
-  "How Does an AI Agent Discover Tools Over MCP?",
-  "Why Don't Postgres Readers and Writers Block Each Other?",
-  "Why Does JavaScript Claim null Is an Object?",
-  "How Does Virtual Memory Give Each Program Its Own RAM?",
-  "How Does Vite Start Without Bundling Your App First?",
-  "How Does One Redis Thread Serve So Many Clients?",
-  "How Can a Bloom Filter Rule Out a Key It Never Stored?",
-  "How Does Git Store Every Version Without Copying It All?",
-  "Why Does React Lose Your Component State?",
-  "How Does HTTPS Prove You Reached the Real Server?",
-  "Why Does 0.1 + 0.2 Break in Almost Every Language?",
-  "How Does a Database Index Find One Row Among Millions?",
-  "Why Can Postgres Block Writes at 2 Billion Transactions?",
-  "How Does Postgres Survive a Crash in the Middle of a Write?",
-  "How Does Linux Fork a Huge Process Without Copying RAM?",
-  "How Does Kubernetes Pick Which Node Runs Your Pod?",
-  "How Does nginx Decide Which Server Gets Your Request?",
-  "How Does React Turn a State Change Into Pixels?",
-  "How Does TypeScript Know a Type Inside an if Block?",
   "How Does Go Collect Garbage While Your Program Keeps Running?",
   "Why Does git rebase Give Your Commits New IDs?",
   "How Does Redis Keep Your Data After a Restart?",
@@ -298,38 +159,39 @@
  ],
  "recent_videos": [
   {
-   "title": "How Does React Turn a State Change Into Pixels?",
-   "first_line": "A button calls setCount(count + 1) three times. You click it once, and the counter goes up by one.",
-   "music_mood": "drive",
+   "title": "How Does Raft Keep Nodes Agreeing When Leaders Die?",
+   "first_line": "Your key-value store runs on five servers, and the one that accepts every write just went silent.",
+   "music_mood": "focus",
    "scene_kinds": [
-    "code",
-    "title",
-    "sequence",
-    "title",
     "network",
     "code",
     "steps",
+    "sequence",
+    "network",
+    "steps",
+    "table",
+    "network",
+    "steps",
+    "sequence",
+    "steps",
+    "table",
+    "steps",
+    "network",
+    "sequence",
+    "steps",
     "title",
     "table",
-    "code",
-    "title",
-    "code",
-    "code",
-    "table",
-    "table"
+    "network"
    ]
   },
   {
-   "title": "How Does TypeScript Know a Type Inside an if Block?",
-   "first_line": "This variable has three different types, and I never changed it.",
-   "music_mood": "focus",
+   "title": "Why CrashLoopBackOff Doesn't Replace the Pod",
+   "first_line": "Your web container hits an out-of-memory kill and crashes.",
+   "music_mood": "tension",
    "scene_kinds": [
-    "code",
-    "terminal",
-    "code",
-    "terminal",
-    "code",
-    "terminal"
+    "network",
+    "table",
+    "network"
    ]
   },
   {
