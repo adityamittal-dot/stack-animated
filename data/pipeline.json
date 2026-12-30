@@ -1,4 +1,45 @@
 {
- "drafts": {},
+ "drafts": {
+  "2027-01-01-L": {
+   "title": "How Does Go Collect Garbage While Your Program Keeps Running?",
+   "from_long": null
+  },
+  "2027-01-01-S1": {
+   "title": "Why Does git rebase Give Your Commits New IDs?",
+   "from_long": null
+  },
+  "2027-01-02-L": {
+   "title": "How Does Redis Keep Your Data After a Restart?",
+   "from_long": null
+  },
+  "2027-01-02-S1": {
+   "title": "How Does git bisect Find a Bad Commit So Fast?",
+   "from_long": null
+  },
+  "2027-01-03-L": {
+   "title": "How Do Embeddings Let an AI Search by Meaning?",
+   "from_long": null
+  },
+  "2027-01-03-S1": {
+   "title": "Why Does One Changed Line Rebuild Your Whole Dockerfile?",
+   "from_long": null
+  },
+  "2027-01-04-L": {
+   "title": "How Does WebAssembly Run Untrusted Code Safely?",
+   "from_long": null
+  },
+  "2027-01-04-S1": {
+   "title": "How Does an LLM Choose Its Next Word?",
+   "from_long": null
+  },
+  "2027-01-05-L": {
+   "title": "How Does Kubernetes Update an App Without Downtime?",
+   "from_long": null
+  },
+  "2027-01-05-S1": {
+   "title": "How Does a Kubernetes Service Find Pods That Keep Moving?",
+   "from_long": null
+  }
+ },
  "claimed": []
 }
