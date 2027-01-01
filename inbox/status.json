@@ -1,12 +1,14 @@
 {
- "updated": "2026-12-31T16:02",
+ "updated": "2027-01-01T22:30",
  "open_slots_next_days": {
   "long": [
-   "2027-01-06-L"
+   "2027-01-06-L",
+   "2027-01-08-L"
   ],
   "short": [
    "2027-01-06-S1",
-   "2027-01-07-S1"
+   "2027-01-07-S1",
+   "2027-01-08-S1"
   ]
  },
  "long_days": "Mon, Wed, Fri (UTC dates); one Short every day",
