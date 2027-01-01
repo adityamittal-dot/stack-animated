@@ -35,6 +35,14 @@
    "kind": "terminal",
    "prompt": "$ "
   },
+  "search": {
+   "kind": "table",
+   "title": "Search strategy",
+   "columns": [
+    "Method",
+    "How it checks"
+   ]
+  },
   "tab": {
    "kind": "table",
    "title": "Bisect range",
@@ -46,6 +54,22 @@
   "stp": {
    "kind": "steps",
    "title": "One round"
+  },
+  "term_found": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "term_run": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "term_reset": {
+   "kind": "terminal",
+   "prompt": "$ "
+  },
+  "sum": {
+   "kind": "steps",
+   "title": "Why git bisect works"
   }
  },
  "lines": [
@@ -55,18 +79,19 @@
    "do": [
     "title: git *bisect* @word=Your",
     "type: git bisect start @word=broke",
-    "press: enter @word=can't",
-    "badge: long history @word=history."
+    "badge: long history @word=long",
+    "press: enter @word=can't"
    ],
    "delivery": "punch"
   },
   {
    "text": "Git doesn't check them one by one. It binary searches your history for the commit that introduced the bug.",
-   "scene": "term",
+   "scene": "search",
    "do": [
-    "badge: not one by one @word=one",
-    "badge: binary search @word=binary",
-    "label: finds the first bad commit @word=introduced"
+    "title: Binary *Search* @word=Git",
+    "row: one by one | every commit @word=Git",
+    "row: binary search | halves history @word=binary",
+    "highlight: row2 @word=introduced"
    ],
    "delivery": "normal"
   },
@@ -74,9 +99,10 @@
    "text": "You mark the current commit bad, and name an older commit you know is good.",
    "scene": "term",
    "do": [
-    "type: git bisect bad @word=bad,",
-    "press: enter @word=and",
-    "type: git bisect good v1.2 @word=older",
+    "title: Mark *Bad* & *Good* @word=You",
+    "type: git bisect bad @word=You",
+    "press: enter @word=bad,",
+    "type: git bisect good v1.2 @word=name",
     "badge: example tag @word=know",
     "press: enter @word=good."
    ],
@@ -87,9 +113,9 @@
    "scene": "tab",
    "do": [
     "title: Pick the *Middle* @word=Git",
-    "row: older | good @word=jumps",
+    "row: older | good @word=Git",
     "row: middle | test @word=halfway",
-    "row: newer | bad @word=checks",
+    "row: newer | bad @word=between",
     "highlight: row2 @word=checks"
    ],
    "delivery": "normal"
@@ -98,9 +124,12 @@
    "text": "You test it. If it passes, you rule out the older half. If it fails, the newer half.",
    "scene": "stp",
    "do": [
-    "step: Test the middle @word=test",
+    "title: Test the *Middle* @word=You",
+    "step: Test the middle @word=You",
     "step: Passes: rule out older half @word=passes,",
-    "step: Fails: rule out newer half @word=fails,"
+    "highlight: step2 @word=older",
+    "step: Fails: rule out newer half @word=fails,",
+    "highlight: step3 @word=newer"
    ],
    "delivery": "normal"
   },
@@ -108,16 +137,23 @@
    "text": "So each good or bad roughly halves the range. Git's own example says six hundred seventy-five revisions left is roughly ten steps.",
    "scene": "tab",
    "do": [
-    "title: Halve the *Range* @word=halves",
+    "title: Halve the *Range* @word=So",
+    "row: each step | halves range @word=So",
+    "highlight: row1 @word=halves",
     "row: 675 left | roughly 10 steps @word=six",
-    "row: 337 left | roughly 9 steps @word=ten"
+    "highlight: row2 @word=revisions",
+    "row: 337 left | roughly 9 steps @word=ten",
+    "highlight: row3 @word=steps."
    ],
    "delivery": "normal"
   },
   {
    "text": "When nothing is left to test, Git names the first bad commit.",
-   "scene": "term",
+   "scene": "term_found",
    "do": [
+    "title: First *Bad* Commit @word=When",
+    "type: git bisect good @word=When",
+    "press: enter @word=test,",
     "badge: first bad commit @word=names",
     "label: refs/bisect/bad points at it @word=first"
    ],
@@ -125,18 +161,19 @@
   },
   {
    "text": "Better, hand it a script. With git bisect run, exit zero means good, and one through one twenty-seven means bad.",
-   "scene": "term",
+   "scene": "term_run",
    "do": [
+    "title: git bisect *run* @word=Better,",
     "type: git bisect run make @word=script.",
     "press: enter @word=run,",
     "badge: exit 0 = good @word=zero",
-    "badge: 1-127 (not 125) = bad @word=bad."
+    "badge: 1-127 (not 125) = bad @word=twenty-seven"
    ],
    "delivery": "normal"
   },
   {
    "text": "Except one twenty-five, which means skip.",
-   "scene": "term",
+   "scene": "term_run",
    "do": [
     "badge: 125 = skip @word=twenty-five,",
     "label: cannot be tested @word=skip"
@@ -145,21 +182,23 @@
   },
   {
    "text": "When you finish, git bisect reset takes you back to where you started.",
-   "scene": "term",
+   "scene": "term_reset",
    "do": [
-    "type: git bisect reset @word=git",
-    "press: enter @word=takes",
-    "label: back on original HEAD @word=back"
+    "title: git bisect *reset* @word=When",
+    "type: git bisect reset @word=When",
+    "press: enter @word=reset",
+    "label: back on original HEAD @word=takes"
    ],
    "delivery": "punch"
   },
   {
    "text": "So don't read history. Halve it, again and again, until one commit is left.",
-   "scene": "term",
+   "scene": "sum",
    "do": [
-    "clear: stage @word=So",
-    "title: Halve *History* @word=Halve",
-    "badge: one commit left @word=until"
+    "title: Halve *History* @word=So",
+    "step: Skip reading every commit @word=read",
+    "step: Halve the range each round @word=Halve",
+    "step: Stop at one commit left @word=until"
    ],
    "delivery": "normal"
   }
