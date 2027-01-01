@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T22:30",
+ "updated": "2027-01-01T23:29",
  "open_slots_next_days": {
   "long": [
    "2027-01-06-L",
@@ -26,42 +26,42 @@
   "2027-01-02-L": {
    "title": "How Does Redis Keep Your Data After a Restart?",
    "writer": null,
-   "facts_checked": false
+   "facts_checked": true
   },
   "2027-01-02-S1": {
    "title": "How Does git bisect Find a Bad Commit So Fast?",
    "writer": null,
-   "facts_checked": false
+   "facts_checked": true
   },
   "2027-01-03-L": {
    "title": "How Do Embeddings Let an AI Search by Meaning?",
    "writer": null,
-   "facts_checked": false
+   "facts_checked": true
   },
   "2027-01-03-S1": {
    "title": "Why Does One Changed Line Rebuild Your Whole Dockerfile?",
    "writer": null,
-   "facts_checked": false
+   "facts_checked": true
   },
   "2027-01-04-L": {
    "title": "How Does WebAssembly Run Untrusted Code Safely?",
    "writer": null,
-   "facts_checked": false
+   "facts_checked": true
   },
   "2027-01-04-S1": {
    "title": "How Does an LLM Choose Its Next Word?",
    "writer": null,
-   "facts_checked": false
+   "facts_checked": true
   },
   "2027-01-05-L": {
    "title": "How Does Kubernetes Update an App Without Downtime?",
    "writer": null,
-   "facts_checked": false
+   "facts_checked": true
   },
   "2027-01-05-S1": {
    "title": "How Does a Kubernetes Service Find Pods That Keep Moving?",
    "writer": null,
-   "facts_checked": false
+   "facts_checked": true
   }
  },
  "unused_topics": {
@@ -198,7 +198,7 @@
   },
   {
    "title": "How Does Go Collect Garbage While Your Program Keeps Running?",
-   "first_line": "Our Go service holds eight mebibytes of live data, and garbage piles up every second.",
+   "first_line": "Our Go service holds eight mebibytes of live heap, and garbage piles up every second.",
    "music_mood": "tension",
    "scene_kinds": [
     "terminal",
@@ -216,7 +216,7 @@
   },
   {
    "title": "Why Does git rebase Give Your Commits New IDs?",
-   "first_line": "Rebase replays your commits with the same changes, yet every replayed commit comes out with a new ID.",
+   "first_line": "Rebase replays your commits onto a new base. Same diff, yet every replayed commit gets a new ID.",
    "music_mood": "drive",
    "scene_kinds": [
     "title",
@@ -254,6 +254,12 @@
    "scene_kinds": [
     "terminal",
     "table",
+    "table",
+    "table",
+    "steps",
+    "terminal",
+    "terminal",
+    "terminal",
     "steps"
    ]
   },

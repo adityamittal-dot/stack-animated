@@ -8,7 +8,7 @@
  "thumbnail": {
   "text": "Go GC Barely Stops"
  },
- "description": "How Go's garbage collector marks and sweeps while your code keeps running, where its brief pauses come from, and how GOGC and GOMEMLIMIT tune it, following one example service with an 8 MiB live heap. Source: the official Go GC guide.",
+ "description": "How Go's garbage collector marks and sweeps while your code keeps running, where its latency and brief pauses come from, and how GOGC and GOMEMLIMIT tune it, following one example service with an 8 MiB live heap. Sources: the Go GC guide, runtime/debug and runtime docs, and the Go blog.",
  "tags": [
   "go garbage collector",
   "golang gc",
@@ -31,7 +31,7 @@
  "chapters": [
   {
    "line": 0,
-   "title": "A Service That Never Stops"
+   "title": "A Service Running All Day"
   },
   {
    "line": 10,
@@ -43,11 +43,11 @@
   },
   {
    "line": 26,
-   "title": "Where Pauses Hide"
+   "title": "Where Latency Hides"
   },
   {
    "line": 36,
-   "title": "GOGC"
+   "title": "Cost Model and GOGC"
   },
   {
    "line": 53,
@@ -61,6 +61,7 @@
  "sources": [
   "https://go.dev/doc/gc-guide",
   "https://pkg.go.dev/runtime/debug",
+  "https://pkg.go.dev/runtime",
   "https://go.dev/blog/ismmkeynote"
  ],
  "scenes": {
@@ -103,7 +104,7 @@
   },
   "tabB": {
    "kind": "table",
-   "title": "Pause sources",
+   "title": "Latency sources",
    "columns": [
     "Source",
     "When"
@@ -155,19 +156,18 @@
    "kind": "code",
    "lang": "go",
    "title": "main.go",
-   "source": "import \"runtime/debug\"\n\ndebug.SetGCPercent(200)\ndebug.SetGCPercent(-1)\ndebug.SetMemoryLimit(1 << 30)"
+   "source": "import \"runtime/debug\"\n\nprev := debug.SetGCPercent(200)\ndebug.SetGCPercent(-1)\ndebug.SetMemoryLimit(1 << 30)"
   }
  },
  "lines": [
   {
-   "text": "Our Go service holds eight mebibytes of live data, and garbage piles up every second.",
+   "text": "Our Go service holds eight mebibytes of live heap, and garbage piles up every second.",
    "scene": "term",
    "do": [
-    "title: Garbage While You *Run*  @word=Our",
+    "title: Garbage While You *Run* @word=Our",
     "type: GODEBUG=gctrace=1 ./orders @word=service",
-    "press: enter @word=mebibytes",
-    "badge: 8 MiB live heap @word=live",
-    "label: garbage piles up @word=garbage"
+    "press: enter @word=heap,",
+    "badge: 8 MiB live heap @word=live"
    ],
    "delivery": "normal"
   },
@@ -175,14 +175,13 @@
    "text": "Picture it with one mebibyte of goroutine stacks and one mebibyte of pointers in globals on top.",
    "scene": "term",
    "do": [
-    "label: our running example @word=Picture",
-    "badge: 1 MiB stacks + 1 MiB globals @word=globals",
-    "focus: all @word=of"
+    "row: 8 MiB heap + 2 MiB roots @word=Picture",
+    "badge: 1 MiB stacks + 1 MiB globals @word=stacks"
    ],
    "delivery": "normal"
   },
   {
-   "text": "Every request builds a few objects, answers, and drops them, so the heap fills with things nobody will read again.",
+   "text": "Every request puts a few objects on the heap, answers, and drops them, so memory fills with things nobody will read again.",
    "scene": "heap",
    "do": [
     "packet: app -> heap label=new objects @word=objects,",
@@ -203,11 +202,11 @@
    "delivery": "normal"
   },
   {
-   "text": "Somebody has to reclaim that memory, and you never want requests to wait while it happens.",
+   "text": "Somebody has to reclaim that memory, and you don't want requests stuck waiting while it happens.",
    "scene": "heap",
    "do": [
     "packet: gc -> heap label=reclaim @word=Somebody",
-    "badge: requests keep flowing @word=memory,",
+    "badge: keep requests flowing @word=memory,",
     "focus: gc @word=requests"
    ],
    "delivery": "normal"
@@ -234,7 +233,7 @@
   },
   {
    "text": "By the end, you will know which setting to change, and how to watch each cycle in a trace.",
-   "scene": "term",
+   "scene": "heap",
    "do": [
     "badge: watch the cycles @word=By",
     "label: pick the right setting @word=know",
@@ -284,7 +283,7 @@
    "delivery": "normal"
   },
   {
-   "text": "The trouble is time. With everything stopped, both marking and sweeping happen inside one long pause.",
+   "text": "The trouble is time. With everything stopped, both marking and sweeping sit inside one pause that can grow long.",
    "scene": "cyc",
    "do": [
     "badge: long pause @word=The",
@@ -330,8 +329,8 @@
    "scene": "tabA",
    "do": [
     "title: Mark and *Sweep* @word=actual",
-    "row: mark | find what is live @word=Go",
-    "row: sweep | free the rest @word=the"
+    "row: mark | find what is live @word=Now",
+    "row: sweep | free unmarked @word=the"
    ],
    "delivery": "normal"
   },
@@ -356,12 +355,12 @@
    "delivery": "normal"
   },
   {
-   "text": "In our service, the roots live in goroutine stacks and in globals: the two mebibytes we met earlier.",
+   "text": "In our service, roots in goroutine stacks and globals make up the two mebibytes we met earlier.",
    "scene": "heap",
    "do": [
     "packet: gc -> app label=scan stacks @word=roots",
-    "packet: gc -> heap label=follow pointers @word=globals:",
-    "badge: roots = stacks + globals @word=mebibytes"
+    "packet: gc -> heap label=follow pointers @word=globals",
+    "badge: roots: stacks + globals @word=mebibytes"
    ],
    "delivery": "normal"
   },
@@ -369,7 +368,7 @@
    "text": "Everything reachable from those roots is live. In our example, that is the eight mebibyte live heap.",
    "scene": "heap",
    "do": [
-    "mark: live heap @word=Everything",
+    "mark: heap @word=Everything",
     "badge: live: 8 MiB @word=is",
     "focus: heap @word=eight"
    ],
@@ -379,6 +378,8 @@
    "text": "When tracing is done, sweeping goes through the heap, and any memory left unmarked can be handed out again.",
    "scene": "tabA",
    "do": [
+    "row: mark | find what is live @word=When",
+    "row: sweep | free unmarked @word=When",
     "highlight: row2 @word=sweeping",
     "badge: sweep phase @word=heap,",
     "label: unmarked memory reused @word=unmarked"
@@ -427,11 +428,11 @@
    "delivery": "normal"
   },
   {
-   "text": "So where do the pauses come from? The guide lists the sources of latency.",
+   "text": "So if Go barely stops the world, where does latency come from? The guide lists five sources.",
    "scene": "tabB",
    "do": [
-    "title: Where Pauses *Hide* @word=pauses",
-    "row: brief pauses | mark/sweep switches @word=lists"
+    "title: Where Latency *Hides* @word=latency",
+    "row: brief STW pauses | mark/sweep switches @word=So"
    ],
    "delivery": "normal"
   },
@@ -456,7 +457,7 @@
    "delivery": "normal"
   },
   {
-   "text": "Third, the mark phase takes twenty-five percent of your CPU, so other goroutines can be delayed.",
+   "text": "Third, the mark phase takes twenty-five percent of CPU resources, so other goroutines can be delayed.",
    "scene": "tabB",
    "do": [
     "row: scheduling | 25% CPU while marking @word=Third,",
@@ -486,11 +487,11 @@
    "delivery": "normal"
   },
   {
-   "text": "Notice that only the first item is a stop-the-world pause, and the guide calls it brief. The other four slow goroutines down instead.",
+   "text": "Notice that only the first item involves stop-the-world pauses, and the guide calls them brief. The other four slow goroutines down instead.",
    "scene": "tabB",
    "do": [
     "highlight: row1 @word=Notice",
-    "badge: one brief world stop @word=brief.",
+    "badge: only row 1 stops the world @word=brief.",
     "focus: all @word=other"
    ],
    "delivery": "normal"
@@ -500,7 +501,7 @@
    "scene": "cyc",
    "do": [
     "arrow: app -> gc label=pointer write @word=closer",
-    "arrow: gc -> app label=extra work @word=changing",
+    "label: barrier runs on pointer write @word=changing",
     "badge: tracked while running @word=the"
    ],
    "delivery": "normal"
@@ -530,8 +531,8 @@
    "scene": "tabC",
    "do": [
     "title: Two *Costs* @word=you",
-    "row: memory | live heap + new heap @word=and",
-    "row: CPU | marking and scanning @word=resources:"
+    "row: memory | live heap + new heap @word=Now",
+    "row: CPU | marking and scanning @word=CPU"
    ],
    "delivery": "normal"
   },
@@ -580,12 +581,12 @@
    "scene": "gogc",
    "do": [
     "title: *GOGC* @word=called",
-    "row: GOGC | CPU vs memory @word=memory"
+    "row: GOGC | CPU vs memory @word=The"
    ],
    "delivery": "normal"
   },
   {
-   "text": "It sets a target heap size after each cycle: live heap, plus live heap and roots, times GOGC over one hundred.",
+   "text": "It sets a target heap size after each cycle: live heap, plus GOGC percent of live heap and roots.",
    "scene": "gogc",
    "do": [
     "badge: target heap @word=It",
@@ -595,17 +596,17 @@
    "delivery": "normal"
   },
   {
-   "text": "For our service, live heap eight, roots two, at a GOGC of one hundred, that is ten mebibytes of new allocation before the next cycle.",
+   "text": "For our service, live heap eight, roots two, at a GOGC of one hundred, that is ten mebibytes of new allocation for the cycle.",
    "scene": "gogc",
    "do": [
-    "row: our service | 10 MiB new before next GC @word=For",
+    "row: our service | 10 MiB new, 18 MiB target @word=For",
     "badge: GOGC = 100 @word=at",
     "highlight: row2 @word=ten"
    ],
    "delivery": "normal"
   },
   {
-   "text": "After each cycle the collector works out a fresh target, so as our live heap grows or shrinks, the next trigger point moves with it.",
+   "text": "After each cycle the collector works out a fresh target, so as our live heap grows or shrinks, the next target moves with it.",
    "scene": "gogc",
    "do": [
     "badge: new target each cycle @word=out",
@@ -615,11 +616,11 @@
    "delivery": "normal"
   },
   {
-   "text": "So the total heap footprint reaches eighteen mebibytes before the collector runs again.",
+   "text": "So the collector targets a total heap footprint of eighteen mebibytes for that cycle.",
    "scene": "heap",
    "do": [
     "badge: 8 live + 10 new @word=heap",
-    "badge: 18 MiB footprint @word=eighteen",
+    "badge: 18 MiB target @word=eighteen",
     "focus: heap @word=the"
    ],
    "delivery": "normal"
@@ -628,13 +629,13 @@
    "text": "Double GOGC and the heap overhead doubles, while the collector's CPU cost roughly halves.",
    "scene": "gogc",
    "do": [
-    "row: doubled | 2x overhead, ~half CPU @word=heap",
+    "row: doubled | 2x overhead, ~half CPU @word=Double",
     "badge: trade memory for CPU @word=collector's"
    ],
    "delivery": "normal"
   },
   {
-   "text": "If you never touch it, the initial setting is one hundred, which is exactly the value our example used.",
+   "text": "If you leave GOGC unset, the initial setting is one hundred, which is exactly the value our example used.",
    "scene": "gogc",
    "do": [
     "badge: default 100 @word=If",
@@ -659,7 +660,7 @@
    "do": [
     "highlight: L4 @word=Setting",
     "badge: GOGC=off @word=SetGCPercent",
-    "label: needs no memory limit @word=collector"
+    "label: unless a memory limit applies @word=collector"
    ],
    "delivery": "normal"
   },
@@ -674,32 +675,32 @@
    "delivery": "normal"
   },
   {
-   "text": "There is also a floor. The collector has a minimum total heap size of four mebibytes.",
+   "text": "At default GOGC, there is also a floor: a minimum total heap size of four mebibytes.",
    "scene": "gogc",
    "do": [
-    "badge: 4 MiB minimum @word=floor.",
-    "label: smaller targets rounded up @word=a",
-    "focus: all @word=size"
+    "row: default floor | 4 MiB minimum heap @word=At",
+    "badge: 4 MiB minimum @word=minimum",
+    "label: smaller targets rounded up @word=a"
    ],
    "delivery": "normal"
   },
   {
-   "text": "Also, since Go 1.18 the target counts roots too, not just the live heap, which is why our example included them.",
+   "text": "Since Go 1.18, the target counts roots too, not just the live heap, which is why our example included them.",
    "scene": "gogc",
    "do": [
-    "badge: Go 1.18+ @word=Also,",
-    "label: roots included @word=roots",
-    "focus: all @word=which"
+    "row: Go 1.18+ | target includes GC roots @word=roots",
+    "badge: Go 1.18+ @word=Go",
+    "label: roots included @word=which"
    ],
    "delivery": "normal"
   },
   {
-   "text": "GOGC has a gap, though. It reacts to heap size, not to how much memory your machine actually has.",
+   "text": "GOGC has a gap, though. It reacts to heap and root size, not to how much memory your machine actually has.",
    "scene": "mem",
    "do": [
     "title: *GOMEMLIMIT* @word=though.",
-    "badge: GOGC ignores RAM @word=size,",
-    "focus: all @word=memory"
+    "badge: ignores available memory @word=size,",
+    "focus: gogc @word=GOGC"
    ],
    "delivery": "normal"
   },
@@ -709,17 +710,16 @@
    "do": [
     "code: go @word=a",
     "highlight: L5 @word=set",
-    "badge: Go 1.19 @word=variable"
+    "badge: Go 1.19+ @word=variable"
    ],
    "delivery": "normal"
   },
   {
-   "text": "That puts a ceiling on the total memory the Go runtime is allowed to use.",
+   "text": "That sets a limit on the total memory the Go runtime tries to use.",
    "scene": "mem",
    "do": [
-    "badge: ceiling on runtime memory @word=a",
-    "label: GOMEMLIMIT @word=total",
-    "focus: all @word=Go"
+    "badge: runtime memory limit @word=a",
+    "focus: limit @word=Go"
    ],
    "delivery": "normal"
   },
@@ -727,9 +727,9 @@
    "text": "Near the limit, the collector runs more often, even if GOGC alone would have waited.",
    "scene": "mem",
    "do": [
+    "packet: limit -> gc label=collect sooner @word=runs",
     "badge: GC runs sooner @word=Near",
-    "label: limit tightens @word=runs",
-    "focus: all @word=GOGC"
+    "focus: gc @word=GOGC"
    ],
    "delivery": "normal"
   },
@@ -739,7 +739,7 @@
    "do": [
     "badge: GOGC=off @word=It",
     "label: limit still respected @word=GOGC",
-    "focus: all @word=memory"
+    "focus: limit @word=memory"
    ],
    "delivery": "normal"
   },
@@ -759,7 +759,7 @@
    "do": [
     "badge: soft limit @word=And",
     "label: effort, not a guarantee @word=soft.",
-    "focus: all @word=a"
+    "focus: limit @word=a"
    ],
    "delivery": "normal"
   },
@@ -769,7 +769,7 @@
    "do": [
     "badge: thrashing risk @word=Why",
     "label: GC runs nonstop @word=set",
-    "focus: all @word=collector"
+    "focus: gc @word=collector"
    ],
    "delivery": "normal"
   },
@@ -779,27 +779,29 @@
    "do": [
     "badge: ~50% CPU cap @word=So",
     "label: heap may pass the limit @word=grow",
-    "focus: all @word=CPU,"
+    "focus: gc @word=CPU,"
    ],
    "delivery": "normal"
   },
   {
-   "text": "If you set the limit too low by mistake, your program slows down by at most two times.",
+   "text": "With spare memory available, a limit set too low makes your program at most twice as slow instead of stalling.",
    "scene": "mem",
    "do": [
-    "badge: at most 2x slower @word=If",
-    "label: not a stall @word=low",
-    "focus: all @word=down"
+    "badge: at most 2x slower @word=twice",
+    "label: with spare memory @word=spare",
+    "focus: all @word=program"
    ],
    "delivery": "normal"
   },
   {
-   "text": "So which do you reach for? With spare memory, raise GOGC to cut collector CPU. In a container whose memory limit you control, set GOMEMLIMIT.",
+   "text": "So which do you reach for? With spare memory, raise GOGC to cut collector CPU. In a dedicated container you control, set GOMEMLIMIT with headroom.",
    "scene": "gogc",
    "do": [
-    "row: spare memory | raise GOGC @word=spare",
-    "row: container limit | set GOMEMLIMIT @word=container",
-    "badge: choose by environment @word=which"
+    "row: spare memory | raise GOGC @word=So",
+    "badge: choose by environment @word=which",
+    "highlight: row1 @word=raise",
+    "row: dedicated container | set GOMEMLIMIT + headroom @word=container",
+    "highlight: row2 @word=set"
    ],
    "delivery": "normal"
   },
@@ -809,7 +811,7 @@
    "do": [
     "title: Watch the *Cycles* @word=on",
     "type: GODEBUG=gctrace=1 ./orders @word=Run",
-    "press: enter @word=GODEBUG"
+    "press: enter @word=one."
    ],
    "delivery": "normal"
   },
@@ -817,9 +819,8 @@
    "text": "The collector prints one line to standard error for every GC cycle.",
    "scene": "term",
    "do": [
-    "label: one line per GC cycle @word=The",
-    "badge: STDERR @word=line",
-    "focus: all @word=for"
+    "label: out gc # @#s #%: #+#+# ms clock, #+#/#/#+# ms cpu, #->#-># MB, # MB goal, # MB stacks, #MB globals, # P @word=The",
+    "badge: STDERR @word=line"
    ],
    "delivery": "normal"
   },
@@ -827,9 +828,9 @@
    "text": "Each line sums up one cycle, which ran mostly alongside your handlers.",
    "scene": "term",
    "do": [
-    "label: one cycle per line @word=Each",
-    "badge: mostly concurrent @word=cycle,",
-    "focus: all @word=ran"
+    "highlight: L2 @word=Each",
+    "mark: gc # @word=sums",
+    "badge: mostly concurrent @word=cycle,"
    ],
    "delivery": "normal"
   },
@@ -837,18 +838,19 @@
    "text": "Change one setting at a time, rerun, and compare the trace lines before and after.",
    "scene": "term",
    "do": [
-    "label: one change at a time @word=Change",
-    "badge: compare traces @word=time,",
-    "focus: all @word=trace"
+    "type: GOGC=200 GODEBUG=gctrace=1 ./orders @word=Change",
+    "focus: all @word=a",
+    "press: enter @word=rerun,",
+    "badge: compare traces @word=compare"
    ],
    "delivery": "normal"
   },
   {
-   "text": "That is the whole picture. Go marks live memory concurrently, pauses only briefly, and sweeps what is left.",
+   "text": "That is the whole picture. Go marks live memory mostly concurrently, pauses only briefly, and sweeps unmarked memory.",
    "scene": "tabD",
    "do": [
     "title: The Whole *Cycle* @word=whole",
-    "row: mark | mostly concurrent @word=live",
+    "row: mark | mostly concurrent @word=That",
     "row: pauses | brief @word=pauses",
     "row: sweep | frees unmarked @word=sweeps"
    ],
@@ -865,12 +867,14 @@
    "delivery": "normal"
   },
   {
-   "text": "Together, the two settings give you a dial for collector CPU and a soft ceiling for total memory.",
-   "scene": "tabD",
+   "text": "Combined, you can raise GOGC to save CPU while GOMEMLIMIT guards against memory spikes.",
+   "scene": "mem",
    "do": [
-    "badge: dial: GOGC @word=Together,",
-    "badge: ceiling: GOMEMLIMIT @word=a",
-    "focus: all @word=a"
+    "badge: raise GOGC @word=Combined,",
+    "focus: gogc @word=GOGC",
+    "label: higher economy, bounded peaks @word=while",
+    "focus: limit @word=GOMEMLIMIT",
+    "badge: guard memory spikes @word=guards"
    ],
    "delivery": "normal"
   },
@@ -899,10 +903,52 @@
    "quote": "a live heap size of 8 MiB, 1 MiB of goroutine stacks, and 1 MiB of pointers in global variables"
   },
   {
+   "line": 2,
+   "claim": "GC specifically identifies and cleans up dynamic memory allocations on the heap.",
+   "source": "https://go.dev/doc/gc-guide",
+   "quote": "it's a system that specifically identifies and cleans up dynamic memory allocations."
+  },
+  {
+   "line": 3,
+   "claim": "The GC recycles memory that is no longer needed.",
+   "source": "https://go.dev/doc/gc-guide",
+   "quote": "by identifying which parts of memory are no longer needed."
+  },
+  {
+   "line": 4,
+   "claim": "GC recycles memory; stopping the world blocks in-flight requests from progressing.",
+   "source": "https://go.dev/doc/gc-guide",
+   "quote": "any in-flight request, is unable to make further progress"
+  },
+  {
    "line": 5,
    "claim": "The Go GC does most of its work concurrently with the application.",
    "source": "https://go.dev/doc/gc-guide",
    "quote": "is not fully stop-the-world and does most of its work concurrently with the application."
+  },
+  {
+   "line": 7,
+   "claim": "Core GC traces enabled via GODEBUG=gctrace=1 show each cycle, and GOGC/GOMEMLIMIT tune GC behavior.",
+   "source": "https://go.dev/doc/gc-guide",
+   "quote": "The core GC trace is enabled by setting GODEBUG=gctrace=1."
+  },
+  {
+   "line": 8,
+   "claim": "The collector marks live values, has brief STW pauses, and is tuned via GOGC and the memory limit.",
+   "source": "https://go.dev/doc/gc-guide",
+   "quote": "the GC also marks the values it encounters as live."
+  },
+  {
+   "line": 9,
+   "claim": "Go's concurrent collector is designed primarily to reduce application latencies.",
+   "source": "https://go.dev/doc/gc-guide",
+   "quote": "This is primarily to reduce application latencies."
+  },
+  {
+   "line": 10,
+   "claim": "A stop-the-world collector pauses the application while executing cleanup.",
+   "source": "https://go.dev/doc/gc-guide",
+   "quote": "The visualizations in this document have modeled the application as paused while the GC is executing."
   },
   {
    "line": 11,
@@ -1055,6 +1101,18 @@
    "quote": "Brief stop-the-world pauses when the GC transitions between the mark and sweep phases,"
   },
   {
+   "line": 32,
+   "claim": "The remaining four latency sources slow goroutines rather than stopping the world.",
+   "source": "https://go.dev/doc/gc-guide",
+   "quote": "Scheduling delays because the GC takes 25% of CPU resources when in the mark phase,"
+  },
+  {
+   "line": 32,
+   "claim": "Assists, pointer write work, and per-goroutine stack scanning also contribute to latency.",
+   "source": "https://go.dev/doc/gc-guide",
+   "quote": "User goroutines assisting the GC in response to a high allocation rate,"
+  },
+  {
    "line": 33,
    "claim": "Pointer writes need extra work during mark.",
    "source": "https://go.dev/doc/gc-guide",
@@ -1145,6 +1203,12 @@
    "quote": "for a total heap footprint of 18 MiB"
   },
   {
+   "line": 45,
+   "claim": "The GC aims to finish a collection cycle before total heap size exceeds the target heap size.",
+   "source": "https://go.dev/doc/gc-guide",
+   "quote": "The GC's goal is to finish a collection cycle before the total heap size exceeds the target heap size."
+  },
+  {
    "line": 46,
    "claim": "Doubling GOGC doubles heap memory overhead and roughly halves GC CPU cost.",
    "source": "https://go.dev/doc/gc-guide",
@@ -1211,6 +1275,12 @@
    "quote": "The memory limit may be configured either via the GOMEMLIMIT environment variable which all Go programs recognize"
   },
   {
+   "line": 54,
+   "claim": "SetMemoryLimit is available in runtime/debug.",
+   "source": "https://go.dev/doc/gc-guide",
+   "quote": "or through the SetMemoryLimit function available in the runtime/debug package."
+  },
+  {
    "line": 55,
    "claim": "The limit caps total memory the Go runtime can use.",
    "source": "https://go.dev/doc/gc-guide",
@@ -1272,7 +1342,13 @@
   },
   {
    "line": 62,
-   "claim": "Too-low limit slows the program at most 2x.",
+   "claim": "The 2x worst-case slowdown bound assumes ample available memory.",
+   "source": "https://go.dev/doc/gc-guide",
+   "quote": "based on the worst-case impact on a program with ample available memory."
+  },
+  {
+   "line": 62,
+   "claim": "With ample memory, a too-low limit slows the program at most 2x.",
    "source": "https://go.dev/doc/gc-guide",
    "quote": "the program will slow down at most by 2x"
   },
@@ -1284,9 +1360,15 @@
   },
   {
    "line": 63,
-   "claim": "Use the memory limit when the environment is under your control, e.g. a container memory limit.",
+   "claim": "Use the memory limit when the environment is under your control and Go is the only program using those resources, e.g. a dedicated container memory limit.",
    "source": "https://go.dev/doc/gc-guide",
-   "quote": "Do take advantage of the memory limit when the execution environment of your Go program is entirely within your control"
+   "quote": "Do take advantage of the memory limit when the execution environment of your Go program is entirely within your control, and the Go program is the only program with access to some set of resources"
+  },
+  {
+   "line": 63,
+   "claim": "Leave 5-10% headroom for memory the Go runtime is unaware of.",
+   "source": "https://go.dev/doc/gc-guide",
+   "quote": "leave an additional 5-10% of headroom to account for memory sources the Go runtime is unaware of."
   },
   {
    "line": 64,
@@ -1301,6 +1383,18 @@
    "quote": "These traces are always printed directly to STDERR, one line per GC cycle"
   },
   {
+   "line": 65,
+   "claim": "gctrace=1 prints one line to standard error per collection summarizing memory and pause length.",
+   "source": "https://pkg.go.dev/runtime",
+   "quote": "setting gctrace=1 causes the garbage collector to emit a single line to standard error at each collection, summarizing the amount of memory collected and the length of the pause."
+  },
+  {
+   "line": 65,
+   "claim": "Verbatim documented gctrace format line.",
+   "source": "https://pkg.go.dev/runtime",
+   "quote": "gc # @#s #%: #+#+# ms clock, #+#/#/#+# ms cpu, #->#-># MB, # MB goal, # MB stacks, #MB globals, # P"
+  },
+  {
    "line": 66,
    "claim": "One trace line per GC cycle.",
    "source": "https://go.dev/doc/gc-guide",
@@ -1311,6 +1405,12 @@
    "claim": "Most GC work runs concurrently.",
    "source": "https://go.dev/doc/gc-guide",
    "quote": "is not fully stop-the-world and does most of its work concurrently with the application."
+  },
+  {
+   "line": 67,
+   "claim": "GC traces are useful for understanding GC behavior when tuning settings like GOGC.",
+   "source": "https://go.dev/doc/gc-guide",
+   "quote": "can occasionally be useful to gain a better understanding of GC behavior."
   },
   {
    "line": 68,
@@ -1344,15 +1444,9 @@
   },
   {
    "line": 70,
-   "claim": "GOGC trades CPU vs memory.",
+   "claim": "Setting a memory limit and turning up GOGC saves CPU while avoiding memory limit breaches.",
    "source": "https://go.dev/doc/gc-guide",
-   "quote": "At a high level, GOGC determines the trade-off between GC CPU and memory."
-  },
-  {
-   "line": 70,
-   "claim": "GOMEMLIMIT is soft.",
-   "source": "https://go.dev/doc/gc-guide",
-   "quote": "For this reason, the memory limit is defined to be soft."
+   "quote": "by setting a memory limit and turning up GOGC, we can get the best of both worlds: no memory limit breach, and better resource economy."
   },
   {
    "line": 71,
