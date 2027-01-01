@@ -51,6 +51,14 @@
     "State"
    ]
   },
+  "halve": {
+   "kind": "table",
+   "title": "Halving the range",
+   "columns": [
+    "Case",
+    "Result"
+   ]
+  },
   "stp": {
    "kind": "steps",
    "title": "One round"
@@ -127,23 +135,23 @@
     "title: Test the *Middle* @word=You",
     "step: Test the middle @word=You",
     "step: Passes: rule out older half @word=passes,",
-    "highlight: step2 @word=older",
+    "highlight: step2 @word=passes,",
     "step: Fails: rule out newer half @word=fails,",
-    "highlight: step3 @word=newer"
+    "highlight: step3 @word=fails,"
    ],
    "delivery": "normal"
   },
   {
    "text": "So each good or bad roughly halves the range. Git's own example says six hundred seventy-five revisions left is roughly ten steps.",
-   "scene": "tab",
+   "scene": "halve",
    "do": [
     "title: Halve the *Range* @word=So",
-    "row: each step | halves range @word=So",
+    "row: each good or bad | halves the range @word=So",
     "highlight: row1 @word=halves",
-    "row: 675 left | roughly 10 steps @word=six",
+    "badge: Git's example @word=example",
+    "row: 675 revisions left | roughly 10 steps @word=six",
     "highlight: row2 @word=revisions",
-    "row: 337 left | roughly 9 steps @word=ten",
-    "highlight: row3 @word=steps."
+    "mark: 10 steps hold @word=ten"
    ],
    "delivery": "normal"
   },
@@ -166,8 +174,10 @@
     "title: git bisect *run* @word=Better,",
     "type: git bisect run make @word=script.",
     "press: enter @word=run,",
-    "badge: exit 0 = good @word=zero",
-    "badge: 1-127 (not 125) = bad @word=twenty-seven"
+    "label: exit 0 -> good @word=zero",
+    "highlight: l2 @word=good,",
+    "label: exit 1-127 -> bad @word=one",
+    "highlight: l3 @word=twenty-seven"
    ],
    "delivery": "normal"
   },
@@ -175,8 +185,9 @@
    "text": "Except one twenty-five, which means skip.",
    "scene": "term_run",
    "do": [
-    "badge: 125 = skip @word=twenty-five,",
-    "label: cannot be tested @word=skip"
+    "label: except 125 -> skip (cannot test) @word=twenty-five,",
+    "highlight: l4 @word=skip.",
+    "badge: 125 = skip @word=skip."
    ],
    "delivery": "normal"
   },
