@@ -150,7 +150,7 @@
     "highlight: row1 @word=halves",
     "badge: Git's example @word=example",
     "row: 675 revisions left | roughly 10 steps @word=six",
-    "highlight: row2 @word=revisions",
+    "highlight: row2 @word=hundred",
     "mark: 10 steps hold @word=ten"
    ],
    "delivery": "normal"
@@ -186,7 +186,7 @@
    "scene": "term_run",
    "do": [
     "label: except 125 -> skip (cannot test) @word=twenty-five,",
-    "highlight: l4 @word=skip.",
+    "highlight: l4 @word=twenty-five,",
     "badge: 125 = skip @word=skip."
    ],
    "delivery": "normal"
