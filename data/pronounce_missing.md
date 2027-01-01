@@ -16,3 +16,5 @@ Add each to pronounce.json, then delete its line here. Checked by ear and fine w
 - log.retention.hours (2026-12-15-L)
 - security.inter.broker.protocol (2026-12-15-L)
 - security.protocol (2026-12-15-L)
+- GC (2027-01-01-L)
+- GOGC (2027-01-01-L)
