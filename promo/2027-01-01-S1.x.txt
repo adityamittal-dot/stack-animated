@@ -1,0 +1,3 @@
+Rebase replays your commits onto a new base.
+
+https://youtu.be/TobG9teMzQE

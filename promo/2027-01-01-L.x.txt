@@ -1,0 +1,3 @@
+Our Go service holds eight mebibytes of live heap, and garbage piles up every second.
+
+https://youtu.be/-ePRhHTZP0E
