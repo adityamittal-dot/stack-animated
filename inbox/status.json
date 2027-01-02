@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T23:29",
+ "updated": "2027-01-02T23:27",
  "open_slots_next_days": {
   "long": [
    "2027-01-06-L",
@@ -8,28 +8,14 @@
   "short": [
    "2027-01-06-S1",
    "2027-01-07-S1",
-   "2027-01-08-S1"
+   "2027-01-08-S1",
+   "2027-01-09-S1"
   ]
  },
  "long_days": "Mon, Wed, Fri (UTC dates); one Short every day",
  "drafts": {
-  "2027-01-01-L": {
-   "title": "How Does Go Collect Garbage While Your Program Keeps Running?",
-   "writer": null,
-   "facts_checked": false
-  },
-  "2027-01-01-S1": {
-   "title": "Why Does git rebase Give Your Commits New IDs?",
-   "writer": null,
-   "facts_checked": false
-  },
   "2027-01-02-L": {
    "title": "How Does Redis Keep Your Data After a Restart?",
-   "writer": null,
-   "facts_checked": true
-  },
-  "2027-01-02-S1": {
-   "title": "How Does git bisect Find a Bad Commit So Fast?",
    "writer": null,
    "facts_checked": true
   },
@@ -90,8 +76,8 @@
   "Why CrashLoopBackOff Doesn't Replace the Pod",
   "How Does Go Collect Garbage While Your Program Keeps Running?",
   "Why Does git rebase Give Your Commits New IDs?",
-  "How Does Redis Keep Your Data After a Restart?",
   "How Does git bisect Find a Bad Commit So Fast?",
+  "How Does Redis Keep Your Data After a Restart?",
   "How Do Embeddings Let an AI Search by Meaning?",
   "Why Does One Changed Line Rebuild Your Whole Dockerfile?",
   "How Does WebAssembly Run Untrusted Code Safely?",
