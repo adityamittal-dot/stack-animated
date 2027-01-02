@@ -71,7 +71,7 @@
    "do": [
     "label: out cache miss: COPY . . @word=Same",
     "label: out install layer not reused @word=install",
-    "mark: not reused @word=again."
+    "highlight: reused @word=again."
    ],
    "delivery": "normal"
   },
@@ -100,6 +100,7 @@
    "scene": "bad",
    "do": [
     "highlight: L3 @word=Change",
+    "label: one layer changes @word=Change",
     "mark: L3:COPY @word=one",
     "badge: layer changed @word=layer,",
     "highlight: L3-L4 @word=every",
@@ -112,8 +113,10 @@
    "scene": "bad",
    "do": [
     "focus: code @word=Look",
+    "label: copy all, then npm install @word=Look",
     "mark: L3:COPY @word=copy",
     "badge: inefficient order @word=first,",
+    "badge: install after copy @word=npm",
     "mark: L4:npm @word=npm"
    ],
    "delivery": "normal"
@@ -134,6 +137,7 @@
    "do": [
     "badge: cache invalidated @word=invalidates",
     "highlight: L4 @word=npm",
+    "label: npm install reruns @word=npm",
     "mark: L4:npm @word=runs",
     "label: package.json unchanged @word=package.json"
    ],
@@ -166,8 +170,8 @@
    "do": [
     "highlight: L5 @word=Copy",
     "mark: L5:COPY @word=source",
-    "badge: only last layer @word=rebuild",
-    "label: edits stay cheap @word=only"
+    "label: edits stay cheap @word=edits",
+    "badge: only last layer @word=rebuild"
    ],
    "delivery": "normal"
   },
@@ -176,7 +180,7 @@
    "scene": "stack",
    "do": [
     "title: Stable *Top*, Volatile *Bottom* @word=Put",
-    "step: FROM node (base image) @word=changes",
+    "step: FROM node (base image) @word=Put",
     "step: package*.json + npm install @word=top,",
     "step: COPY . . (source code) @word=often",
     "badge: stable on top @word=bottom."
@@ -188,9 +192,10 @@
    "scene": "stack",
    "do": [
     "highlight: step2 @word=layer",
+    "badge: layer changed @word=layer",
     "label: changed layer + below rerun @word=reruns",
     "badge: rebuilds downward @word=every",
-    "highlight: step3 @word=beneath."
+    "highlight: step3 @word=every"
    ],
    "delivery": "reveal"
   },
@@ -200,8 +205,10 @@
    "do": [
     "title: One *Line* Changed @word=So",
     "highlight: L3 @word=one",
-    "highlight: L4 @word=layers",
-    "card: What sits below? color=cyan @word=below"
+    "mark: L3:COPY @word=changes,",
+    "badge: check below COPY @word=check",
+    "highlight: L3-L4 @word=layers",
+    "label: what sits below COPY? @word=below"
    ],
    "delivery": "punch"
   }
