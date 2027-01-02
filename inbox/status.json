@@ -1,11 +1,12 @@
 {
- "updated": "2027-01-02T23:27",
+ "updated": "2027-01-03T00:27",
  "open_slots_next_days": {
   "long": [
    "2027-01-06-L",
    "2027-01-08-L"
   ],
   "short": [
+   "2027-01-03-S1",
    "2027-01-06-S1",
    "2027-01-07-S1",
    "2027-01-08-S1",
@@ -21,11 +22,6 @@
   },
   "2027-01-03-L": {
    "title": "How Do Embeddings Let an AI Search by Meaning?",
-   "writer": null,
-   "facts_checked": true
-  },
-  "2027-01-03-S1": {
-   "title": "Why Does One Changed Line Rebuild Your Whole Dockerfile?",
    "writer": null,
    "facts_checked": true
   },
@@ -79,7 +75,6 @@
   "How Does git bisect Find a Bad Commit So Fast?",
   "How Does Redis Keep Your Data After a Restart?",
   "How Do Embeddings Let an AI Search by Meaning?",
-  "Why Does One Changed Line Rebuild Your Whole Dockerfile?",
   "How Does WebAssembly Run Untrusted Code Safely?",
   "How Does an LLM Choose Its Next Word?",
   "How Does Kubernetes Update an App Without Downtime?",
@@ -146,6 +141,17 @@
   "How Could One Logged Text String Run Code on a Server?"
  ],
  "recent_videos": [
+  {
+   "title": "Why Docker Leaves a Mystery Shim Process Running",
+   "first_line": "You start a Docker container, yet the runtime that launched it vanishes right away.",
+   "music_mood": "drive",
+   "scene_kinds": [
+    "sequence",
+    "network",
+    "steps",
+    "network"
+   ]
+  },
   {
    "title": "How Does Raft Keep Nodes Agreeing When Leaders Die?",
    "first_line": "Your key-value store runs on five servers, and the one that accepts every write just went silent.",
@@ -266,17 +272,6 @@
     "sequence",
     "code",
     "table",
-    "steps"
-   ]
-  },
-  {
-   "title": "Why Does One Changed Line Rebuild Your Whole Dockerfile?",
-   "first_line": "You changed one line of code, and Docker reinstalled every dependency.",
-   "music_mood": "drive",
-   "scene_kinds": [
-    "terminal",
-    "code",
-    "code",
     "steps"
    ]
   },
