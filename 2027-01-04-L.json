@@ -195,8 +195,9 @@
    "scene": "steps0",
    "do": [
     "badge: trust does not scale @word=Why",
-    "focus: all @word=is",
-    "label: so the runtime enforces rules @word=not"
+    "label: so the runtime enforces rules @word=Because",
+    "highlight: step1 @word=trusting",
+    "focus: all @word=scale"
    ],
    "delivery": "normal"
   },
@@ -235,9 +236,11 @@
    "text": "The security docs call this an isolated memory region. Your app's private data lives elsewhere, so the filter has nothing of yours to read there.",
    "scene": "mem",
    "do": [
+    "focus: all @word=The",
     "badge: isolated region @word=The",
+    "label: isolated from host memory @word=isolated",
     "badge: host data lives elsewhere @word=data",
-    "focus: all @word=nothing"
+    "highlight: row1 @word=nothing"
    ],
    "delivery": "normal"
   },
@@ -246,6 +249,7 @@
    "scene": "mem",
    "do": [
     "label: starts as zeros @word=A",
+    "highlight: row1 @word=fresh",
     "badge: zero initialized @word=new",
     "focus: all @word=leftovers"
    ],
@@ -277,8 +281,8 @@
    "scene": "net",
    "do": [
     "badge: out of bounds @word=outside",
-    "packet: memory -> filter label=trap @word=store",
-    "mark: trap @word=trap"
+    "label: access outside bounds traps @word=outside",
+    "packet: memory -> filter label=trap @word=trap"
    ],
    "delivery": "normal"
   },
@@ -286,9 +290,11 @@
    "text": "Notice that the check happens at the region level. The runtime does not need to know which pixel you meant, only whether the access falls inside the memory.",
    "scene": "net",
    "do": [
-    "focus: memory @word=Notice",
+    "focus: all @word=Notice",
+    "packet: filter -> memory label=check bounds @word=region",
     "label: region-level check @word=The",
-    "badge: no pixel knowledge needed @word=you"
+    "badge: no pixel knowledge needed @word=you",
+    "focus: memory @word=falls"
    ],
    "delivery": "normal"
   },
@@ -297,8 +303,9 @@
    "scene": "net",
    "do": [
     "badge: bounds-checked @word=The",
+    "focus: filter memory @word=every",
     "label: checked at the region level @word=checked",
-    "focus: memory @word=bounds"
+    "packet: memory -> filter label=trap @word=traps"
    ],
    "delivery": "normal"
   },
@@ -307,8 +314,9 @@
    "scene": "net",
    "do": [
     "badge: execution stopped @word=A",
+    "focus: filter host @word=trap",
     "packet: filter -> host label=trap to host @word=host",
-    "label: host stays untouched @word=were"
+    "label: your app stays untouched @word=were"
    ],
    "delivery": "normal"
   },
@@ -337,9 +345,10 @@
    "text": "Picture two sides of a wall. Inside, the filter can compute anything it likes, blur, sharpen, or invert. Outside, only your host touches files and sockets.",
    "scene": "seq",
    "do": [
-    "label: inside: pure computation @word=Picture",
-    "focus: host @word=filter",
-    "label: outside: files and sockets @word=invert."
+    "focus: filter @word=Inside,",
+    "label: inside: pure computation @word=Inside,",
+    "focus: host @word=Outside,",
+    "label: outside: files and sockets @word=Outside,"
    ],
    "delivery": "normal"
   },
@@ -348,7 +357,7 @@
    "scene": "seq",
    "do": [
     "focus: host @word=the",
-    "label: host decides what to hand over @word=usually",
+    "label: the host decides what to hand over @word=usually",
     "badge: host environment @word=that"
    ],
    "delivery": "normal"
@@ -358,7 +367,8 @@
    "scene": "imp",
    "do": [
     "title: *Import* Table @word=An",
-    "row: env.log | (i32, i32) -> () @word=named",
+    "row: env.log | (i32, i32) -> () @word=An",
+    "highlight: row1 @word=type.",
     "row: env.progress | (i32) -> () @word=The",
     "badge: module + name + type @word=the"
    ],
@@ -378,9 +388,10 @@
    "text": "In our example the host provides exactly two imports, one to log a message and one to report progress. Nothing else.",
    "scene": "imp",
    "do": [
-    "highlight: row1 @word=In",
-    "highlight: row2 @word=two",
-    "label: our example: two imports only @word=and"
+    "label: our example: two imports only @word=In",
+    "highlight: row1 @word=log",
+    "highlight: row2 @word=progress.",
+    "focus: all @word=Nothing"
    ],
    "delivery": "normal"
   },
@@ -388,9 +399,10 @@
    "text": "And because you write the host side, you can check every argument yourself, like making sure a pointer and length stay inside the filter's memory.",
    "scene": "imp",
    "do": [
+    "focus: all @word=And",
     "label: host checks arguments @word=And",
     "badge: your code, your rules @word=can",
-    "focus: all @word=a"
+    "highlight: row1 @word=like"
    ],
    "delivery": "normal"
   },
@@ -431,7 +443,8 @@
    "do": [
     "badge: sandbox @word=The",
     "focus: filter @word=stays",
-    "label: only through imports @word=sandbox"
+    "label: only through imports @word=sandbox",
+    "focus: all @word=filter,"
    ],
    "delivery": "normal"
   },
@@ -439,7 +452,7 @@
    "text": "So the filter's reach beyond its box is limited to the imports you hand it. Grant less, and it can do less.",
    "scene": "seq2",
    "do": [
-    "clear: stage @word=So",
+    "focus: filter @word=So",
     "badge: your imports = its reach @word=imports",
     "label: grant the least you can @word=Grant"
    ],
@@ -449,9 +462,12 @@
    "text": "In a browser, JavaScript sits on the host side. It loads the module, and the two share functions and memory through the WebAssembly JavaScript API.",
    "scene": "seq2",
    "do": [
+    "clear: stage @word=In",
+    "arrow: host -> filter label=load module @word=In",
     "badge: runs beside JavaScript @word=In",
+    "focus: host @word=host",
     "label: JS loads, shares functions & memory @word=loads",
-    "focus: host @word=share"
+    "arrow: host -> filter label=share functions & memory @word=share"
    ],
    "delivery": "normal"
   },
@@ -471,8 +487,9 @@
    "scene": "valid",
    "do": [
     "badge: well-formedness @word=Validation",
+    "highlight: step2 @word=Validation",
     "label: structure and type checks @word=type",
-    "focus: all @word=makes"
+    "focus: all @word=before"
    ],
    "delivery": "normal"
   },
@@ -481,8 +498,9 @@
    "scene": "valid",
    "do": [
     "badge: guarantees up front @word=This",
+    "highlight: step2 @word=rely",
     "label: no hoping @word=much.",
-    "focus: all @word=guarantees"
+    "focus: all @word=behaves."
    ],
    "delivery": "normal"
   },
@@ -491,7 +509,7 @@
    "scene": "valid",
    "do": [
     "clear: stage @word=Every",
-    "step: Declare functions + types @word=reach,",
+    "step: Declare functions + types @word=Every",
     "step: Declare any memory @word=at",
     "step: Declare imports @word=turns"
    ],
@@ -522,9 +540,13 @@
    "scene": "valid",
    "do": [
     "title: Filter *Passes* @word=Our",
-    "focus: all @word=declares",
+    "label: honest filter passes validation @word=Our",
+    "badge: valid module @word=passes.",
+    "highlight: step1 @word=functions,",
+    "highlight: step2 @word=memory,",
+    "highlight: step3 @word=imports,",
     "step: Accepted, ready to run @word=accepts",
-    "badge: valid module @word=start."
+    "highlight: step4 @word=accepts"
    ],
    "delivery": "normal"
   },
@@ -532,8 +554,8 @@
    "text": "In JavaScript you can run the same check yourself. WebAssembly dot validate takes the bytes and answers true or false, without running any code.",
    "scene": "term2",
    "do": [
-    "type: WebAssembly.validate(bytes) @word=WebAssembly",
-    "press: enter @word=bytes",
+    "type: WebAssembly.validate(bytes) @word=In",
+    "press: enter @word=takes",
     "label: output true @word=true",
     "badge: check first @word=without"
    ],
@@ -545,8 +567,8 @@
    "do": [
     "title: Code On *Rails* @word=Fourth",
     "code: wat @word=allowed",
-    "highlight: L2 @word=blocks,",
-    "highlight: L3 @word=loops,"
+    "highlight: L2-L9 @word=control",
+    "highlight: L2-L3 @word=blocks,"
    ],
    "delivery": "normal"
   },
@@ -555,8 +577,7 @@
    "scene": "code",
    "do": [
     "highlight: L1 @word=Here",
-    "highlight: L2 @word=wraps",
-    "highlight: L3 @word=nested",
+    "highlight: L2-L3 @word=wraps",
     "label: blocks and loops nest like brackets @word=brackets."
    ],
    "delivery": "normal"
@@ -565,9 +586,9 @@
    "text": "Branching to the block jumps out of it. Branching to the loop jumps back to its start, and that jump is what makes the loop repeat.",
    "scene": "code",
    "do": [
+    "label: br_if $done exits, br $next repeats @word=Branching",
     "highlight: L5 @word=block",
-    "highlight: L9 @word=loop",
-    "label: br_if $done exits, br $next repeats @word=repeat."
+    "highlight: L9 @word=loop"
    ],
    "delivery": "normal"
   },
@@ -576,8 +597,9 @@
    "scene": "code",
    "do": [
     "badge: control-flow integrity @word=The",
+    "highlight: L2-L9 @word=structure",
     "label: enforced by structure @word=structure",
-    "focus: all @word=implicitly,"
+    "mark: L5:br_if @word=implicitly,"
    ],
    "delivery": "normal"
   },
@@ -586,8 +608,10 @@
    "scene": "code",
    "do": [
     "badge: checked targets @word=restricts",
+    "highlight: L5 @word=Branches",
+    "highlight: L9 @word=own",
     "label: indirect calls: type-checked @word=indirect",
-    "focus: all @word=runtime."
+    "highlight: L1 @word=indirect"
    ],
    "delivery": "normal"
   },
@@ -596,8 +620,10 @@
    "scene": "code",
    "do": [
     "badge: protected call stack @word=Returns",
+    "highlight: L1 @word=Returns",
     "label: out of reach of linear memory @word=call",
-    "focus: all @word=bytes"
+    "mark: L1:func @word=call",
+    "highlight: L7 @word=overflows"
    ],
    "delivery": "normal"
   },
@@ -606,8 +632,9 @@
    "scene": "code",
    "do": [
     "label: data can break, returns can't @word=So",
+    "highlight: L6-L8 @word=data,",
     "badge: safe returns @word=filter's",
-    "focus: all @word=hijack"
+    "highlight: L1 @word=return."
    ],
    "delivery": "normal"
   },
@@ -679,7 +706,9 @@
    "scene": "sum",
    "do": [
     "badge: rules, not trust @word=That",
+    "highlight: row1 @word=small,",
     "label: checked before and during @word=rules",
+    "highlight: row3 @word=before",
     "focus: all @word=instead"
    ],
    "delivery": "normal"
@@ -688,9 +717,10 @@
    "text": "One caution. Every import you provide is a door you cut yourself, so a log function that writes anywhere is a hole you made.",
    "scene": "sum",
    "do": [
+    "highlight: row2 @word=Every",
     "badge: your imports are doors @word=One",
     "label: design them carefully @word=door",
-    "focus: all @word=that"
+    "mark: host @word=hole"
    ],
    "delivery": "normal"
   },
@@ -700,7 +730,8 @@
    "do": [
     "label: browsers add same-origin policy @word=Inside",
     "badge: browser extra layer @word=fence:",
-    "focus: all @word=information"
+    "row: Same-origin policy | browser fence for information flow @word=same-origin",
+    "highlight: row5 @word=same-origin"
    ],
    "delivery": "normal"
   },
@@ -708,9 +739,11 @@
    "text": "So when you run code you did not write, ask what it was handed. For our filter, the answer was two functions and a box of bytes.",
    "scene": "sum",
    "do": [
+    "label: ask what it was handed @word=So",
     "badge: two imports + a box of bytes @word=So",
-    "label: ask what it was handed @word=ask",
-    "focus: all @word=answer"
+    "highlight: row2 @word=two",
+    "highlight: row1 @word=box",
+    "focus: all @word=bytes."
    ],
    "delivery": "normal"
   }
