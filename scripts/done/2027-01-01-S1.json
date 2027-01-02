@@ -323,6 +323,6 @@
     "publish_at": "2027-01-02T13:30:00Z",
     "url": "https://youtu.be/TobG9teMzQE",
     "comment": "Have you ever rebased and watched every hash change?",
-    "comment_posted": false
+    "comment_posted": true
   }
 }
